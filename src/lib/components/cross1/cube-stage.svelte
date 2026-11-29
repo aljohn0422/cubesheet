@@ -77,7 +77,7 @@
     {alg}
     experimental-stickering-mask-orbits={mask}
     tempo-scale="0.8"
-    camera-latitude="-32"
+    camera-latitude="32"
     camera-longitude="24"
     background="none"
     viewer-link="none"

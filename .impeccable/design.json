@@ -1,185 +1,262 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-18T08:36:49.252526+00:00",
+  "generatedAt": "2026-11-29T05:48:23+00:00",
   "title": "Design System: 給老婆小孩的魔術方塊筆記",
   "extensions": {
     "colorMeta": {
-      "ink": {
+      "brand": {
         "role": "primary",
-        "displayName": "Press Ink",
-        "canonical": "rgb(17 17 17)",
+        "displayName": "Brand Yellow",
         "tonalRamp": [
-          "#111111",
-          "#262626",
-          "#404040",
-          "#525252",
-          "#737373",
-          "#a3a3a3",
-          "#d4d4d4",
-          "#f5f5f5"
+          "#422006",
+          "#713f12",
+          "#854d0e",
+          "#a16207",
+          "#ca8a04",
+          "#eab308",
+          "#facc15",
+          "#fef6d2"
         ]
       },
-      "paper": {
-        "role": "neutral",
-        "displayName": "Paper",
-        "canonical": "rgb(255 255 255)",
+      "brand-hover": {
+        "role": "primary",
+        "displayName": "Pressed Yellow",
         "tonalRamp": [
-          "#1a1a1a",
-          "#333333",
-          "#525252",
-          "#737373",
-          "#a3a3a3",
-          "#d4d4d4",
-          "#e5e5e5",
-          "#f5f5f5"
+          "#422006",
+          "#713f12",
+          "#854d0e",
+          "#a16207",
+          "#ca8a04",
+          "#eab308",
+          "#facc15",
+          "#fef6d2"
+        ]
+      },
+      "brand-text": {
+        "role": "primary",
+        "displayName": "Amber Ink",
+        "tonalRamp": [
+          "#422006",
+          "#713f12",
+          "#854d0e",
+          "#a16207",
+          "#ca8a04",
+          "#eab308",
+          "#facc15",
+          "#fef6d2"
+        ]
+      },
+      "brand-deep": {
+        "role": "primary",
+        "displayName": "Deep Amber",
+        "tonalRamp": [
+          "#422006",
+          "#713f12",
+          "#854d0e",
+          "#a16207",
+          "#ca8a04",
+          "#eab308",
+          "#facc15",
+          "#fef6d2"
+        ]
+      },
+      "brand-soft": {
+        "role": "primary",
+        "displayName": "Yellow Tint",
+        "tonalRamp": [
+          "#422006",
+          "#713f12",
+          "#854d0e",
+          "#a16207",
+          "#ca8a04",
+          "#eab308",
+          "#facc15",
+          "#fef6d2"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Text Grey",
+        "tonalRamp": [
+          "#1b1b1f",
+          "#3c3c43",
+          "#67676c",
+          "#929295",
+          "#c2c2c4",
+          "#e2e2e3",
+          "#ebebef",
+          "#f6f6f7"
+        ]
+      },
+      "text-2": {
+        "role": "neutral",
+        "displayName": "Secondary Grey",
+        "tonalRamp": [
+          "#1b1b1f",
+          "#3c3c43",
+          "#67676c",
+          "#929295",
+          "#c2c2c4",
+          "#e2e2e3",
+          "#ebebef",
+          "#f6f6f7"
+        ]
+      },
+      "text-3": {
+        "role": "neutral",
+        "displayName": "Disabled Grey",
+        "tonalRamp": [
+          "#1b1b1f",
+          "#3c3c43",
+          "#67676c",
+          "#929295",
+          "#c2c2c4",
+          "#e2e2e3",
+          "#ebebef",
+          "#f6f6f7"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Ground White",
+        "tonalRamp": [
+          "#1b1b1f",
+          "#3c3c43",
+          "#67676c",
+          "#929295",
+          "#c2c2c4",
+          "#e2e2e3",
+          "#ebebef",
+          "#f6f6f7"
+        ]
+      },
+      "soft": {
+        "role": "neutral",
+        "displayName": "Soft Panel",
+        "tonalRamp": [
+          "#1b1b1f",
+          "#3c3c43",
+          "#67676c",
+          "#929295",
+          "#c2c2c4",
+          "#e2e2e3",
+          "#ebebef",
+          "#f6f6f7"
+        ]
+      },
+      "mute": {
+        "role": "neutral",
+        "displayName": "Pressed Panel",
+        "tonalRamp": [
+          "#1b1b1f",
+          "#3c3c43",
+          "#67676c",
+          "#929295",
+          "#c2c2c4",
+          "#e2e2e3",
+          "#ebebef",
+          "#f6f6f7"
+        ]
+      },
+      "divider": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "tonalRamp": [
+          "#1b1b1f",
+          "#3c3c43",
+          "#67676c",
+          "#929295",
+          "#c2c2c4",
+          "#e2e2e3",
+          "#ebebef",
+          "#f6f6f7"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Strong Hairline",
+        "tonalRamp": [
+          "#1b1b1f",
+          "#3c3c43",
+          "#67676c",
+          "#929295",
+          "#c2c2c4",
+          "#e2e2e3",
+          "#ebebef",
+          "#f6f6f7"
         ]
       },
       "errata": {
-        "role": "secondary",
+        "role": "tertiary",
         "displayName": "Errata Red",
-        "canonical": "#c4301a",
         "tonalRamp": [
-          "#3d0f08",
-          "#5e170c",
-          "#8a2212",
+          "#450a03",
+          "#7a1a0c",
+          "#a32614",
           "#c4301a",
-          "#de5a43",
-          "#ea8b7a",
-          "#f3bdb3",
-          "#faebe8"
-        ]
-      },
-      "rule-grey": {
-        "role": "neutral",
-        "displayName": "Rule Grey",
-        "canonical": "hsl(0 0% 83%)",
-        "tonalRamp": [
-          "#1a1a1a",
-          "#333333",
-          "#525252",
-          "#737373",
-          "#a3a3a3",
-          "#d4d4d4",
-          "#e5e5e5",
-          "#f5f5f5"
-        ]
-      },
-      "secondary-grey": {
-        "role": "neutral",
-        "displayName": "Secondary Grey",
-        "canonical": "hsl(0 0% 32%)",
-        "tonalRamp": [
-          "#1a1a1a",
-          "#333333",
-          "#525252",
-          "#737373",
-          "#a3a3a3",
-          "#d4d4d4",
-          "#e5e5e5",
-          "#f5f5f5"
-        ]
-      },
-      "wash-grey": {
-        "role": "neutral",
-        "displayName": "Wash Grey",
-        "canonical": "#f5f5f5",
-        "tonalRamp": [
-          "#1a1a1a",
-          "#333333",
-          "#525252",
-          "#737373",
-          "#a3a3a3",
-          "#d4d4d4",
-          "#e5e5e5",
-          "#f5f5f5"
-        ]
-      },
-      "press-grey": {
-        "role": "neutral",
-        "displayName": "Press Grey",
-        "canonical": "#e5e5e5",
-        "tonalRamp": [
-          "#1a1a1a",
-          "#333333",
-          "#525252",
-          "#737373",
-          "#a3a3a3",
-          "#d4d4d4",
-          "#e5e5e5",
-          "#f5f5f5"
-        ]
-      },
-      "ink-hover": {
-        "role": "neutral",
-        "displayName": "Ink Hover",
-        "canonical": "#262626",
-        "tonalRamp": [
-          "#1a1a1a",
-          "#333333",
-          "#525252",
-          "#737373",
-          "#a3a3a3",
-          "#d4d4d4",
-          "#e5e5e5",
-          "#f5f5f5"
+          "#e0533c",
+          "#ef8a78",
+          "#f7c3b9",
+          "#fdeeea"
         ]
       }
     },
     "typographyMeta": {
-      "display": {
-        "displayName": "Display",
-        "purpose": "Chapter title in the layout, one per page."
+      "headline-page": {
+        "displayName": "Page headline",
+        "purpose": "Chapter title from navGroups; 28px on phones, 32px from 640px."
       },
-      "display-home": {
-        "displayName": "Display Home",
-        "purpose": "Site title on the home page only."
+      "headline-section": {
+        "displayName": "Section headline",
+        "purpose": "Section titles with count badge and hover # anchor."
       },
-      "headline-error": {
-        "displayName": "Headline Error",
-        "purpose": "404 / error page heading."
-      },
-      "title": {
-        "displayName": "Title",
-        "purpose": "Section heads over the 2px rule; player dialog title."
-      },
-      "notation": {
-        "displayName": "Notation",
-        "purpose": "Algorithms in case cells, notation table, player alg viewer; 17px for alternatives."
-      },
-      "lede": {
-        "displayName": "Lede",
-        "purpose": "Chapter summary, home intro, home chapter row titles."
+      "title-dialog": {
+        "displayName": "Dialog title",
+        "purpose": "Case name heading the player dialog."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Teaching prose, max 38em."
+        "purpose": "Guide prose in the 688px column."
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Site name, header path, index rows, jump links, case names, buttons, captions."
+        "purpose": "Sidebar links, tabs, table text, buttons (500 to 700)."
       },
       "caption": {
         "displayName": "Caption",
-        "purpose": "Move counts, index counts, group labels, speed control."
+        "purpose": "Counts, move counts, pager labels, badges; tabular numerals."
+      },
+      "alg": {
+        "displayName": "Alg",
+        "purpose": "Every formula, scramble and notation symbol; mono semibold."
+      },
+      "headline-page-phone": {
+        "displayName": "Page headline (phone)",
+        "purpose": "Page headline below 640px."
       }
     },
     "shadows": [
       {
-        "name": "dialog-lift",
-        "value": "0 18px 40px -8px rgb(17 17 17 / 0.35)",
-        "purpose": "Player dialog only; everything else is flat."
+        "name": "float",
+        "value": "0 12px 32px rgba(0, 0, 0, 0.1), 0 2px 6px rgba(0, 0, 0, 0.08)",
+        "purpose": "Player dialog and mobile outline popover only."
+      },
+      {
+        "name": "overlay",
+        "value": "rgba(0, 0, 0, 0.5)",
+        "purpose": "Dialog and sheet backdrop."
       }
     ],
     "motion": [
       {
-        "name": "row-hover",
-        "value": "background-color 150ms cubic-bezier(0.4, 0, 0.2, 1)",
-        "purpose": "Wash-grey hover on rows, cells and outline buttons (Tailwind transition-colors)."
+        "name": "outline-marker",
+        "value": "top, height 300ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Sliding outline marker; disabled under reduced motion."
       },
       {
-        "name": "sheet-slide",
-        "value": "open 500ms / close 300ms ease-in-out",
-        "purpose": "Mobile index sheet slide-in from the left with scrim fade."
+        "name": "state",
+        "value": "color, background-color 150ms",
+        "purpose": "Hover and selection transitions on links, cells, tabs and buttons."
       }
     ],
     "breakpoints": [
@@ -193,140 +270,173 @@
       },
       {
         "name": "lg",
-        "value": "1024px"
+        "value": "1024px",
+        "purpose": "Fixed sidebar appears"
       },
       {
         "name": "xl",
-        "value": "1280px"
+        "value": "1280px",
+        "purpose": "Right outline appears; local bar hides"
       }
     ]
   },
   "components": [
     {
+      "name": "Primary Pill Button",
+      "kind": "button",
+      "refersTo": "button-brand",
+      "description": "The one yellow call to action in a view.",
+      "html": "<button class=\"ds-btn-brand\">播放全部</button>",
+      "css": ".ds-btn-brand { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 20px; border:none; border-radius:9999px; background:#facc15; color:#3c3c43; font:600 14px/24px Inter, 'Noto Sans TC', 'PingFang TC', ui-sans-serif, system-ui, sans-serif; cursor:pointer; transition:background-color .15s; } .ds-btn-brand:hover { background:#eab308; } .ds-btn-brand:focus-visible { outline: 2px solid #a16207; outline-offset: 2px; }"
+    },
+    {
+      "name": "Alt Pill Button",
+      "kind": "button",
+      "refersTo": "button-alt",
+      "description": "Secondary action on the soft panel grey.",
+      "html": "<button class=\"ds-btn-alt\">重新開始</button>",
+      "css": ".ds-btn-alt { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 20px; border:none; border-radius:9999px; background:#f6f6f7; color:#3c3c43; font:600 14px/24px Inter, 'Noto Sans TC', 'PingFang TC', ui-sans-serif, system-ui, sans-serif; cursor:pointer; transition:background-color .15s; } .ds-btn-alt:hover { background:#ebebef; } .ds-btn-alt:focus-visible { outline: 2px solid #a16207; outline-offset: 2px; }"
+    },
+    {
+      "name": "Player Controls",
+      "kind": "custom",
+      "refersTo": "icon-button-play",
+      "description": "Soft icon buttons around one widened yellow play button.",
+      "html": "<div class=\"ds-controls\"><button class=\"ds-icon\" aria-label=\"上一步\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><line x1=\"18\" x2=\"18\" y1=\"20\" y2=\"4\"/><polygon points=\"14,20 4,12 14,4\"/></svg></button><button class=\"ds-icon ds-play\" aria-label=\"播放\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><polygon points=\"6 3 20 12 6 21 6 3\"/></svg></button><button class=\"ds-icon\" aria-disabled=\"true\" aria-label=\"下一步\" style=\"transform:scaleX(-1)\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><line x1=\"18\" x2=\"18\" y1=\"20\" y2=\"4\"/><polygon points=\"14,20 4,12 14,4\"/></svg></button></div>",
+      "css": ".ds-controls { display:flex; gap:8px; align-items:center; } .ds-icon { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; border:none; border-radius:9999px; background:#f6f6f7; color:#3c3c43; cursor:pointer; transition:background-color .15s; } .ds-icon:hover { background:#ebebef; } .ds-icon[aria-disabled=true] { color:#929295; pointer-events:none; } .ds-icon:focus-visible { outline: 2px solid #a16207; outline-offset: 2px; } .ds-play { width:56px; background:#facc15; } .ds-play:hover { background:#eab308; }"
+    },
+    {
+      "name": "Tab Row",
+      "kind": "nav",
+      "refersTo": "tab",
+      "description": "Filter and segmented tabs with a 2px yellow underline on the active tab.",
+      "html": "<div class=\"ds-tabs\" role=\"group\"><button class=\"ds-tab\" aria-pressed=\"true\">PLL <span class=\"ds-n\">21</span></button><button class=\"ds-tab\" aria-pressed=\"false\">OLL <span class=\"ds-n\">24</span></button><button class=\"ds-tab\" aria-pressed=\"false\">F2L <span class=\"ds-n\">41</span></button></div>",
+      "css": ".ds-tabs { display:flex; gap:4px; border-bottom:1px solid #e2e2e3; } .ds-tab { position:relative; display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 12px; border:none; background:none; color:#67676c; font:500 14px/24px Inter, 'Noto Sans TC', 'PingFang TC', ui-sans-serif, system-ui, sans-serif; cursor:pointer; transition:color .15s; } .ds-tab:hover { color:#3c3c43; } .ds-tab::after { content:''; position:absolute; left:12px; right:12px; bottom:-1px; height:2px; border-radius:9999px; background:transparent; } .ds-tab[aria-pressed=true] { color:#3c3c43; } .ds-tab[aria-pressed=true]::after { background:#facc15; } .ds-tab:focus-visible { outline: 2px solid #a16207; outline-offset: 2px; } .ds-n { font-size:12px; color:#67676c; font-variant-numeric:tabular-nums; }"
+    },
+    {
+      "name": "Sidebar Tree",
+      "kind": "nav",
+      "refersTo": "sidebar-link",
+      "description": "Left chapter tree on the soft panel; current page in amber.",
+      "html": "<nav class=\"ds-side\"><section><h2>三階 CFOP</h2><a href=\"#\">F2L <span>41</span></a><a href=\"#\" aria-current=\"page\">OLL <span>24</span></a><a href=\"#\">PLL <span>21</span></a></section></nav>",
+      "css": ".ds-side { background:#f6f6f7; padding:16px 32px; width:208px; font-family:Inter, 'Noto Sans TC', 'PingFang TC', ui-sans-serif, system-ui, sans-serif; } .ds-side section { border-top:1px solid #e2e2e3; padding:16px 0; } .ds-side h2 { margin:0; padding:4px 0; font-size:14px; font-weight:700; color:#3c3c43; } .ds-side a { display:flex; justify-content:space-between; min-height:32px; align-items:center; font-size:14px; font-weight:500; color:#67676c; text-decoration:none; transition:color .15s; } .ds-side a:hover { color:#3c3c43; } .ds-side a[aria-current=page] { font-weight:600; color:#a16207; } .ds-side a span { font-size:12px; font-weight:400; color:#67676c; font-variant-numeric:tabular-nums; } .ds-side a:focus-visible { outline: 2px solid #a16207; outline-offset: 2px; }"
+    },
+    {
       "name": "Case Cell",
       "kind": "card",
-      "refersTo": "case-cell",
-      "description": "One case in the ruled grid; the whole cell opens the 3D player.",
-      "html": "<div class=\"ds-grid\"><button class=\"ds-cell\"><span class=\"ds-cube\"></span><span class=\"ds-cell-text\"><span class=\"ds-name\">OLL27</span><span class=\"ds-alg\">R U R' U R U2' R'</span><span class=\"ds-count\">7 步</span></span></button><button class=\"ds-cell\"><span class=\"ds-cube\"></span><span class=\"ds-cell-text\"><span class=\"ds-name\">OLL7</span><span class=\"ds-alg\">r U R' U R U2' r'</span><span class=\"ds-count\">7 步</span></span></button></div>",
-      "css": ".ds-grid{display:grid;grid-template-columns:1fr 1fr;border:1px solid #111;border-radius:12px;overflow:hidden;font-family:\"Schibsted Grotesk\",\"Noto Sans TC\",ui-sans-serif,system-ui,sans-serif;color:#111} .ds-cell{display:flex;gap:16px;align-items:flex-start;padding:16px;text-align:left;background:#fff;border:0;border-right:1px solid #111;border-bottom:1px solid #111;border-radius:0;cursor:pointer;font:inherit;color:inherit;transition:background-color .15s} .ds-cell:hover{background:#f5f5f5} .ds-cell:active{background:#e5e5e5} .ds-cell:focus-visible{outline:2px solid #111;outline-offset:2px} .ds-cube{width:88px;height:88px;flex-shrink:0;background:repeating-conic-gradient(#ffd500 0 25%,#333 0 50%) 0 0/29px 29px} .ds-cell-text{display:flex;flex-direction:column} .ds-name{font-size:15px;font-weight:700} .ds-alg{margin-top:4px;font-size:19px;font-weight:600;line-height:1.375} .ds-count{margin-top:8px;font-size:13px;color:#525252;font-variant-numeric:tabular-nums}"
+      "refersTo": "code-chip",
+      "description": "A ruled-grid cell: diagram, name, bare mono formula, move count; the cell is the code frame.",
+      "html": "<div class=\"ds-grid\"><button class=\"ds-case\"><span class=\"ds-dia\"></span><span><span class=\"ds-name\">Ua</span><span class=\"ds-alg\">R U' R U R U R U' R' U' R2</span><span class=\"ds-cnt\">11 步</span></span></button><button class=\"ds-case\"><span class=\"ds-dia\"></span><span><span class=\"ds-name\">Ub</span><span class=\"ds-alg\">R2 U R U R' U' R' U' R' U R'</span><span class=\"ds-cnt\">11 步</span></span></button></div>",
+      "css": ".ds-grid { display:grid; grid-template-columns:1fr 1fr; border:1px solid #e2e2e3; border-radius:12px; overflow:hidden; } .ds-case { display:flex; gap:16px; align-items:flex-start; padding:16px; border:none; background:#fff; text-align:left; cursor:pointer; transition:background-color .15s; font-family:Inter, 'Noto Sans TC', 'PingFang TC', ui-sans-serif, system-ui, sans-serif; } .ds-case + .ds-case { border-left:1px solid #e2e2e3; } .ds-case:hover { background:#f6f6f7; } .ds-case:active { background:#ebebef; } .ds-case:focus-visible { outline: 2px solid #a16207; outline-offset: 2px; } .ds-dia { width:88px; height:88px; flex:none; border-radius:6px; background:repeating-linear-gradient(90deg,#facc15 0 28px,#3c3c43 28px 30px); } .ds-name { display:block; font-size:14px; font-weight:600; color:#3c3c43; } .ds-alg { display:block; margin-top:4px; font:600 15px/24px ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace; color:#3c3c43; } .ds-cnt { display:block; margin-top:6px; font-size:12px; color:#67676c; font-variant-numeric:tabular-nums; }"
     },
     {
-      "name": "Ink Button",
-      "kind": "button",
-      "refersTo": "button-ink",
-      "description": "Primary action: 回首頁, play/pause.",
-      "html": "<a class=\"ds-btn-ink\" href=\"#\">回首頁</a>",
-      "css": ".ds-btn-ink{display:inline-flex;align-items:center;height:44px;padding:0 20px;background:#111;color:#fff;font-family:\"Schibsted Grotesk\",\"Noto Sans TC\",ui-sans-serif,system-ui,sans-serif;font-size:15px;font-weight:600;text-decoration:none;border-radius:8px;transition:background-color .15s} .ds-btn-ink:hover{background:#262626} .ds-btn-ink:focus-visible{outline:2px solid #111;outline-offset:2px}"
+      "name": "Search Input",
+      "kind": "input",
+      "refersTo": "search-input",
+      "description": "Soft-filled search that turns white with an amber border and yellow ring on focus.",
+      "html": "<label class=\"ds-search\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><input type=\"search\" placeholder=\"搜尋選手或比賽\"></label>",
+      "css": ".ds-search { position:relative; display:block; width:256px; color:#67676c; } .ds-search svg { position:absolute; left:12px; top:14px; pointer-events:none; } .ds-search input { width:100%; height:44px; padding:0 12px 0 36px; box-sizing:border-box; border:1px solid #e2e2e3; border-radius:8px; background:#f6f6f7; color:#3c3c43; font:14px Inter, 'Noto Sans TC', 'PingFang TC', ui-sans-serif, system-ui, sans-serif; } .ds-search input::placeholder { color:#67676c; } .ds-search input:focus { outline:none; background:#fff; border-color:#a16207; box-shadow:0 0 0 2px #facc15; }"
     },
     {
-      "name": "Outline Button",
-      "kind": "button",
-      "refersTo": "button-outline",
-      "description": "Secondary control: 目錄 trigger, player step buttons; disabled shows the face-down hatch.",
-      "html": "<button class=\"ds-btn-outline\">目錄</button> <button class=\"ds-btn-outline\" disabled>上一步</button>",
-      "css": ".ds-btn-outline{display:inline-flex;align-items:center;height:44px;padding:0 16px;background:#fff;color:#111;border:1px solid #111;border-radius:8px;font-family:\"Schibsted Grotesk\",\"Noto Sans TC\",ui-sans-serif,system-ui,sans-serif;font-size:15px;font-weight:600;cursor:pointer;transition:background-color .15s} .ds-btn-outline:hover{background:#f5f5f5} .ds-btn-outline:focus-visible{outline:2px solid #111;outline-offset:2px} .ds-btn-outline:disabled{color:rgb(17 17 17/.25);pointer-events:none;background-image:repeating-linear-gradient(135deg,rgb(17 17 17/.08) 0 2px,transparent 2px 6px)}"
-    },
-    {
-      "name": "Speed Control",
-      "kind": "chip",
-      "refersTo": "button-outline",
-      "description": "Segmented 44px cells in one ink frame; selected cell ink-filled.",
-      "html": "<div class=\"ds-seg\"><button>0.5×</button><button>0.8×</button><button aria-pressed=\"true\">1×</button><button>1.5×</button><button>2×</button></div>",
-      "css": ".ds-seg{display:inline-flex;border:1px solid #111;font-family:\"Schibsted Grotesk\",\"Noto Sans TC\",ui-sans-serif,system-ui,sans-serif;font-size:13px} .ds-seg button{min-width:44px;height:44px;padding:0 6px;border:0;border-left:1px solid #111;background:#fff;color:#111;font:inherit;font-variant-numeric:tabular-nums;cursor:pointer} .ds-seg button:first-child{border-left:0} .ds-seg button:hover{background:#f5f5f5} .ds-seg button[aria-pressed=true]{background:#111;color:#fff} .ds-seg button:focus-visible{outline:2px solid #111;outline-offset:2px}"
-    },
-    {
-      "name": "Site Index",
-      "kind": "nav",
-      "refersTo": "index-row",
-      "description": "Data-driven index: grey group label, ink-ruled list, ink-filled active row with count.",
-      "html": "<nav class=\"ds-index\"><p class=\"ds-group\">三階 CFOP</p><ul><li><a href=\"#\"><span>F2L</span><span class=\"ds-n\">41</span></a></li><li><a href=\"#\" aria-current=\"page\"><span>OLL</span><span class=\"ds-n\">24</span></a></li><li><a href=\"#\"><span>PLL</span><span class=\"ds-n\">21</span></a></li></ul></nav>",
-      "css": ".ds-index{width:14rem;font-family:\"Schibsted Grotesk\",\"Noto Sans TC\",ui-sans-serif,system-ui,sans-serif;color:#111} .ds-group{margin:0;padding:0 8px 6px;font-size:13px;font-weight:600;color:#525252} .ds-index ul{list-style:none;margin:0;padding:0;border-top:1px solid #111} .ds-index li{border-bottom:1px solid #d4d4d4} .ds-index li:last-child{border-bottom-color:#111} .ds-index a{display:flex;min-height:44px;align-items:center;justify-content:space-between;padding:0 8px;font-size:15px;color:inherit;text-decoration:none;transition:background-color .15s} .ds-index a:hover{background:#f5f5f5} .ds-index a[aria-current=page]{background:#111;color:#fff;font-weight:600} .ds-n{font-size:13px;color:#525252;font-variant-numeric:tabular-nums} .ds-index a[aria-current=page] .ds-n{color:#fff} .ds-index a:focus-visible{outline:2px solid #111;outline-offset:2px}"
-    },
-    {
-      "name": "Jump Row",
-      "kind": "nav",
-      "refersTo": "jump-link",
-      "description": "Ruled band of the page's section links with grey counts; the fast path past the teaching prose.",
-      "html": "<nav class=\"ds-jump\"><a href=\"#\">怎麼學</a><a href=\"#\">二段OLL <span>7</span></a><a href=\"#\">簡單OLL <span>17</span></a></nav>",
-      "css": ".ds-jump{display:flex;flex-wrap:wrap;column-gap:24px;padding:8px 0;border-top:1px solid #111;border-bottom:1px solid #111;font-family:\"Schibsted Grotesk\",\"Noto Sans TC\",ui-sans-serif,system-ui,sans-serif} .ds-jump a{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:15px;font-weight:600;color:#111;text-decoration:none} .ds-jump a:hover{text-decoration:underline;text-underline-offset:.25em} .ds-jump span{font-weight:400;color:#525252;font-variant-numeric:tabular-nums} .ds-jump a:focus-visible{outline:2px solid #111;outline-offset:2px}"
-    },
-    {
-      "name": "Section Head",
+      "name": "Data Table",
       "kind": "custom",
-      "refersTo": "title",
-      "description": "Bold title over a 2px ink rule with the case count in grey at the right.",
-      "html": "<h2 class=\"ds-sec\">二段OLL <span>7</span></h2>",
-      "css": ".ds-sec{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:0;padding-bottom:8px;border-bottom:2px solid #111;font-family:\"Schibsted Grotesk\",\"Noto Sans TC\",ui-sans-serif,system-ui,sans-serif;font-size:1.5rem;font-weight:700;color:#111} .ds-sec span{font-size:15px;font-weight:400;color:#525252;font-variant-numeric:tabular-nums}"
+      "refersTo": "table-row-selected",
+      "description": "Growing collections: sticky soft head, sortable headers, tinted selected row.",
+      "html": "<div class=\"ds-table\"><table><thead><tr><th aria-sort=\"ascending\">選手 ↑</th><th>秒數</th><th>步數</th></tr></thead><tbody><tr class=\"ds-sel\"><td><b>Max Park</b></td><td>3.13 秒</td><td>7</td></tr><tr><td><b>Yiheng Wang</b></td><td>3.08 秒</td><td>6</td></tr></tbody></table></div>",
+      "css": ".ds-table { max-height:400px; overflow:auto; border:1px solid #e2e2e3; border-radius:8px; font:14px/24px Inter, 'Noto Sans TC', 'PingFang TC', ui-sans-serif, system-ui, sans-serif; color:#3c3c43; } .ds-table table { width:100%; border-collapse:separate; border-spacing:0; text-align:left; } .ds-table th { position:sticky; top:0; background:#f6f6f7; color:#67676c; font-weight:600; height:44px; padding:0 12px; } .ds-table td { border-top:1px solid #e2e2e3; padding:10px 12px; font-variant-numeric:tabular-nums; } .ds-table tbody tr { cursor:pointer; transition:background-color .15s; } .ds-table tbody tr:hover { background:#f6f6f7; } .ds-table tr.ds-sel { background:#fef6d2; color:#854d0e; }"
     },
     {
-      "name": "Notation Table",
+      "name": "Tip",
       "kind": "custom",
-      "refersTo": "notation",
-      "description": "Ruled definition list: ink top rule, grey row hairlines, symbol at notation size.",
-      "html": "<dl class=\"ds-dl\"><dt>R'</dt><dd>加上 ' 代表逆時針</dd><dt>U2</dt><dd>轉 180°，順逆時針結果一樣</dd></dl>",
-      "css": ".ds-dl{display:grid;grid-template-columns:auto 1fr;margin:0;border-top:1px solid #111;font-family:\"Schibsted Grotesk\",\"Noto Sans TC\",ui-sans-serif,system-ui,sans-serif;font-size:17px;line-height:1.75;color:#111} .ds-dl dt,.ds-dl dd{margin:0;padding:12px 0;border-bottom:1px solid #d4d4d4} .ds-dl dt{padding-right:24px;font-size:19px;font-weight:600}"
+      "refersTo": "tip",
+      "description": "Full yellow tint, deep amber title; never a side stripe.",
+      "html": "<aside class=\"ds-tip\"><p class=\"ds-tip-t\">建議的練習順序</p><div>先學四大天王，再學有點奇怪PLL。</div></aside>",
+      "css": ".ds-tip { background:#fef6d2; border-radius:8px; padding:12px 16px; color:#3c3c43; font:16px/28px Inter, 'Noto Sans TC', 'PingFang TC', ui-sans-serif, system-ui, sans-serif; } .ds-tip-t { margin:0; font-size:14px; font-weight:600; color:#854d0e; }"
+    },
+    {
+      "name": "Pager Cards",
+      "kind": "nav",
+      "refersTo": "pager-card",
+      "description": "Previous/next cards carrying the learning order.",
+      "html": "<nav class=\"ds-pager\"><a href=\"#\"><small>上一頁</small><b>F2L</b></a><a href=\"#\" class=\"ds-next\"><small>下一頁</small><b>PLL</b></a></nav>",
+      "css": ".ds-pager { display:grid; grid-template-columns:1fr 1fr; gap:16px; font-family:Inter, 'Noto Sans TC', 'PingFang TC', ui-sans-serif, system-ui, sans-serif; } .ds-pager a { display:flex; flex-direction:column; padding:12px 16px; border:1px solid #e2e2e3; border-radius:8px; text-decoration:none; transition:border-color .15s; } .ds-pager a:hover { border-color:#a16207; } .ds-pager a:focus-visible { outline: 2px solid #a16207; outline-offset: 2px; } .ds-pager small { font-size:12px; color:#67676c; } .ds-pager b { font-size:14px; font-weight:600; color:#a16207; } .ds-next { align-items:flex-end; text-align:right; }"
     }
   ],
   "narrative": {
-    "northStar": "公式速查表 (The Alg Cheat Sheet)",
-    "overview": "**Creative North Star: \"公式速查表 (The Alg Cheat Sheet)\"**\n\nThe site is a well-printed algorithm cheat sheet: black ink on white paper, ruled table cells, and notation set as the largest, heaviest text inside each cell. It reads like a sheet you could print and tape next to the cube, and `@media print` makes that literal: header, index and jump row drop away, cells refuse to break across pages.\n\nDensity is high but orderly. Every case is one cell in a 1px ruled grid; every section opens with a bold heading over a 2px rule and a grey count at the right. Nothing is boxed for decoration: borders exist only where a table would draw them. Colour is reserved for the cube diagrams themselves, so the yellow of an OLL face or the red/blue of an F2L slot is the only chroma on the page and therefore the thing the eye lands on.\n\nStructure is data-driven. One list in `src/lib/nav.ts` (groups → chapters) generates the left index, the home tables, the header path and the document title, so a new puzzle or method is a data entry plus a route, not a redesign.\n\nConfirmed rejection: the earlier \"boxed reference manual\" world (coloured divider boards, acetate leaf, fore-edge tab rail) was built and rejected by the user. Colour fields and decorative shells are out.",
+    "northStar": "The Framework Guide",
+    "overview": "**Creative North Star: \"The Framework Guide\"**\n\nThe notebook reads like a programming framework's documentation site, the VitePress default theme in light mode. A reader always knows where they are in the learning order and where to go next. The left sidebar tree lists every chapter grouped by puzzle, the right outline tracks the section in view, and previous/next pager cards at the foot of each page carry the learning order. The content itself is guide prose followed by case tables. There is no hero, no landing page and no decorative imagery. The home page is a documentation index: a page title, a summary, and tables of chapters.\n\nDensity is reference-grade but calm. One 688px reading column, generous section breaks (48px), hairline dividers in place of boxes, and soft grey panels in place of shadows. Algorithms are treated as code: monospace, semibold, on a soft code chip, so they read like the code samples in a framework guide. Brand yellow is a marker and a fill. It shows where you are (outline marker, active tab underline, selected row tint) and what to press (play, primary pill). It never carries text.\n\nThe world is light only. The retired ink-on-paper cheat-sheet world (black frame, display-size notation, Schibsted Grotesk) does not apply and none of its rules carry over.",
     "keyCharacteristics": [
-      "Ink #111 on white; grey only for secondary text and hairlines; red only for errors.",
-      "1px ruled grids inside rounded 12px frames, 2px rule under section heads, 8px rounded controls.",
-      "Schibsted Grotesk for Latin and notation, Noto Sans TC for CJK, one sans stack.",
-      "Notation is the largest text in a cell (19px semibold), larger than the case name.",
-      "Cube stickers are the only colour.",
-      "Navigation is generated from `navGroups`; extending the site is a data change."
+      "White ground, #f6f6f7 soft panels (sidebar, code chips, table heads), #e2e2e3 hairline dividers.",
+      "Inter with Noto Sans TC for all prose; a system monospace for every formula.",
+      "Brand yellow as fill and marker only; amber for brand-voice text.",
+      "12px panels, 8px cells and chips, pill buttons, tab rows with a 2px yellow underline.",
+      "Left chapter tree, right sliding outline marker, prev/next pager cards.",
+      "WCA sticker colours are the only chroma besides the brand."
     ],
     "rules": [
       {
-        "name": "The Stickers-Only Rule",
-        "body": "Cube diagrams and the 3D player are the only coloured things on the page. No accent colour, no tinted section, no coloured chip.",
+        "name": "The Yellow Is a Marker Rule",
+        "body": "#facc15 is only ever a fill, marker or underline. Any text in the brand voice uses Amber Ink on white or Deep Amber on Yellow Tint; yellow on white fails contrast and is never used for type.",
         "section": "colors"
       },
       {
-        "name": "The Grey-Is-Secondary Rule",
-        "body": "Grey is for text that is subordinate (counts, captions, summaries) and for inner hairlines. It is never a fill for a panel or a heading.",
+        "name": "The Sticker Exception Rule",
+        "body": "Cube stickers (`STICKER_COLORS`, VisualCube diagrams, the 3D player, the pair swatches in the step list) stay standard WCA colours and are the only other chroma on any page. Interface colour never imitates or competes with them, and every sticker colour is backed by text (case names, `sr-only` colour names).",
         "section": "colors"
       },
       {
-        "name": "The Red-Means-Wrong Rule",
-        "body": "Errata red appears only when something failed. It is not an emphasis or highlight colour.",
-        "section": "colors"
-      },
-      {
-        "name": "The Notation-Is-Largest Rule",
-        "body": "Inside a case cell the algorithm is the biggest, heaviest text (19px semibold); the case name sits above it at 15px bold and the move count below at 13px grey.",
+        "name": "The Formula Is Code Rule",
+        "body": "Every algorithm, scramble and notation symbol is set in the mono face at semibold. Prose never sets moves in the sans face.",
         "section": "typography"
       },
       {
-        "name": "The Closed Ramp Rule",
-        "body": "Every literal font size in app code is one of: 13px, 15px, 17px, 19px, 1.125rem, 1.5rem, 2.25rem, or the two display clamps. Add a step here before using a new size.",
-        "section": "typography"
+        "name": "The One Measure Rule",
+        "body": "Every page uses one 43rem (688px) column. A page opts into the 60rem (960px) column only with page data `wide: true` (today only 十字 +1, which needs a cube stage beside a step list), and a wide page hides the right outline.",
+        "section": "layout"
       },
       {
-        "name": "The Table-Not-Stack Rule",
-        "body": "Hierarchy comes from rule weight (1px cell, 2px section head, ink vs grey hairline), never from raised cards.",
+        "name": "The Only Floaters Cast Shadows Rule",
+        "body": "If it scrolls with the page, it is flat. Cards, tables, tips and pager cards are drawn with tone or a hairline, never a shadow.",
         "section": "elevation"
+      },
+      {
+        "name": "The Full Tint Rule",
+        "body": "No one-sided bars on rounded boxes. A tip is a full Yellow Tint fill with a Deep Amber title, never a left border stripe.",
+        "section": "shapes"
+      },
+      {
+        "name": "The Ruled Grid Rule",
+        "body": "Case collections sit in one 12px frame divided by hairlines into cells, not in separate cards with gaps.",
+        "section": "shapes"
+      },
+      {
+        "name": "The Cell Is the Frame Rule",
+        "body": "Inside a case cell the cell itself is the code frame, so formulas are bare mono with no chip. A chip there would vanish on hover, because the cell's hover fill is the same Soft Panel grey. Everywhere else (scramble, dialog alg viewer, step list, home notation table) formulas sit on the code chip or inline code.",
+        "section": "components"
+      },
+      {
+        "name": "The Table Scales Rule",
+        "body": "Collections that will keep growing use a data table, not a wall of cards. In the user's words: 「這些以後都會持續擴充，所以介面設計就要用能夠支援未來大量資料的設計」.",
+        "section": "components"
       }
     ],
     "dos": [
-      "Do keep ink #111 on white for all text and structure; reach for a heavier rule, not a colour, when something needs emphasis.",
-      "Do put every case in a ruled grid cell (1px ink, single-drawn lines) and every section head over a 2px ink rule with its count in grey at the right.",
-      "Do set notation at 19px semibold as the largest text in a cell.",
-      "Do round boxes and controls on the radius scale (12px frames, 8px controls, 6px diagram frames, 4px stickers) and keep the lines inside a table straight.",
-      "Do make interactive rows and buttons at least 44px tall with a wash-grey hover.",
-      "Do add chapters and puzzles through `navGroups` plus a route, and keep teaching prose before the case tables with the jump row as the shortcut.",
-      "Do use the face-down hatch for disabled controls."
+      "Do keep every page in the 688px column, and reach for `wide: true` only when a page needs a stage beside a list.",
+      "Do use Brand Yellow (#facc15) only as a fill, marker or underline; set brand-voice text in Amber Ink (#a16207) or Deep Amber (#854d0e) on Yellow Tint (#fef6d2).",
+      "Do set every formula in the mono face at semibold: bare inside a case cell, on the Soft Panel code chip everywhere else.",
+      "Do show growing collections as a data table with filter tabs and counts, search, sortable headers with `aria-sort`, and a height-capped scroll with a sticky head.",
+      "Do keep every control at least 44px and every count in tabular numerals.",
+      "Do add pages through `navGroups` so the sidebar, home tables, pager and `<title>` stay in sync."
     ],
     "donts": [
-      "Don't introduce an accent colour, coloured section fields or tinted cards; cube stickers are the only colour.",
-      "Don't use errata red for anything but errors.",
-      "Don't use grey as a panel fill or for headings; grey is for secondary text and inner hairlines.",
-      "Don't add shadows outside the player dialog, or round an element whose border is a hairline in a ruled list (the line would curve).",
-      "Don't bring back the reference-manual devices (divider boards, acetate leaf, fore-edge tab rail).",
-      "Don't use a font size outside the documented ramp.",
-      "Don't apply `PLAYER_MASKS` to non-3x3 puzzles."
+      "Don't set text in #facc15 or put a yellow fill behind anything but Text Grey.",
+      "Don't put a one-sided border bar on a rounded box; tips are a full tint.",
+      "Don't put a code chip inside a case cell.",
+      "Don't add shadows to anything that scrolls with the page.",
+      "Don't add a hero, a landing banner or decorative imagery; the home page is a documentation index.",
+      "Don't introduce interface chroma beyond the yellow family, or alter the WCA sticker colours.",
+      "Don't bring back the ink-on-paper cheat-sheet frame, display-size notation or Schibsted Grotesk.",
+      "Don't apply `PLAYER_MASKS` to puzzles other than 3x3."
     ]
   }
 }

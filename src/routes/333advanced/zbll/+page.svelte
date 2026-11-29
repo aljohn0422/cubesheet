@@ -31,7 +31,7 @@
     }
 
     const tileRow =
-        "flex gap-2 sm:flex-wrap max-sm:-mx-5 max-sm:snap-x max-sm:overflow-x-auto max-sm:px-5 max-sm:pb-2 max-sm:[&>*]:snap-start";
+        "flex gap-2 sm:flex-wrap max-sm:-mx-6 max-sm:snap-x max-sm:scroll-px-6 max-sm:overflow-x-auto max-sm:px-6 max-sm:pb-2 max-sm:[&>*]:snap-start";
 
     function iconAlg(section: AlgSection) {
         const first = section.algorithms.find(isCase);
@@ -39,8 +39,8 @@
     }
 </script>
 
-<div class="mb-16 grid gap-x-4 gap-y-3 sm:grid-cols-[3rem_minmax(0,1fr)]">
-    <p class="pt-1 text-[13px] font-semibold text-neutral-600">形狀</p>
+<div class="mb-12 grid gap-x-4 gap-y-3 sm:grid-cols-[3rem_minmax(0,1fr)]">
+    <p class="pt-1 text-sm font-semibold text-fg">形狀</p>
     <div class="{tileRow}" role="group" aria-label="形狀">
         {#each zbllSubsets as s (s.name)}
             <CaseTile
@@ -53,7 +53,7 @@
         {/each}
     </div>
 
-    <p class="pt-1 text-[13px] font-semibold text-neutral-600 max-sm:mt-2">小組</p>
+    <p class="pt-1 text-sm font-semibold text-fg max-sm:mt-2">小組</p>
     <div class="{tileRow}" role="group" aria-label="小組">
         <CaseTile label="全部" selected={!group} onclick={() => select(subset.name)} />
         {#each subset.sections as section (section.header)}

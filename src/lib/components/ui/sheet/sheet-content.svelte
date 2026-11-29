@@ -1,7 +1,7 @@
 <script lang="ts" module>
 	import { tv, type VariantProps } from "tailwind-variants";
 	export const sheetVariants = tv({
-		base: "bg-paper data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-50 gap-4 p-6 transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500",
+		base: "bg-white data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-50 gap-4 p-6 transition ease-out motion-reduce:animate-none data-[state=closed]:duration-200 data-[state=open]:duration-300",
 		variants: {
 			side: {
 				top: "data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top inset-x-0 top-0 rounded-b-xl border-b",
@@ -44,9 +44,9 @@
 	<SheetPrimitive.Content bind:ref class={cn(sheetVariants({ side }), className)} {...restProps}>
 		{@render children?.()}
 		<SheetPrimitive.Close
-			class="absolute right-2 top-2 inline-flex size-11 items-center justify-center rounded-lg border border-transparent hover:border-ink disabled:pointer-events-none"
+			class="absolute right-3 top-3 inline-flex size-11 items-center justify-center rounded-full text-fg-2 transition-colors hover:bg-mute hover:text-fg"
 		>
-			<X class="size-5" />
+			<X class="size-5" aria-hidden="true" />
 			<span class="sr-only">關閉</span>
 		</SheetPrimitive.Close>
 	</SheetPrimitive.Content>

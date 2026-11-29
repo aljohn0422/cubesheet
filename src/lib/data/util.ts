@@ -10,9 +10,6 @@ export const sumAlgs = (sections: AlgSection[]) =>
 export const indexByName = (cases: AlgCase[]) =>
     Object.fromEntries(cases.map((c) => [c.name, c])) as Record<string, AlgCase>;
 
-export const jumpItems = (sections: AlgSection[]) =>
-    sections.map((section) => ({ title: section.header, count: countAlgs(section) }));
-
 export const picker = (cases: AlgCase[]) => {
     const byName = indexByName(cases);
     return (names: string[]) => names.map((n) => (n === DIVIDER ? DIVIDER : byName[n]));

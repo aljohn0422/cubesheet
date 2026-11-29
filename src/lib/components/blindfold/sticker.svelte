@@ -22,13 +22,13 @@
 
 <div class="relative size-24" aria-hidden="true">
     <div
-        class="absolute left-1/2 top-1/2 size-16 -translate-x-1/2 -translate-y-1/2 rounded-lg border border-ink"
+        class="absolute left-1/2 top-1/2 size-16 -translate-x-1/2 -translate-y-1/2 rounded-lg border border-fg"
         style="background-color: {STICKER_COLORS[item.main]}"
     ></div>
     {#each item.sides as color, i}
         {#if color >= 0}
             <div
-                class="absolute rounded border border-ink {barClass(i)}"
+                class="absolute rounded border border-fg {barClass(i)}"
                 style="background-color: {STICKER_COLORS[color]}"
             ></div>
         {/if}

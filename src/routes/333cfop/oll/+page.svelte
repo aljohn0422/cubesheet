@@ -2,17 +2,15 @@
     import CaseSections from "$lib/components/case-sections.svelte";
     import Vis2dCard from "$lib/components/cube/vis2dCard.svelte";
     import Figure from "$lib/components/figure.svelte";
-    import JumpRow from "$lib/components/jump-row.svelte";
     import Paragraph from "$lib/components/paragraph.svelte";
     import Section from "$lib/components/section.svelte";
+    import Tip from "$lib/components/doc/tip.svelte";
     import { ollSections as sections } from "$lib/data/cfop-oll";
-    import { indexByName, isCase, jumpItems, sumAlgs } from "$lib/data/util";
+    import { indexByName, isCase, sumAlgs } from "$lib/data/util";
 
     const listedCount = sumAlgs(sections);
     const byName = indexByName(sections.flatMap((s) => s.algorithms).filter(isCase));
 </script>
-
-<JumpRow items={[{ title: "怎麼學" }, ...jumpItems(sections)]} />
 
 <Section title="怎麼學">
     <Paragraph>
@@ -38,12 +36,12 @@
             <Vis2dCard {...byName[name]} stage="oll" />
         {/each}
     </Figure>
-    <Paragraph>
+    <Tip title="建議的練習順序">
     練習的順序建議由「二段OLL」開始，這是最重要的7組公式，能大幅降低OLL的時間；接著，我們練習手順簡單、容易記憶的公式；最後再來處理形狀、手順都複雜的公式。
-    <span class="text-neutral-600"
+    <span class="text-fg-2"
         >（本頁目前收錄 {listedCount} 個，其餘形狀、手順都複雜的公式還沒整理進來。）</span
     >
-    </Paragraph>
+    </Tip>
 </Section>
 
 <CaseSections {sections} />

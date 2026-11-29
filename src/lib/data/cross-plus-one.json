@@ -1,54 +1,6 @@
 {
   "examples": [
     {
-      "id": "12870",
-      "solver": "Seung Hyuk Nahm",
-      "time": "5.60",
-      "date": "2026-03-24",
-      "comp": "Katano Spring 2026",
-      "reconstructor": "Stewy",
-      "url": "https://reco.nz/solve/12870",
-      "scramble": "D B R' B2 F U2 B' F2 L2 B' U2 R D U' F' U2 F' U2",
-      "inspection": "x2 y",
-      "cross": {
-        "moves": "R2 D L' F'",
-        "stm": 4,
-        "label": "十字",
-        "slots": [],
-        "pairs": []
-      },
-      "f2l": [
-        {
-          "moves": "R' U R",
-          "stm": 3,
-          "label": "第一組",
-          "slots": [
-            "右後"
-          ],
-          "pairs": [
-            {
-              "corner": 3,
-              "edge": 9
-            }
-          ]
-        },
-        {
-          "moves": "U D R U' R' u'",
-          "stm": 6,
-          "label": "第二組",
-          "slots": [
-            "右後"
-          ],
-          "pairs": [
-            {
-              "corner": 0,
-              "edge": 8
-            }
-          ]
-        }
-      ]
-    },
-    {
       "id": "12146",
       "solver": "Yiheng Wang",
       "time": "4.25",
@@ -62,7 +14,6 @@
         "moves": "U D B2 R2' U' D",
         "stm": 6,
         "label": "十字",
-        "slots": [],
         "pairs": []
       },
       "f2l": [
@@ -70,9 +21,6 @@
           "moves": "L U L'",
           "stm": 3,
           "label": "第一組",
-          "slots": [
-            "左後"
-          ],
           "pairs": [
             {
               "corner": 1,
@@ -84,9 +32,6 @@
           "moves": "R U R2' U' R",
           "stm": 5,
           "label": "第二組",
-          "slots": [
-            "右後"
-          ],
           "pairs": [
             {
               "corner": 2,
@@ -94,33 +39,13 @@
             }
           ]
         }
-      ]
-    },
-    {
-      "id": "11964",
-      "solver": "Teodor Zajder",
-      "time": "5.09",
-      "date": "2025-07-07",
-      "comp": "Rubik's WCA World Championship 2025",
-      "reconstructor": "Stewy",
-      "url": "https://reco.nz/solve/11964",
-      "scramble": "B2 U2 F2 D B2 U F2 D R2 D L U2 L' F2 D L D2 R' B'",
-      "inspection": "x2",
-      "cross": {
-        "moves": "U2' F2 R2",
-        "stm": 3,
-        "label": "十字",
-        "slots": [],
-        "pairs": []
-      },
-      "f2l": [
+      ],
+      "rest": [
         {
-          "moves": "U' R' U R",
-          "stm": 4,
-          "label": "第一組",
-          "slots": [
-            "右後"
-          ],
+          "moves": "y' U R U' R' U R U R2'",
+          "stm": 8,
+          "label": "第三組",
+          "stage": "f2l",
           "pairs": [
             {
               "corner": 0,
@@ -129,114 +54,30 @@
           ]
         },
         {
-          "moves": "U' L U' L' U L U L'",
-          "stm": 8,
-          "label": "第二組",
-          "slots": [
-            "左後"
-          ],
+          "moves": "U' R U' R' U R",
+          "stm": 6,
+          "label": "第四組",
+          "stage": "f2l",
           "pairs": [
             {
               "corner": 3,
               "edge": 9
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "11979",
-      "solver": "Olaf Kuźmiński",
-      "time": "4.76",
-      "date": "2025-07-07",
-      "comp": "Rubik's WCA World Championship 2025",
-      "reconstructor": "Stewy",
-      "url": "https://reco.nz/solve/11979",
-      "scramble": "B2 U2 F2 D B2 U F2 D R2 D L U2 L' F2 D L D2 R' B'",
-      "inspection": "x2",
-      "cross": {
-        "moves": "U2' F2 R2",
-        "stm": 3,
-        "label": "十字",
-        "slots": [],
-        "pairs": []
-      },
-      "f2l": [
-        {
-          "moves": "U' R' U R",
-          "stm": 4,
-          "label": "第一組",
-          "slots": [
-            "右後"
-          ],
-          "pairs": [
-            {
-              "corner": 0,
-              "edge": 8
             }
           ]
         },
         {
-          "moves": "U' L U' L' U L U L'",
-          "stm": 8,
-          "label": "第二組",
-          "slots": [
-            "左後"
-          ],
-          "pairs": [
-            {
-              "corner": 3,
-              "edge": 9
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "11999",
-      "solver": "Timofei Tarasenko",
-      "time": "5.82",
-      "date": "2025-07-07",
-      "comp": "Rubik's WCA World Championship 2025",
-      "reconstructor": "Stewy",
-      "url": "https://reco.nz/solve/11999",
-      "scramble": "B2 U2 F2 D B2 U F2 D R2 D L U2 L' F2 D L D2 R' B'",
-      "inspection": "x2",
-      "cross": {
-        "moves": "U2' F2 R2",
-        "stm": 3,
-        "label": "十字",
-        "slots": [],
-        "pairs": []
-      },
-      "f2l": [
-        {
-          "moves": "U' R' U R",
-          "stm": 4,
-          "label": "第一組",
-          "slots": [
-            "右後"
-          ],
-          "pairs": [
-            {
-              "corner": 0,
-              "edge": 8
-            }
-          ]
+          "moves": "U' f R U R' U' f'",
+          "stm": 7,
+          "label": "OLL",
+          "stage": "oll",
+          "pairs": []
         },
         {
-          "moves": "U R U' R' U' L U L'",
-          "stm": 8,
-          "label": "第二組",
-          "slots": [
-            "左後"
-          ],
-          "pairs": [
-            {
-              "corner": 3,
-              "edge": 9
-            }
-          ]
+          "moves": "R U' R U R' D R D' R U' D R2' U R2 D' R2' U'",
+          "stm": 17,
+          "label": "PLL",
+          "stage": "pll",
+          "pairs": []
         }
       ]
     },
@@ -254,7 +95,6 @@
         "moves": "L F2 R D' F D'",
         "stm": 6,
         "label": "十字",
-        "slots": [],
         "pairs": []
       },
       "f2l": [
@@ -262,9 +102,6 @@
           "moves": "L' U L",
           "stm": 3,
           "label": "第一組",
-          "slots": [
-            "左前"
-          ],
           "pairs": [
             {
               "corner": 0,
@@ -276,9 +113,6 @@
           "moves": "R U R' L U2 L'",
           "stm": 6,
           "label": "第二組",
-          "slots": [
-            "左後"
-          ],
           "pairs": [
             {
               "corner": 1,
@@ -286,177 +120,25 @@
             }
           ]
         }
-      ]
-    },
-    {
-      "id": "12721",
-      "solver": "Max Park",
-      "time": "4.96",
-      "date": "2026-03-10",
-      "comp": "Temecula Valley Spring 2026",
-      "reconstructor": "Stewy",
-      "url": "https://reco.nz/solve/12721",
-      "scramble": "D R U' L' D2 B2 F2 R2 U2 L R2 B R' B R U L' F2 D'",
-      "inspection": "x2 y",
-      "cross": {
-        "moves": "D L' U L' R2",
-        "stm": 5,
-        "label": "十字",
-        "slots": [],
-        "pairs": []
-      },
-      "f2l": [
+      ],
+      "rest": [
         {
-          "moves": "U' R' U R",
-          "stm": 4,
-          "label": "第一組",
-          "slots": [
-            "右後"
-          ],
-          "pairs": [
-            {
-              "corner": 3,
-              "edge": 9
-            }
-          ]
-        },
-        {
-          "moves": "y' U R' U R",
-          "stm": 4,
-          "label": "第二組",
-          "slots": [
-            "右後"
-          ],
-          "pairs": [
-            {
-              "corner": 0,
-              "edge": 8
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "12815",
-      "solver": "Leo Borromeo",
-      "time": "5.77",
-      "date": "2026-03-18",
-      "comp": "Philippine Championship 2025",
-      "reconstructor": "eff",
-      "url": "https://reco.nz/solve/12815",
-      "scramble": "B' D R2 D2 B D2 B2 U2 B L2 F2 U' B2 L B' U' F L2 R2",
-      "inspection": "x2 y'",
-      "cross": {
-        "moves": "L2 D' L' F' D",
-        "stm": 5,
-        "label": "十字",
-        "slots": [],
-        "pairs": []
-      },
-      "f2l": [
-        {
-          "moves": "R' U R",
-          "stm": 3,
-          "label": "第一組",
-          "slots": [
-            "右後"
-          ],
-          "pairs": [
-            {
-              "corner": 1,
-              "edge": 10
-            }
-          ]
-        },
-        {
-          "moves": "y' R' F U' F' R",
-          "stm": 5,
-          "label": "第二組",
-          "slots": [
-            "右後"
-          ],
+          "moves": "U' R U' R2' U R",
+          "stm": 6,
+          "label": "第三組",
+          "stage": "f2l",
           "pairs": [
             {
               "corner": 2,
               "edge": 11
             }
           ]
-        }
-      ]
-    },
-    {
-      "id": "11987",
-      "solver": "Luke Griesser",
-      "time": "5.67",
-      "date": "2025-07-07",
-      "comp": "Rubik's WCA World Championship 2025",
-      "reconstructor": "Stewy",
-      "url": "https://reco.nz/solve/11987",
-      "scramble": "D R2 D2 L2 U' L2 F2 D2 L2 U' B L' B D' U' L' D2 B2 R2 F'",
-      "inspection": "x2 y",
-      "cross": {
-        "moves": "R U F R'",
-        "stm": 4,
-        "label": "十字",
-        "slots": [],
-        "pairs": []
-      },
-      "f2l": [
-        {
-          "moves": "d R U R2' U' R",
-          "stm": 6,
-          "label": "第一組",
-          "slots": [
-            "右後"
-          ],
-          "pairs": [
-            {
-              "corner": 0,
-              "edge": 8
-            }
-          ]
         },
         {
-          "moves": "U' R U' R' L U2 L'",
-          "stm": 7,
-          "label": "第二組",
-          "slots": [
-            "左後"
-          ],
-          "pairs": [
-            {
-              "corner": 3,
-              "edge": 9
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "11989",
-      "solver": "Luke Griesser",
-      "time": "5.73",
-      "date": "2025-07-07",
-      "comp": "Rubik's WCA World Championship 2025",
-      "reconstructor": "Stewy",
-      "url": "https://reco.nz/solve/11989",
-      "scramble": "B2 U2 F2 D B2 U F2 D R2 D L U2 L' F2 D L D2 R' B'",
-      "inspection": "x2",
-      "cross": {
-        "moves": "U2 R2' F2",
-        "stm": 3,
-        "label": "十字",
-        "slots": [],
-        "pairs": []
-      },
-      "f2l": [
-        {
-          "moves": "U R U' R' U' L U L'",
+          "moves": "U' R U' R' d' L' U L",
           "stm": 8,
-          "label": "第一組",
-          "slots": [
-            "左後"
-          ],
+          "label": "第四組",
+          "stage": "f2l",
           "pairs": [
             {
               "corner": 3,
@@ -465,66 +147,18 @@
           ]
         },
         {
-          "moves": "U' R U R2' U' R",
-          "stm": 6,
-          "label": "第二組",
-          "slots": [
-            "右後"
-          ],
-          "pairs": [
-            {
-              "corner": 0,
-              "edge": 8
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "12002",
-      "solver": "Dylan Miller",
-      "time": "5.46",
-      "date": "2025-07-07",
-      "comp": "Rubik's WCA World Championship 2025",
-      "reconstructor": "Stewy",
-      "url": "https://reco.nz/solve/12002",
-      "scramble": "D R2 D2 L2 U' L2 F2 D2 L2 U' B L' B D' U' L' D2 B2 R2 F'",
-      "inspection": "x2 y",
-      "cross": {
-        "moves": "R U F R'",
-        "stm": 4,
-        "label": "十字",
-        "slots": [],
-        "pairs": []
-      },
-      "f2l": [
-        {
-          "moves": "d R U R2' U' R",
-          "stm": 6,
-          "label": "第一組",
-          "slots": [
-            "右後"
-          ],
-          "pairs": [
-            {
-              "corner": 0,
-              "edge": 8
-            }
-          ]
+          "moves": "R U R' U' R' F R2 U R' U' F'",
+          "stm": 11,
+          "label": "OLL",
+          "stage": "oll",
+          "pairs": []
         },
         {
-          "moves": "U' R U' R' L U2 L'",
-          "stm": 7,
-          "label": "第二組",
-          "slots": [
-            "左後"
-          ],
-          "pairs": [
-            {
-              "corner": 3,
-              "edge": 9
-            }
-          ]
+          "moves": "U' R U R' U' D R2 U' R U' R' U R' U R2 D'",
+          "stm": 16,
+          "label": "PLL",
+          "stage": "pll",
+          "pairs": []
         }
       ]
     },
@@ -542,7 +176,6 @@
         "moves": "R' D R L U2 F",
         "stm": 6,
         "label": "十字",
-        "slots": [],
         "pairs": []
       },
       "f2l": [
@@ -550,9 +183,6 @@
           "moves": "U' R U R'",
           "stm": 4,
           "label": "第一組",
-          "slots": [
-            "右前"
-          ],
           "pairs": [
             {
               "corner": 0,
@@ -564,15 +194,746 @@
           "moves": "U R' F U F' U' R",
           "stm": 7,
           "label": "第二組",
-          "slots": [
-            "左前"
-          ],
           "pairs": [
             {
               "corner": 1,
               "edge": 10
             }
           ]
+        }
+      ],
+      "rest": [
+        {
+          "moves": "y R' U R2 U' R'",
+          "stm": 5,
+          "label": "第三組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 3,
+              "edge": 9
+            }
+          ]
+        },
+        {
+          "moves": "D' U2 R U' R' U R U' R2' F R F' D",
+          "stm": 13,
+          "label": "第四組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 2,
+              "edge": 11
+            }
+          ]
+        },
+        {
+          "moves": "U R' U' R U' R' U2' R U R' F' U' F U R",
+          "stm": 15,
+          "label": "OLL",
+          "stage": "oll",
+          "pairs": []
+        },
+        {
+          "moves": "U2' r U r' U' r' F r2 U' r' U' r U r' F'",
+          "stm": 15,
+          "label": "PLL",
+          "stage": "pll",
+          "pairs": []
+        }
+      ]
+    },
+    {
+      "id": "12632",
+      "solver": "Zhen Chen",
+      "time": "3.91",
+      "date": "2026-02-17",
+      "comp": "Guangdong Open - Revival & Rival 2026",
+      "reconstructor": "Stewy",
+      "url": "https://reco.nz/solve/12632",
+      "scramble": "F2 U' B2 D F2 D2 F2 R2 U2 R2 F' L R2 B' U2 R2 D L' R2 F D2",
+      "inspection": "z2",
+      "cross": {
+        "moves": "D L U F' R U' D",
+        "stm": 7,
+        "label": "十字",
+        "pairs": []
+      },
+      "f2l": [
+        {
+          "moves": "L U L'",
+          "stm": 3,
+          "label": "第一組",
+          "pairs": [
+            {
+              "corner": 1,
+              "edge": 10
+            }
+          ]
+        },
+        {
+          "moves": "R' U R U L' U L",
+          "stm": 7,
+          "label": "第二組",
+          "pairs": [
+            {
+              "corner": 0,
+              "edge": 8
+            }
+          ]
+        }
+      ],
+      "rest": [
+        {
+          "moves": "y U2 R U' R'",
+          "stm": 4,
+          "label": "第三組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 2,
+              "edge": 11
+            }
+          ]
+        },
+        {
+          "moves": "U' L' U L U2 y' R U R'",
+          "stm": 8,
+          "label": "第四組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 3,
+              "edge": 9
+            }
+          ]
+        },
+        {
+          "moves": "U2' F R' F' R U2 R U' R' U R U2' R'",
+          "stm": 13,
+          "label": "OLL(CP)",
+          "stage": "oll",
+          "pairs": []
+        },
+        {
+          "moves": "U",
+          "stm": 1,
+          "label": "AUF",
+          "stage": "auf",
+          "pairs": []
+        }
+      ]
+    },
+    {
+      "id": "12874",
+      "solver": "Seung Hyuk Nahm",
+      "time": "4.81",
+      "date": "2026-03-24",
+      "comp": "Katano Spring 2026",
+      "reconstructor": "Stewy",
+      "url": "https://reco.nz/solve/12874",
+      "scramble": "U B' L' B R F' U2 D2 R U2 F2 D R2 U' D' R2 B2 L'",
+      "inspection": "z2",
+      "cross": {
+        "moves": "F' D' R r U' r'",
+        "stm": 6,
+        "label": "十字",
+        "pairs": []
+      },
+      "f2l": [
+        {
+          "moves": "U' L U L'",
+          "stm": 4,
+          "label": "第一組",
+          "pairs": [
+            {
+              "corner": 1,
+              "edge": 10
+            }
+          ]
+        },
+        {
+          "moves": "R U' R' U' R' U' R",
+          "stm": 7,
+          "label": "第二組",
+          "pairs": [
+            {
+              "corner": 2,
+              "edge": 11
+            }
+          ]
+        }
+      ],
+      "rest": [
+        {
+          "moves": "U R U' R' U' R U R'",
+          "stm": 8,
+          "label": "第三組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 3,
+              "edge": 9
+            }
+          ]
+        },
+        {
+          "moves": "L' U L d R U R'",
+          "stm": 7,
+          "label": "第四組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 0,
+              "edge": 8
+            }
+          ]
+        },
+        {
+          "moves": "U R2 D R' U R D' R' U R' U' R U' R' U2'",
+          "stm": 15,
+          "label": "ZBLL",
+          "stage": "pll",
+          "pairs": []
+        }
+      ]
+    },
+    {
+      "id": "12624",
+      "solver": "Yiheng Wang",
+      "time": "3.78",
+      "date": "2026-02-16",
+      "comp": "Guangdong Open - Revival & Rival 2026",
+      "reconstructor": "Stewy",
+      "url": "https://reco.nz/solve/12624",
+      "scramble": "F2 U R2 B2 L2 F2 D F2 D' L D' L2 D' F2 L2 B' D U' L U2",
+      "inspection": "x2",
+      "cross": {
+        "moves": "U D' R F' D U' R",
+        "stm": 7,
+        "label": "十字",
+        "pairs": []
+      },
+      "f2l": [
+        {
+          "moves": "L U L'",
+          "stm": 3,
+          "label": "第一組",
+          "pairs": [
+            {
+              "corner": 3,
+              "edge": 9
+            }
+          ]
+        },
+        {
+          "moves": "U' R U' R' U R' U' R",
+          "stm": 8,
+          "label": "第二組",
+          "pairs": [
+            {
+              "corner": 0,
+              "edge": 8
+            }
+          ]
+        }
+      ],
+      "rest": [
+        {
+          "moves": "y' U R U R' U R' U R",
+          "stm": 8,
+          "label": "第三組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 1,
+              "edge": 10
+            }
+          ]
+        },
+        {
+          "moves": "U' F R' F' R",
+          "stm": 5,
+          "label": "第四組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 2,
+              "edge": 11
+            }
+          ]
+        },
+        {
+          "moves": "U' S R U R' U' R' F R f'",
+          "stm": 10,
+          "label": "OLL",
+          "stage": "oll",
+          "pairs": []
+        },
+        {
+          "moves": "U R U' R' U' R U R D R' U' R D' R' U2 R' U'",
+          "stm": 17,
+          "label": "PLL",
+          "stage": "pll",
+          "pairs": []
+        }
+      ]
+    },
+    {
+      "id": "14015",
+      "solver": "Ruihang Xu",
+      "time": "4.60",
+      "date": "2026-07-19",
+      "comp": "Nanchang Summer 2026",
+      "reconstructor": "Stewy",
+      "url": "https://reco.nz/solve/14015",
+      "scramble": "U' L' D2 L2 U2 B2 R' D U B R2 B U F' R' B' U",
+      "inspection": "z2 y",
+      "cross": {
+        "moves": "R' D L F' R2 U D F'",
+        "stm": 8,
+        "label": "十字",
+        "pairs": []
+      },
+      "f2l": [
+        {
+          "moves": "D' R U' R' D",
+          "stm": 5,
+          "label": "第一組",
+          "pairs": [
+            {
+              "corner": 1,
+              "edge": 10
+            }
+          ]
+        },
+        {
+          "moves": "L' U L2 U' L'",
+          "stm": 5,
+          "label": "第二組",
+          "pairs": [
+            {
+              "corner": 0,
+              "edge": 8
+            }
+          ]
+        }
+      ],
+      "rest": [
+        {
+          "moves": "U2' L' U2 L U L' U' L",
+          "stm": 8,
+          "label": "第三組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 3,
+              "edge": 9
+            }
+          ]
+        },
+        {
+          "moves": "U2' R' F R F'",
+          "stm": 5,
+          "label": "第四組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 2,
+              "edge": 11
+            }
+          ]
+        },
+        {
+          "moves": "U' R U2' R' U' R U' R'",
+          "stm": 8,
+          "label": "OLL",
+          "stage": "oll",
+          "pairs": []
+        },
+        {
+          "moves": "U R U' R' U' R U R' U R' D' R U' R' D R2 U R' U2'",
+          "stm": 19,
+          "label": "PLL",
+          "stage": "pll",
+          "pairs": []
+        }
+      ]
+    },
+    {
+      "id": "12031",
+      "solver": "Dylan Miller",
+      "time": "5.17",
+      "date": "2025-07-20",
+      "comp": "CubingUSA Southern Championship 2025",
+      "reconstructor": "Dylan Miller",
+      "url": "https://reco.nz/solve/12031",
+      "scramble": "F2 L' U' L D R' D' L' D' R2 D R2 D2 F2 R2 F U B",
+      "inspection": "z2",
+      "cross": {
+        "moves": "B' R U' R' F R",
+        "stm": 6,
+        "label": "十字",
+        "pairs": []
+      },
+      "f2l": [
+        {
+          "moves": "D L U L' D'",
+          "stm": 5,
+          "label": "第一組",
+          "pairs": [
+            {
+              "corner": 1,
+              "edge": 10
+            }
+          ]
+        },
+        {
+          "moves": "U2' R U R' U' F U' F'",
+          "stm": 8,
+          "label": "第二組",
+          "pairs": [
+            {
+              "corner": 0,
+              "edge": 8
+            }
+          ]
+        }
+      ],
+      "rest": [
+        {
+          "moves": "U R' U' R",
+          "stm": 4,
+          "label": "第三組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 2,
+              "edge": 11
+            }
+          ]
+        },
+        {
+          "moves": "U R U R'",
+          "stm": 4,
+          "label": "第四組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 3,
+              "edge": 9
+            }
+          ]
+        },
+        {
+          "moves": "U r' R2 U R' U R U2' R' U M'",
+          "stm": 11,
+          "label": "OLL",
+          "stage": "oll",
+          "pairs": []
+        },
+        {
+          "moves": "R' U2 R' D' R U' R' D R U R U' R' U' R U2'",
+          "stm": 16,
+          "label": "PLL",
+          "stage": "pll",
+          "pairs": []
+        }
+      ]
+    },
+    {
+      "id": "12481",
+      "solver": "Radosław Marcinek",
+      "time": "5.81",
+      "date": "2026-01-06",
+      "comp": "Gift Packs Niepołomice 2025",
+      "reconstructor": "Kunal Oak",
+      "url": "https://reco.nz/solve/12481",
+      "scramble": "R2 U' L' D L F B' D' R' D B' R2 U2 F' L2 U2 R2 F' D2 R2",
+      "inspection": "z2",
+      "cross": {
+        "moves": "b' z' F B' D R F",
+        "stm": 6,
+        "label": "十字",
+        "pairs": []
+      },
+      "f2l": [
+        {
+          "moves": "U R U' R' U D R' U' R u'",
+          "stm": 10,
+          "label": "第一組和第二組",
+          "pairs": [
+            {
+              "corner": 2,
+              "edge": 11
+            },
+            {
+              "corner": 3,
+              "edge": 9
+            }
+          ]
+        }
+      ],
+      "rest": [
+        {
+          "moves": "U R U' R2' F R y' U' R'",
+          "stm": 8,
+          "label": "第三組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 0,
+              "edge": 8
+            }
+          ]
+        },
+        {
+          "moves": "U R U R' U' R U' R'",
+          "stm": 8,
+          "label": "第四組 WVLS",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 1,
+              "edge": 10
+            }
+          ]
+        },
+        {
+          "moves": "U2' R' U2 R' D' R U' R' D R U R U' R' U' R U'",
+          "stm": 17,
+          "label": "PLL",
+          "stage": "pll",
+          "pairs": []
+        }
+      ]
+    },
+    {
+      "id": "12871",
+      "solver": "Seung Hyuk Nahm",
+      "time": "5.49",
+      "date": "2026-03-24",
+      "comp": "Katano Spring 2026",
+      "reconstructor": "Stewy",
+      "url": "https://reco.nz/solve/12871",
+      "scramble": "R F' U F' R F2 L' F R2 U2 D F2 U' R2 U L2 F2 R'",
+      "inspection": "z2 y",
+      "cross": {
+        "moves": "F D' F U R' D2",
+        "stm": 6,
+        "label": "十字",
+        "pairs": []
+      },
+      "f2l": [
+        {
+          "moves": "U R U' R'",
+          "stm": 4,
+          "label": "第一組",
+          "pairs": [
+            {
+              "corner": 2,
+              "edge": 11
+            }
+          ]
+        },
+        {
+          "moves": "y' L' U L U2' L U L'",
+          "stm": 7,
+          "label": "第二組",
+          "pairs": [
+            {
+              "corner": 1,
+              "edge": 10
+            }
+          ]
+        }
+      ],
+      "rest": [
+        {
+          "moves": "R U2' R' U' R U R'",
+          "stm": 7,
+          "label": "第三組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 3,
+              "edge": 9
+            }
+          ]
+        },
+        {
+          "moves": "L' U L",
+          "stm": 3,
+          "label": "第四組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 0,
+              "edge": 8
+            }
+          ]
+        },
+        {
+          "moves": "U R U R' U' M' U R U' r'",
+          "stm": 10,
+          "label": "OLL",
+          "stage": "oll",
+          "pairs": []
+        },
+        {
+          "moves": "U' R U' R' U' R U R D R' U' R D' R' U2 R' U'",
+          "stm": 17,
+          "label": "PLL",
+          "stage": "pll",
+          "pairs": []
+        }
+      ]
+    },
+    {
+      "id": "12646",
+      "solver": "Viraj Dhameja",
+      "time": "5.33",
+      "date": "2026-02-23",
+      "comp": "Singapore Championship 2026",
+      "reconstructor": "Kunal Oak",
+      "url": "https://reco.nz/solve/12646",
+      "scramble": "L' D2 B2 R B2 R B2 U2 L2 D' B' F2 R' F2 R' B' F2 D' F'",
+      "inspection": "x2 y",
+      "cross": {
+        "moves": "D B D R' D R'",
+        "stm": 6,
+        "label": "十字",
+        "pairs": []
+      },
+      "f2l": [
+        {
+          "moves": "L' U L U' L' U' L",
+          "stm": 7,
+          "label": "第一組",
+          "pairs": [
+            {
+              "corner": 1,
+              "edge": 10
+            }
+          ]
+        },
+        {
+          "moves": "d' U' L' U L R' U2' R",
+          "stm": 8,
+          "label": "第二組",
+          "pairs": [
+            {
+              "corner": 2,
+              "edge": 11
+            }
+          ]
+        }
+      ],
+      "rest": [
+        {
+          "moves": "y' U R' U R U' R' U' R",
+          "stm": 8,
+          "label": "第三組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 3,
+              "edge": 9
+            }
+          ]
+        },
+        {
+          "moves": "U2 R U' R'",
+          "stm": 4,
+          "label": "第四組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 0,
+              "edge": 8
+            }
+          ]
+        },
+        {
+          "moves": "R' U R2 D r' U2 r D' R2' U' R U",
+          "stm": 12,
+          "label": "ZBLL",
+          "stage": "pll",
+          "pairs": []
+        }
+      ]
+    },
+    {
+      "id": "12831",
+      "solver": "Leo Borromeo",
+      "time": "6.67",
+      "date": "2026-03-18",
+      "comp": "Philippine Championship 2025",
+      "reconstructor": "eff",
+      "url": "https://reco.nz/solve/12831",
+      "scramble": "F2 D F D2 R' U2 R F2 L' R2 U' B' F2 R U B' F D'",
+      "inspection": "z2",
+      "cross": {
+        "moves": "F' R' D' R2 B' R' u",
+        "stm": 7,
+        "label": "十字",
+        "pairs": []
+      },
+      "f2l": [
+        {
+          "moves": "R U2' R' L U2 L'",
+          "stm": 6,
+          "label": "第一組",
+          "pairs": [
+            {
+              "corner": 0,
+              "edge": 8
+            }
+          ]
+        },
+        {
+          "moves": "U' R U' R' U' R U R'",
+          "stm": 8,
+          "label": "第二組",
+          "pairs": [
+            {
+              "corner": 2,
+              "edge": 11
+            }
+          ]
+        }
+      ],
+      "rest": [
+        {
+          "moves": "D2 y' U2 R U R' U R U' R' D2",
+          "stm": 10,
+          "label": "第三組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 1,
+              "edge": 10
+            }
+          ]
+        },
+        {
+          "moves": "U2 R U2' R' y' U R D r' U' r D' R2' U' R",
+          "stm": 14,
+          "label": "第四組 ZBLS",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 3,
+              "edge": 9
+            }
+          ]
+        },
+        {
+          "moves": "F U R2' D' R U' R' D R2 F' R' U R U",
+          "stm": 14,
+          "label": "ZBLL",
+          "stage": "pll",
+          "pairs": []
         }
       ]
     },
@@ -590,9 +951,6 @@
         "moves": "R2 B R2' F2 R D",
         "stm": 6,
         "label": "xcross",
-        "slots": [
-          "左後"
-        ],
         "pairs": [
           {
             "corner": 2,
@@ -605,15 +963,44 @@
           "moves": "U2 L' U' L",
           "stm": 4,
           "label": "第二組",
-          "slots": [
-            "左前"
-          ],
           "pairs": [
             {
               "corner": 1,
               "edge": 10
             }
           ]
+        }
+      ],
+      "rest": [
+        {
+          "moves": "U' R U' R' U D R' U' R U R' U' R U' D'",
+          "stm": 15,
+          "label": "第三組和第四組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 0,
+              "edge": 8
+            },
+            {
+              "corner": 3,
+              "edge": 9
+            }
+          ]
+        },
+        {
+          "moves": "U R' U' R' F R F' U R",
+          "stm": 9,
+          "label": "OLL(CP)",
+          "stage": "oll",
+          "pairs": []
+        },
+        {
+          "moves": "M2' U M2' U2 M2' U M2'",
+          "stm": 7,
+          "label": "EPLL",
+          "stage": "pll",
+          "pairs": []
         }
       ]
     },
@@ -631,9 +1018,6 @@
         "moves": "F' R' F D2 R D",
         "stm": 6,
         "label": "xcross",
-        "slots": [
-          "右後"
-        ],
         "pairs": [
           {
             "corner": 1,
@@ -646,15 +1030,45 @@
           "moves": "U2 L U' L'",
           "stm": 4,
           "label": "第二組",
-          "slots": [
-            "左後"
-          ],
           "pairs": [
             {
               "corner": 0,
               "edge": 8
             }
           ]
+        }
+      ],
+      "rest": [
+        {
+          "moves": "U L' U L U' L' U' L",
+          "stm": 8,
+          "label": "第三組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 3,
+              "edge": 9
+            }
+          ]
+        },
+        {
+          "moves": "R' F R F' d' L' U' L",
+          "stm": 8,
+          "label": "第四組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 2,
+              "edge": 11
+            }
+          ]
+        },
+        {
+          "moves": "F U R U' R' F' L' U' L U M' U' L' U l",
+          "stm": 15,
+          "label": "ZBLL",
+          "stage": "pll",
+          "pairs": []
         }
       ]
     },
@@ -672,9 +1086,6 @@
         "moves": "U' F D2 R U' D R",
         "stm": 7,
         "label": "xcross",
-        "slots": [
-          "左後"
-        ],
         "pairs": [
           {
             "corner": 1,
@@ -687,15 +1098,52 @@
           "moves": "U L' U L",
           "stm": 4,
           "label": "第二組",
-          "slots": [
-            "左前"
-          ],
           "pairs": [
             {
               "corner": 0,
               "edge": 8
             }
           ]
+        }
+      ],
+      "rest": [
+        {
+          "moves": "d' R U R' U' R U R'",
+          "stm": 8,
+          "label": "第三組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 2,
+              "edge": 11
+            }
+          ]
+        },
+        {
+          "moves": "L' U' L y' U' R U R'",
+          "stm": 7,
+          "label": "第四組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 3,
+              "edge": 9
+            }
+          ]
+        },
+        {
+          "moves": "U2' R U R' U R U' B U' B' R'",
+          "stm": 11,
+          "label": "OLL",
+          "stage": "oll",
+          "pairs": []
+        },
+        {
+          "moves": "R' U' R U D' R2 U R' U R U' R U' R2' U D",
+          "stm": 16,
+          "label": "PLL",
+          "stage": "pll",
+          "pairs": []
         }
       ]
     },
@@ -713,9 +1161,6 @@
         "moves": "D' L F L D",
         "stm": 5,
         "label": "xcross",
-        "slots": [
-          "左前"
-        ],
         "pairs": [
           {
             "corner": 1,
@@ -728,15 +1173,52 @@
           "moves": "R U' R' d R' U' R",
           "stm": 7,
           "label": "第二組",
-          "slots": [
-            "右後"
-          ],
           "pairs": [
             {
               "corner": 0,
               "edge": 8
             }
           ]
+        }
+      ],
+      "rest": [
+        {
+          "moves": "y' R U' R' U2 L' U L",
+          "stm": 7,
+          "label": "第三組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 3,
+              "edge": 9
+            }
+          ]
+        },
+        {
+          "moves": "U R U' R' d U R D r' U' r D' R2' U' R",
+          "stm": 15,
+          "label": "第四組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 2,
+              "edge": 11
+            }
+          ]
+        },
+        {
+          "moves": "U' R U R' U R U2' R'",
+          "stm": 8,
+          "label": "OLL",
+          "stage": "oll",
+          "pairs": []
+        },
+        {
+          "moves": "U x R2' D2 R U R' D2 R U' R x' U2",
+          "stm": 11,
+          "label": "PLL",
+          "stage": "pll",
+          "pairs": []
         }
       ]
     },
@@ -754,9 +1236,6 @@
         "moves": "D' F R F D",
         "stm": 5,
         "label": "xcross",
-        "slots": [
-          "右前"
-        ],
         "pairs": [
           {
             "corner": 1,
@@ -769,15 +1248,52 @@
           "moves": "L' U' L U R' U' R",
           "stm": 7,
           "label": "第二組",
-          "slots": [
-            "右後"
-          ],
           "pairs": [
             {
               "corner": 0,
               "edge": 8
             }
           ]
+        }
+      ],
+      "rest": [
+        {
+          "moves": "U L U2 L' U' L U L'",
+          "stm": 8,
+          "label": "第三組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 3,
+              "edge": 9
+            }
+          ]
+        },
+        {
+          "moves": "y' R U R'",
+          "stm": 3,
+          "label": "第四組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 2,
+              "edge": 11
+            }
+          ]
+        },
+        {
+          "moves": "U r U r' R U R' U' r U' r'",
+          "stm": 11,
+          "label": "OLL",
+          "stage": "oll",
+          "pairs": []
+        },
+        {
+          "moves": "R U' R' U' R U R D R' U' R D' R' U2 R' U",
+          "stm": 16,
+          "label": "PLL",
+          "stage": "pll",
+          "pairs": []
         }
       ]
     },
@@ -795,9 +1311,6 @@
         "moves": "D' L F L D",
         "stm": 5,
         "label": "xcross",
-        "slots": [
-          "左前"
-        ],
         "pairs": [
           {
             "corner": 1,
@@ -810,9 +1323,6 @@
           "moves": "R U' R' d R' U' R",
           "stm": 7,
           "label": "第二組",
-          "slots": [
-            "右後"
-          ],
           "pairs": [
             {
               "corner": 0,
@@ -820,25 +1330,62 @@
             }
           ]
         }
+      ],
+      "rest": [
+        {
+          "moves": "L' U L2 U' L'",
+          "stm": 5,
+          "label": "第三組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 3,
+              "edge": 9
+            }
+          ]
+        },
+        {
+          "moves": "y' R U' R2 F R F'",
+          "stm": 6,
+          "label": "第四組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 2,
+              "edge": 11
+            }
+          ]
+        },
+        {
+          "moves": "U F R U R' U' R' F' r U R U' r'",
+          "stm": 13,
+          "label": "OLL",
+          "stage": "oll",
+          "pairs": []
+        },
+        {
+          "moves": "U' R U R' F' R U R' U' R' F R2 U' R' U'",
+          "stm": 15,
+          "label": "PLL",
+          "stage": "pll",
+          "pairs": []
+        }
       ]
     },
     {
-      "id": "11972",
-      "solver": "Seung Hyuk Nahm",
-      "time": "6.58",
-      "date": "2025-07-07",
-      "comp": "Rubik's WCA World Championship 2025",
+      "id": "12718",
+      "solver": "Max Park",
+      "time": "5.84",
+      "date": "2026-03-10",
+      "comp": "Temecula Valley Spring 2026",
       "reconstructor": "Stewy",
-      "url": "https://reco.nz/solve/11972",
-      "scramble": "D R2 D2 L2 U' L2 F2 D2 L2 U' B L' B D' U' L' D2 B2 R2 F'",
-      "inspection": "x2 y",
+      "url": "https://reco.nz/solve/12718",
+      "scramble": "R' D' L2 U2 B2 L2 U L2 R B' F L' R' F' D' B' F R2 U",
+      "inspection": "x2",
       "cross": {
-        "moves": "D' F L U' L' U L u",
-        "stm": 8,
+        "moves": "L D' R' F' U L2'",
+        "stm": 6,
         "label": "xcross",
-        "slots": [
-          "左後"
-        ],
         "pairs": [
           {
             "corner": 1,
@@ -848,38 +1395,147 @@
       },
       "f2l": [
         {
-          "moves": "U2' F' R' U' R F",
-          "stm": 6,
+          "moves": "U' R' U2' R y U' R U R'",
+          "stm": 8,
           "label": "第二組",
-          "slots": [
-            "右後"
-          ],
+          "pairs": [
+            {
+              "corner": 0,
+              "edge": 8
+            }
+          ]
+        }
+      ],
+      "rest": [
+        {
+          "moves": "y2 U' D R U R' D'",
+          "stm": 6,
+          "label": "第三組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 3,
+              "edge": 9
+            }
+          ]
+        },
+        {
+          "moves": "R U' R' U F' U' F R' F R F'",
+          "stm": 11,
+          "label": "第四組",
+          "stage": "f2l",
           "pairs": [
             {
               "corner": 2,
               "edge": 11
             }
           ]
+        },
+        {
+          "moves": "U2' R U R' U' R U' R' F' U' F R U R'",
+          "stm": 14,
+          "label": "OLL",
+          "stage": "oll",
+          "pairs": []
+        },
+        {
+          "moves": "u' R U R' U' D R2 U' R U' R' U R' U R2 U2'",
+          "stm": 16,
+          "label": "PLL",
+          "stage": "pll",
+          "pairs": []
         }
       ]
     },
     {
-      "id": "12033",
-      "solver": "Yiheng Wang",
-      "time": "3.83",
-      "date": "2025-07-26",
-      "comp": "Taizhou Open 2025",
-      "reconstructor": "Stewy",
-      "url": "https://reco.nz/solve/12033",
-      "scramble": "L2 B2 U F2 U2 B2 D' R2 D2 L2 F D' F' L2 B2 L' F' D' B' R2",
-      "inspection": "z2 y",
+      "id": "12032",
+      "solver": "Dylan Miller",
+      "time": "7.04",
+      "date": "2025-07-20",
+      "comp": "CubingUSA Southern Championship 2025",
+      "reconstructor": "Dylan Miller",
+      "url": "https://reco.nz/solve/12032",
+      "scramble": "U R2 B' U2 F' R F U' F' D L B2 R2 B2 U2 B2 R' B2 L2",
+      "inspection": "x2",
       "cross": {
-        "moves": "R D2 U' l U' l' U D",
+        "moves": "U' B' R' F R U' D2 R' F U' L' U L D",
+        "stm": 14,
+        "label": "xcross",
+        "pairs": [
+          {
+            "corner": 2,
+            "edge": 11
+          }
+        ]
+      },
+      "f2l": [
+        {
+          "moves": "R U' R' U R' U' R",
+          "stm": 7,
+          "label": "第二組",
+          "pairs": [
+            {
+              "corner": 0,
+              "edge": 8
+            }
+          ]
+        }
+      ],
+      "rest": [
+        {
+          "moves": "R U' R' U y' R' U R",
+          "stm": 7,
+          "label": "第三組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 1,
+              "edge": 10
+            }
+          ]
+        },
+        {
+          "moves": "U2' L' U L U' L' U' L",
+          "stm": 8,
+          "label": "第四組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 3,
+              "edge": 9
+            }
+          ]
+        },
+        {
+          "moves": "S R' U' R U R U R U' R' S'",
+          "stm": 11,
+          "label": "OLL",
+          "stage": "oll",
+          "pairs": []
+        },
+        {
+          "moves": "R U R' U' D R2 U' R U' R' U R' U R2 D'",
+          "stm": 15,
+          "label": "PLL",
+          "stage": "pll",
+          "pairs": []
+        }
+      ]
+    },
+    {
+      "id": "12222",
+      "solver": "Teodor Zajder",
+      "time": "7.86",
+      "date": "2025-09-30",
+      "comp": "Energy Cube Białołęka 2025",
+      "reconstructor": "Stewy",
+      "url": "https://reco.nz/solve/12222",
+      "scramble": "U' D2 L' D' F2 D2 F2 U F D' L' F2 R2 B' U2 F D2 F'",
+      "inspection": "x2 y",
+      "cross": {
+        "moves": "R U F L2' U R' F2 R",
         "stm": 8,
         "label": "xcross",
-        "slots": [
-          "左後"
-        ],
         "pairs": [
           {
             "corner": 0,
@@ -889,12 +1545,9 @@
       },
       "f2l": [
         {
-          "moves": "R' U' R L' U' L",
-          "stm": 6,
+          "moves": "U' L' U L2 U L' U3 L' U L R' U R",
+          "stm": 13,
           "label": "第二組",
-          "slots": [
-            "左前"
-          ],
           "pairs": [
             {
               "corner": 3,
@@ -902,66 +1555,130 @@
             }
           ]
         }
+      ],
+      "rest": [
+        {
+          "moves": "U2' L' U2 L U L' U' L",
+          "stm": 8,
+          "label": "第三組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 1,
+              "edge": 10
+            }
+          ]
+        },
+        {
+          "moves": "U' y2 R2' U2' F R2 F' U2' R' U R'",
+          "stm": 10,
+          "label": "第四組 ZBLS",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 2,
+              "edge": 11
+            }
+          ]
+        },
+        {
+          "moves": "U' F U R U' R' F' R U R' U' r R' U R U' r' U'",
+          "stm": 18,
+          "label": "ZBLL",
+          "stage": "pll",
+          "pairs": []
+        }
       ]
     },
     {
-      "id": "12480",
-      "solver": "Radosław Marcinek",
-      "time": "5.06",
-      "date": "2026-01-06",
-      "comp": "Gift Packs Niepołomice 2025",
-      "reconstructor": "Kunal Oak",
-      "url": "https://reco.nz/solve/12480",
-      "scramble": "R2 D' B U2 R2 L2 U' F' B2 D2 R U2 L D2 F2 U2 R' U2 L'",
+      "id": "12382",
+      "solver": "Andrew Feng",
+      "time": "5.22",
+      "date": "2025-12-17",
+      "comp": "New Zealand Nationals 2025",
+      "reconstructor": "James Macdiarmid",
+      "url": "https://reco.nz/solve/12382",
+      "scramble": "D2 F U2 R2 D2 B' U2 B D' B' R F' L2 R' F' U' R' D R'",
       "inspection": "x2",
       "cross": {
-        "moves": "R' U2' R2 D R2' F R D",
-        "stm": 8,
+        "moves": "U2' R2' D' R y' R' U' R u' R U R' U' D'",
+        "stm": 13,
         "label": "xcross",
-        "slots": [
-          "左後"
-        ],
         "pairs": [
           {
-            "corner": 3,
-            "edge": 9
+            "corner": 1,
+            "edge": 10
           }
         ]
       },
       "f2l": [
         {
-          "moves": "R' U R U' R' U' R",
-          "stm": 7,
+          "moves": "D' R U R' D",
+          "stm": 5,
           "label": "第二組",
-          "slots": [
-            "右後"
-          ],
+          "pairs": [
+            {
+              "corner": 2,
+              "edge": 11
+            }
+          ]
+        }
+      ],
+      "rest": [
+        {
+          "moves": "U2 R U2' R' U' R U R'",
+          "stm": 8,
+          "label": "第三組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 3,
+              "edge": 9
+            }
+          ]
+        },
+        {
+          "moves": "y' R U2' R' U' R U R'",
+          "stm": 7,
+          "label": "第四組",
+          "stage": "f2l",
           "pairs": [
             {
               "corner": 0,
               "edge": 8
             }
           ]
+        },
+        {
+          "moves": "U2' R U R' U' M' U R U' r'",
+          "stm": 10,
+          "label": "OLL",
+          "stage": "oll",
+          "pairs": []
+        },
+        {
+          "moves": "U' F' U' F R2 u R' U R U' R u' R2' U2'",
+          "stm": 14,
+          "label": "PLL",
+          "stage": "pll",
+          "pairs": []
         }
       ]
     },
     {
-      "id": "12412",
-      "solver": "Max Siauw",
-      "time": "3.94",
-      "date": "2025-12-22",
-      "comp": "Portland in a Pyra Tree 2025",
+      "id": "12465",
+      "solver": "Zhaokun Li",
+      "time": "4.76",
+      "date": "2026-01-01",
+      "comp": "Zhengzhou Zest 2025",
       "reconstructor": "Stewy",
-      "url": "https://reco.nz/solve/12412",
-      "scramble": "D' R2 U2 B2 D2 U' B2 U R2 U L B L' F2 U B' D' B2 U' B' R'",
-      "inspection": "x2 y",
+      "url": "https://reco.nz/solve/12465",
+      "scramble": "B2 U' F2 D2 B L2 D2 F D2 F' U2 B U L R F2 D' U L F2",
+      "inspection": "z2",
       "cross": {
-        "moves": "r U' r' D2 F' U' R U' R' D2",
-        "stm": 10,
+        "moves": "D' L' U r U' r' U' R D2 y' U2 R' F R",
+        "stm": 13,
         "label": "xcross",
-        "slots": [
-          "左後"
-        ],
         "pairs": [
           {
             "corner": 2,
@@ -974,9 +1691,6 @@
           "moves": "U R U R2' U' R",
           "stm": 6,
           "label": "第二組",
-          "slots": [
-            "右後"
-          ],
           "pairs": [
             {
               "corner": 3,
@@ -984,87 +1698,567 @@
             }
           ]
         }
-      ]
-    },
-    {
-      "id": "12226",
-      "solver": "Teodor Zajder",
-      "time": "4.63",
-      "date": "2025-09-30",
-      "comp": "Energy Cube Białołęka 2025",
-      "reconstructor": "Stewy",
-      "url": "https://reco.nz/solve/12226",
-      "scramble": "R D R' D2 R2 U L2 B' R' D2 R2 B2 U D2 L2 D' R2 F' U2",
-      "inspection": "x2 y",
-      "cross": {
-        "moves": "R U' r2' U' R U R U R' D",
-        "stm": 10,
-        "label": "xcross",
-        "slots": [
-          "右後"
-        ],
-        "pairs": [
-          {
-            "corner": 4,
-            "edge": 8
-          }
-        ]
-      },
-      "f2l": [
+      ],
+      "rest": [
         {
-          "moves": "y' U' L' U' L",
+          "moves": "U R U R'",
           "stm": 4,
-          "label": "第二組",
-          "slots": [
-            "左前"
-          ],
+          "label": "第三組",
+          "stage": "f2l",
           "pairs": [
             {
-              "corner": 7,
+              "corner": 0,
+              "edge": 8
+            }
+          ]
+        },
+        {
+          "moves": "y' F R' F' R2 U' R' U2 R U' R'",
+          "stm": 10,
+          "label": "第四組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 1,
               "edge": 10
             }
           ]
+        },
+        {
+          "moves": "L' U R U' L U R'",
+          "stm": 7,
+          "label": "OLL",
+          "stage": "oll",
+          "pairs": []
+        },
+        {
+          "moves": "U2' R U R2' F' r U R U' r' F R U' R'",
+          "stm": 14,
+          "label": "PLL",
+          "stage": "pll",
+          "pairs": []
         }
       ]
     },
     {
-      "id": "14012",
-      "solver": "Ruihang Xu",
-      "time": "3.81",
-      "date": "2026-07-19",
-      "comp": "Nanchang Summer 2026",
+      "id": "12206",
+      "solver": "Hrishikesh Kakati",
+      "time": "4.74",
+      "date": "2025-09-22",
+      "comp": "San Ramon Fall 2025",
+      "reconstructor": "BLau",
+      "url": "https://reco.nz/solve/12206",
+      "scramble": "L2 R2 U' F2 U R2 B2 F' D B2 U2 L U L F U R2 F2",
+      "inspection": "x2 y'",
+      "cross": {
+        "moves": "D' L' D' U' R' D R' D",
+        "stm": 8,
+        "label": "xxcross",
+        "pairs": [
+          {
+            "corner": 0,
+            "edge": 8
+          },
+          {
+            "corner": 1,
+            "edge": 10
+          }
+        ]
+      },
+      "f2l": [],
+      "rest": [
+        {
+          "moves": "y L U' L'",
+          "stm": 3,
+          "label": "第三組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 3,
+              "edge": 9
+            }
+          ]
+        },
+        {
+          "moves": "y' R U' R'",
+          "stm": 3,
+          "label": "第四組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 2,
+              "edge": 11
+            }
+          ]
+        },
+        {
+          "moves": "l' U R' D2 R U' R' D2 R2 x' U'",
+          "stm": 10,
+          "label": "PLL",
+          "stage": "pll",
+          "pairs": []
+        }
+      ]
+    },
+    {
+      "id": "12563",
+      "solver": "Yiheng Wang",
+      "time": "3.23",
+      "date": "2026-02-08",
+      "comp": "Guangdong Open - Revival & Rival 2026",
       "reconstructor": "Stewy",
-      "url": "https://reco.nz/solve/14012",
-      "scramble": "F' B U2 R D F' R' D2 R' B' R2 D2 B' R2 D2 F R2 U2 B2",
+      "url": "https://reco.nz/solve/12563",
+      "scramble": "B2 R2 U B2 D F2 L2 F2 U' R2 F' L2 R D' U2 L F2 R F L' F'",
+      "inspection": "z2 y",
+      "cross": {
+        "moves": "B R2' D R U' D' L U2 L",
+        "stm": 9,
+        "label": "xxcross",
+        "pairs": [
+          {
+            "corner": 3,
+            "edge": 9
+          },
+          {
+            "corner": 1,
+            "edge": 10
+          }
+        ]
+      },
+      "f2l": [],
+      "rest": [
+        {
+          "moves": "R U R'",
+          "stm": 3,
+          "label": "第三組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 2,
+              "edge": 11
+            }
+          ]
+        },
+        {
+          "moves": "y' U' L' U2 L U2' L' U L",
+          "stm": 8,
+          "label": "第四組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 0,
+              "edge": 8
+            }
+          ]
+        },
+        {
+          "moves": "R' U' F' U F",
+          "stm": 5,
+          "label": "OLL",
+          "stage": "oll",
+          "pairs": []
+        },
+        {
+          "moves": "x R' D2 R U R' D2 R U' R x' U",
+          "stm": 10,
+          "label": "PLL",
+          "stage": "pll",
+          "pairs": []
+        }
+      ]
+    },
+    {
+      "id": "13252",
+      "solver": "Teodor Zajder",
+      "time": "3.94",
+      "date": "2026-04-27",
+      "comp": "GLS Gdańsk III 2026",
+      "reconstructor": "Stewy",
+      "url": "https://reco.nz/solve/13252",
+      "scramble": "D B2 R2 D2 B2 D' B2 D' F2 U2 R B L2 U B2 F L R D B2 U",
       "inspection": "z2",
       "cross": {
-        "moves": "R' D R U' R' D2' R' D",
-        "stm": 8,
-        "label": "xcross",
-        "slots": [
-          "左前"
-        ],
+        "moves": "B R' D R' U R' D R' r U' r'",
+        "stm": 11,
+        "label": "xxcross",
         "pairs": [
+          {
+            "corner": 1,
+            "edge": 10
+          },
+          {
+            "corner": 2,
+            "edge": 11
+          }
+        ]
+      },
+      "f2l": [],
+      "rest": [
+        {
+          "moves": "D U' R U' R' U D'",
+          "stm": 7,
+          "label": "第三組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 0,
+              "edge": 8
+            }
+          ]
+        },
+        {
+          "moves": "U R U' R' U' R U' R2' F R F'",
+          "stm": 11,
+          "label": "第四組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 3,
+              "edge": 9
+            }
+          ]
+        },
+        {
+          "moves": "U2 R' U2' R U R' U R U2' r U R' U' r' F R F' U'",
+          "stm": 18,
+          "label": "ZBLL",
+          "stage": "pll",
+          "pairs": []
+        }
+      ]
+    },
+    {
+      "id": "12288",
+      "solver": "Yiheng Wang",
+      "time": "3.91",
+      "date": "2025-11-03",
+      "comp": "Xi'an Autumn 2025 ",
+      "reconstructor": "Stewy",
+      "url": "https://reco.nz/solve/12288",
+      "scramble": "F2 R2 U B' F2 D2 F2 U2 R' D2 U2 B' U2 F' L U2 L2 D",
+      "inspection": "z2 y",
+      "cross": {
+        "moves": "F R U' R B' D L' D F R' F' D'",
+        "stm": 12,
+        "label": "xxcross",
+        "pairs": [
+          {
+            "corner": 2,
+            "edge": 11
+          },
           {
             "corner": 0,
             "edge": 8
           }
         ]
       },
-      "f2l": [
+      "f2l": [],
+      "rest": [
         {
-          "moves": "R U' R' y L' U L",
-          "stm": 6,
-          "label": "第二組",
-          "slots": [
-            "左前"
-          ],
+          "moves": "u U' D' R U' R' U R U' R' U' L U' L'",
+          "stm": 14,
+          "label": "第三組",
+          "stage": "f2l",
           "pairs": [
             {
               "corner": 3,
               "edge": 9
             }
           ]
+        },
+        {
+          "moves": "U2' R' F R F' R U R'",
+          "stm": 8,
+          "label": "第四組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 1,
+              "edge": 10
+            }
+          ]
+        },
+        {
+          "moves": "U R' U' F' U F R",
+          "stm": 7,
+          "label": "OLL(CP)",
+          "stage": "oll",
+          "pairs": []
+        },
+        {
+          "moves": "U' R2' U R U R' U' R3 U' R' U R' U2'",
+          "stm": 13,
+          "label": "EPLL",
+          "stage": "pll",
+          "pairs": []
+        }
+      ]
+    },
+    {
+      "id": "12829",
+      "solver": "Leo Borromeo",
+      "time": "6.73",
+      "date": "2026-03-18",
+      "comp": "Philippine Championship 2025",
+      "reconstructor": "eff",
+      "url": "https://reco.nz/solve/12829",
+      "scramble": "B' L2 B2 F2 U' B2 R2 U2 R B D L B2 D U L U B",
+      "inspection": "x2 y'",
+      "cross": {
+        "moves": "L F L2 U L' R D' U' R U' D2 R U' R' D",
+        "stm": 15,
+        "label": "xxcross",
+        "pairs": [
+          {
+            "corner": 0,
+            "edge": 8
+          },
+          {
+            "corner": 1,
+            "edge": 10
+          }
+        ]
+      },
+      "f2l": [],
+      "rest": [
+        {
+          "moves": "U F' U' F U' R U R'",
+          "stm": 8,
+          "label": "第三組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 2,
+              "edge": 11
+            }
+          ]
+        },
+        {
+          "moves": "U2' L' U L y' U R U' R'",
+          "stm": 8,
+          "label": "第四組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 3,
+              "edge": 9
+            }
+          ]
+        },
+        {
+          "moves": "U' R U R' U' R U' R' F' U' F R U R'",
+          "stm": 14,
+          "label": "OLL",
+          "stage": "oll",
+          "pairs": []
+        },
+        {
+          "moves": "U R2' F2 R U2 R U2' R' F R U R' U' R' F R2",
+          "stm": 16,
+          "label": "PLL",
+          "stage": "pll",
+          "pairs": []
+        }
+      ]
+    },
+    {
+      "id": "12928",
+      "solver": "Yiheng Wang",
+      "time": "3.88",
+      "date": "2026-03-31",
+      "comp": "Yancheng Spring Open 2026",
+      "reconstructor": "Stewy",
+      "url": "https://reco.nz/solve/12928",
+      "scramble": "U2 R2 U F2 D2 B2 R2 D' R2 B2 L U F L B R' U' F2 D R' F2",
+      "inspection": "x2",
+      "cross": {
+        "moves": "R B D R2 U' R' F L' U L U2' L U' L' u",
+        "stm": 15,
+        "label": "xxcross",
+        "pairs": [
+          {
+            "corner": 1,
+            "edge": 10
+          },
+          {
+            "corner": 2,
+            "edge": 11
+          }
+        ]
+      },
+      "f2l": [],
+      "rest": [
+        {
+          "moves": "y U R U2' R2' F R F'",
+          "stm": 7,
+          "label": "第三組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 3,
+              "edge": 9
+            }
+          ]
+        },
+        {
+          "moves": "L' U L U' F U F'",
+          "stm": 7,
+          "label": "第四組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 0,
+              "edge": 8
+            }
+          ]
+        },
+        {
+          "moves": "U2 R' U' R' F R F' U R",
+          "stm": 9,
+          "label": "OLL",
+          "stage": "oll",
+          "pairs": []
+        },
+        {
+          "moves": "U' R U R' U' R' F R2 U' R' U' R U R' F'",
+          "stm": 15,
+          "label": "PLL",
+          "stage": "pll",
+          "pairs": []
+        }
+      ]
+    },
+    {
+      "id": "12626",
+      "solver": "Yiheng Wang",
+      "time": "3.94",
+      "date": "2026-02-16",
+      "comp": "Guangdong Open - Revival & Rival 2026",
+      "reconstructor": "Stewy",
+      "url": "https://reco.nz/solve/12626",
+      "scramble": "U2 L2 B2 R2 U' L2 U B2 F2 D' F D' L2 F R' B' F2 D2 L2 B L'",
+      "inspection": "x2",
+      "cross": {
+        "moves": "L B L' U D2 R2' U' y' R U R' r U' r'",
+        "stm": 13,
+        "label": "xxcross",
+        "pairs": [
+          {
+            "corner": 2,
+            "edge": 11
+          },
+          {
+            "corner": 0,
+            "edge": 8
+          }
+        ]
+      },
+      "f2l": [],
+      "rest": [
+        {
+          "moves": "y U2' L U L'",
+          "stm": 4,
+          "label": "第三組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 3,
+              "edge": 9
+            }
+          ]
+        },
+        {
+          "moves": "y U' L' U L U' L' U' L",
+          "stm": 8,
+          "label": "第四組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 1,
+              "edge": 10
+            }
+          ]
+        },
+        {
+          "moves": "U2' R' F R U R' U' F' U R",
+          "stm": 10,
+          "label": "OLL",
+          "stage": "oll",
+          "pairs": []
+        },
+        {
+          "moves": "U R' U' R U D' R2 U R' U R U' R U' R2' D U",
+          "stm": 17,
+          "label": "PLL",
+          "stage": "pll",
+          "pairs": []
+        }
+      ]
+    },
+    {
+      "id": "12828",
+      "solver": "Leo Borromeo",
+      "time": "6.16",
+      "date": "2026-03-18",
+      "comp": "Philippine Championship 2025",
+      "reconstructor": "eff",
+      "url": "https://reco.nz/solve/12828",
+      "scramble": "U' R2 D2 U2 R' B F L2 U' F R' U L' U2 B D",
+      "inspection": "x2",
+      "cross": {
+        "moves": "F' L F' B R U R' D' U R U R' L U L' U2' R U' R",
+        "stm": 19,
+        "label": "xxcross",
+        "pairs": [
+          {
+            "corner": 2,
+            "edge": 11
+          },
+          {
+            "corner": 3,
+            "edge": 9
+          }
+        ]
+      },
+      "f2l": [],
+      "rest": [
+        {
+          "moves": "y U' L' U L U' L' U' L",
+          "stm": 8,
+          "label": "第三組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 1,
+              "edge": 10
+            }
+          ]
+        },
+        {
+          "moves": "U R U' R' U' R U R'",
+          "stm": 8,
+          "label": "第四組",
+          "stage": "f2l",
+          "pairs": [
+            {
+              "corner": 0,
+              "edge": 8
+            }
+          ]
+        },
+        {
+          "moves": "U2' l' U2 L U L' U l",
+          "stm": 8,
+          "label": "OLL(CP)",
+          "stage": "oll",
+          "pairs": []
+        },
+        {
+          "moves": "M' U M2' U M2' U M' U2 M2'",
+          "stm": 9,
+          "label": "EPLL",
+          "stage": "pll",
+          "pairs": []
         }
       ]
     }

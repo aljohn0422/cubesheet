@@ -9,10 +9,18 @@ The visual rules live in `DESIGN.md`. This ADR records the structural decisions 
 ## Decisions
 
 ### Section anchors come from the title
-`anchorId(title)` is the section title with its whitespace removed, because an HTML `id` cannot contain spaces. `Section`, the jump row and the index all use this one function, so a link and its target cannot disagree. `anchorHref(title, path?)` links to the current page when `path` is left out.
+`anchorId(title)` is the section title with its whitespace removed, because an HTML `id` cannot contain spaces. `Section` and the index use this one function, so a link and its target cannot disagree. `anchorHref(title, path?)` links to the current page when `path` is left out.
 
-### The site title is stored in two parts
-`SITE_TITLE_LINES` splits the site name in two, at the only place where the home page's display heading may wrap: after 「的」. The home page renders each part as an `inline-block` span. `SITE_TITLE` is the two parts joined, for `<title>` and the header.
+### The page outline is read from the rendered page
+Every `Section` marks itself with `data-outline` (its title) and `data-count`. After each navigation the layout calls `collectOutline()`, which reads those sections from `<main>` into one shared state (`outline-state.svelte.ts`). Both outlines (the right column from 1280px wide, and the 本頁目錄 dropdown under the local bar) only render that state, so pages pass no list of their own and a new section appears by itself. One scroll and resize listener, throttled to one update per animation frame, picks the active entry: the last section whose top has reached the page's `scroll-padding-top`. That is the same line an anchor jump lands on, and `app.css` is its only source. At the bottom of the page the last entry is active even if its top never reaches that line. The outline only shows when a page has two or more sections.
+
+### Per-page layout options live in nav.ts
+A chapter in `navGroups` can set two optional fields that `+layout.svelte` reads:
+- `wide: true` widens the content column from 43rem to 60rem and hides the right outline (十字 +1, whose player and step list sit side by side).
+- `lede` replaces the chapter summary under the title with one line of small grey text (盲解練習 shows only its setup there: orientation, lettering scheme, buffers). The summary is still used on the home page.
+
+### Previous and next pages follow the nav order
+`Pager` uses `chapterPages` from `nav.ts` (首頁 plus every chapter that has a URL, in order) and links the neighbours of the current page. So the learning order in `nav.ts` is also the reading order, and a new chapter joins the chain by being added there.
 
 ### The index uses an `onnavigate` callback, not `afterNavigate`
 The mobile index sheet has to close when a link is tapped. Same-page anchor links do not fire SvelteKit's `afterNavigate`. So `SiteIndex` calls its `onnavigate` prop on every link click instead.

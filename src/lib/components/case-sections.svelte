@@ -24,7 +24,7 @@
             {@const rows = rowsOf(section)}
             {#each section.algorithms as item}
                 {#if item === DIVIDER}
-                    <div class="col-span-full h-3 bg-neutral-100" aria-hidden="true"></div>
+                    <div class="col-span-full h-2 bg-soft" aria-hidden="true"></div>
                 {:else}
                     <Vis2dCard {...item} stage={section.stage} {rows} {...card} />
                 {/if}

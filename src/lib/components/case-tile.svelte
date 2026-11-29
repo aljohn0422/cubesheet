@@ -19,7 +19,9 @@
 <button
     type="button"
     aria-pressed={selected}
-    class="flex w-[4.5rem] shrink-0 flex-col items-center gap-1.5 rounded-lg border border-ink p-1.5 transition-colors hover:bg-neutral-100"
+    class="flex w-[4.5rem] shrink-0 flex-col items-center gap-1.5 rounded-lg border p-1.5 transition-colors {selected
+        ? 'border-brand-text bg-brand-soft'
+        : 'border-divider hover:border-line hover:bg-soft'}"
     {onclick}
 >
     {#if alg}
@@ -43,7 +45,7 @@
         </svg>
     {/if}
     <span
-        class="w-full rounded px-1 text-center text-[13px] font-semibold leading-6 {selected ? 'bg-ink text-paper' : ''}"
+        class="w-full px-1 text-center text-xs font-semibold leading-6 {selected ? 'text-brand-deep' : 'text-fg'}"
         >{label}</span
     >
 </button>

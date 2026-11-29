@@ -2,17 +2,15 @@
     import CaseSections from "$lib/components/case-sections.svelte";
     import Vis2dCard from "$lib/components/cube/vis2dCard.svelte";
     import Figure from "$lib/components/figure.svelte";
-    import JumpRow from "$lib/components/jump-row.svelte";
     import Paragraph from "$lib/components/paragraph.svelte";
     import Section from "$lib/components/section.svelte";
+    import Tip from "$lib/components/doc/tip.svelte";
     import { F2L_VIEW } from "$lib/components/cube/presets";
     import { f2lCases, f2lSections as sections } from "$lib/data/cfop-f2l";
-    import { indexByName, jumpItems } from "$lib/data/util";
+    import { indexByName } from "$lib/data/util";
 
     const byName = indexByName(f2lCases);
 </script>
-
-<JumpRow items={[{ title: "基礎型態" }, ...jumpItems(sections)]} />
 
 <Section title="基礎型態">
     <Paragraph>
@@ -35,9 +33,9 @@
             <Vis2dCard {...byName[name]} {...F2L_VIEW} />
         {/each}
     </Figure>
-    <Paragraph>
+    <Tip>
     絕大多數的F2L，都是先做成基礎型態後，使用上述4種公式處理。雖然F2L總共有41種公式，但都可以靠理解來學習，不需要強行記憶。
-    </Paragraph>
+    </Tip>
 </Section>
 
 <CaseSections {sections} card={F2L_VIEW} />

@@ -9,6 +9,8 @@
     import type { TwistyAlgViewer, TwistyPlayer } from "cubing/twisty";
     import "cubing/twisty";
     import { rememberCamera } from "./camera";
+    import Segmented from "$lib/components/segmented.svelte";
+    import { onMount } from "svelte";
 
     let {
         alg,
@@ -27,6 +29,12 @@
     const SPEEDS = ["0.5", "0.8", "1", "1.5", "2"];
 
     let twistyPlayer: TwistyPlayer;
+    let playButton: HTMLButtonElement;
+
+    onMount(() => {
+        const dialog = playButton.closest("[role=dialog]");
+        if (dialog?.contains(document.activeElement) && document.activeElement !== playButton) playButton.focus();
+    });
     let algViewer: TwistyAlgViewer;
     let isPlaying = $state(false);
     let atStart = $state(true);
@@ -76,8 +84,6 @@
         resetCamera();
     }
 
-    const iconButton =
-        "inline-flex size-11 items-center justify-center rounded-lg border border-ink transition-colors disabled:pointer-events-none disabled:text-ink/25";
 </script>
 
 <div class="flex w-full flex-col items-center gap-3">
@@ -97,24 +103,25 @@
     </twisty-player>
 
     <div class="flex items-center gap-2" role="group" aria-label="播放控制">
-        <button type="button" class="{iconButton} bg-paper hover:bg-neutral-100" onclick={restart} aria-label="從頭開始">
+        <button type="button" class="icon-button" onclick={restart} aria-label="從頭開始">
             <RotateCcw class="size-5" aria-hidden="true" />
         </button>
         <button
             type="button"
-            class="{iconButton} bg-paper hover:bg-neutral-100 {atStart ? 'face-down' : ''}"
-            onclick={() => step(-1)}
-            disabled={atStart}
+            class="icon-button"
+            onclick={() => !atStart && step(-1)}
+            aria-disabled={atStart}
             aria-label="上一步"
         >
             <StepBack class="size-5" aria-hidden="true" />
         </button>
         <button
             type="button"
-            class="{iconButton} w-16 bg-ink text-paper hover:bg-neutral-800"
+            class="icon-button-brand w-14"
             onclick={() => twistyPlayer.togglePlay()}
             aria-label={isPlaying ? "暫停" : "播放"}
             data-autofocus
+            bind:this={playButton}
         >
             {#if isPlaying}
                 <Pause class="size-5" fill="currentColor" aria-hidden="true" />
@@ -124,35 +131,28 @@
         </button>
         <button
             type="button"
-            class="{iconButton} bg-paper hover:bg-neutral-100 {atEnd ? 'face-down' : ''}"
-            onclick={() => step(1)}
-            disabled={atEnd}
+            class="icon-button"
+            onclick={() => !atEnd && step(1)}
+            aria-disabled={atEnd}
             aria-label="下一步"
         >
             <StepForward class="size-5" aria-hidden="true" />
         </button>
     </div>
 
-    <div class="w-full border-y border-ink py-2 text-center text-[19px] font-semibold leading-[1.6] text-balance">
+    <div class="w-full rounded-lg bg-soft px-4 py-2.5 alg text-center text-balance">
         <twisty-alg-viewer bind:this={algViewer as any}></twisty-alg-viewer>
     </div>
 
-    <div class="flex items-center gap-3 text-[13px]">
-        <span aria-hidden="true">速度</span>
-        <div class="flex divide-x divide-ink overflow-hidden rounded-lg border border-ink" role="group" aria-label="播放速度">
-            {#each SPEEDS as value}
-                {@const selected = speed === value}
-                <button
-                    type="button"
-                    class="inline-flex h-11 min-w-11 items-center justify-center gap-1 px-1.5 tabular-nums {selected
-                        ? 'bg-ink text-paper'
-                        : 'bg-paper hover:bg-neutral-100'}"
-                    aria-pressed={selected}
-                    onclick={() => (speed = value)}
-                >
-                    {value}×
-                </button>
-            {/each}
-        </div>
+    <div class="flex items-center gap-2 text-sm">
+        <span class="text-fg-2" aria-hidden="true">速度</span>
+        <Segmented
+            label="播放速度"
+            class="border-b-0"
+            tabClass="min-w-11 justify-center px-2 tabular-nums"
+            options={SPEEDS.map((value) => ({ value, label: `${value}×` }))}
+            value={speed}
+            onselect={(value) => (speed = value)}
+        />
     </div>
 </div>

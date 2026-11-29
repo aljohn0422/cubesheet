@@ -11,6 +11,6 @@
 
 <SheetPrimitive.Title
 	bind:ref
-	class={cn("text-ink text-lg font-semibold", className)}
+	class={cn("text-fg text-lg font-semibold", className)}
 	{...restProps}
 />

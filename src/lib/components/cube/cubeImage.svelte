@@ -89,9 +89,9 @@
     aria-hidden="true"
 >
     {#if status === "loading"}
-        <div class="absolute inset-0 rounded-md border border-dashed border-neutral-400"></div>
+        <div class="absolute inset-0 rounded-md bg-soft motion-safe:animate-pulse"></div>
     {:else if status === "error"}
-        <div class="absolute inset-0 flex items-center justify-center rounded-md border border-errata px-1 text-center text-[13px] leading-tight text-errata">
+        <div class="absolute inset-0 flex items-center justify-center rounded-md border border-errata px-1 text-center text-xs leading-tight text-errata">
             圖片無法顯示
         </div>
     {/if}

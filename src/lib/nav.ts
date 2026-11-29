@@ -9,6 +9,8 @@ export interface Chapter {
     url?: string;
     summary: string;
     extent?: number;
+    wide?: boolean;
+    lede?: string;
 }
 
 export interface NavGroup {
@@ -17,8 +19,7 @@ export interface NavGroup {
     items: Chapter[];
 }
 
-export const SITE_TITLE_LINES = ["給老婆小孩的", "魔術方塊筆記"] as const;
-export const SITE_TITLE = SITE_TITLE_LINES.join("");
+export const SITE_TITLE = "給老婆小孩的魔術方塊筆記";
 
 export const navGroups: NavGroup[] = [
     {
@@ -56,6 +57,7 @@ export const navGroups: NavGroup[] = [
                 title: "十字 +1",
                 url: "/333advanced/cross-plus-one",
                 summary: "跟比賽高手學：十字做完怎麼順順接到前兩組 F2L。",
+                wide: true,
             },
             {
                 title: "進階 F2L",
@@ -78,9 +80,15 @@ export const navGroups: NavGroup[] = [
                 title: "盲解練習",
                 url: "/333bld/practice",
                 summary: "打亂找循環、字母配對、貼紙辨認。",
+                lede: "白色朝上、綠色朝前（WCA 打亂方向）・代號 Speffz・緩衝：邊塊 UF、角塊 UFR",
             },
         ],
     },
+];
+
+export const chapterPages = [
+    { title: "首頁", url: "/" },
+    ...navGroups.flatMap((g) => g.items.flatMap((item) => (item.url ? [{ title: item.title, url: item.url }] : []))),
 ];
 
 export function findNav(pathname: string) {

@@ -9,15 +9,15 @@ related_targets: []
 
 Scope: every route (home, chapter pages, error). Mode: Read.
 Audience/job: family and public cubers; follow the learning order, scan cases, replay one with a cube in hand.
-Constraints: keep card + tap-to-animate model and VisualCube diagram style; minimal colour (user: "too much color"); must stay extensible to more puzzles and methods (user-confirmed).
-Decision history: the reference-manual direction (seed 31cf09c5) was built, then rejected by the user after live previews; user chose preview B.
+Constraints: keep the case card + tap-to-animate model and the VisualCube diagram style; must stay extensible to more puzzles and methods (user-confirmed). Light only (user: 只做亮色). Brand colour yellow (user: 黃色如何), echoing the yellow-on-top orientation. Home uses the same doc layout as inner pages (user-confirmed), no hero.
+Decision history: reference-manual direction rejected; then 「公式速查表」 ink-on-paper world built and used; on 2026-11-29 the user replaced it with framework-documentation style.
 Unresolved: remaining 33 OLL cases.
 
 ## Direction contract
 
-THESIS: The site is a well-printed algorithm cheat sheet: black on white, ruled table cells, notation as the largest text. It refuses colour fields and decorative shells.
-OWN-WORLD: Ink #111 on white; 1px ruled grids, 2px rule under section heads, 12px rounded frames and 8px rounded controls (lines inside tables stay straight); Schibsted Grotesk with Noto Sans TC; grey only for secondary text; red only for errors; cube stickers are the only colour.
-STORY: The reader picks a chapter from a data-driven index, scans ruled case cells, taps one, and steps through the 3D player.
-FIRST VIEWPORT: Sticky header (site name, path, mobile index button); left index column grouped by puzzle with counts; oversized bold chapter title, then a ruled jump row of the page's sections with counts; on chapter pages the teaching prose comes before the first case table (user-confirmed: 「維持現在：先說明，再看公式」), and the jump row reaches the tables in one tap.
-FORM: user-chosen live preview B "公式速查表" (was src/routes/preview/[style] variant b, removed after the choice); user: 「我會選B，但是以後還會再擴充更多東西進入這個網站，需要保留擴充性」. The user's pick replaces seed 31cf09c5; no re-roll.
+THESIS: The notebook reads like a framework's documentation site: you always know where you are in the learning order and where to go next. It refuses the printed-cheat-sheet ink frame and any hero landing.
+OWN-WORLD: VitePress default theme, light: white ground, #f6f6f7 soft panels and sidebar, #e2e2e3 dividers, #3c3c43 text with a lighter secondary tone; Inter with Noto Sans TC; algorithms set as code in a mono face on a soft code chip; brand yellow #facc15 as fills and markers, amber #a16207 for brand text and links; 12px rounded panels, pill buttons, tab rows with a 2px yellow underline, tinted tip blocks.
+STORY: The reader picks a chapter from the left sidebar tree, reads the guide prose, jumps via the right outline, taps a case to play it, and moves on with the previous/next links.
+FIRST VIEWPORT: 64px top bar with the site name; left sidebar on a soft panel grouped by puzzle; content column about 688px for prose with an h1 at 32px and its summary; right "本頁目錄" outline from 1280px with a sliding active marker; under 1280px a sticky local bar with 選單 and 本頁目錄. Primary action: tapping a case.
+FORM: seed: none (pinned) — 「其實我比較喜歡我常看到的那種programming framework技術文件(doc)的風格，例如https://vuejs.org/guide/introduction.html」 Signature: the outline marker that tracks the section in view, and prev/next pager cards carrying the learning order.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

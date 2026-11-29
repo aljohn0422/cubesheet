@@ -35,6 +35,10 @@ Cross +1 builds its masks at runtime (`crossMask`):
 ### The current-move highlight reaches into cubing.js's DOM
 cubing.js marks the move being played in its light-DOM alg viewer with `.twisty-alg-current-move`. `app.css` applies `filter: grayscale(1)` to that class, so the default blue marker becomes grey (DESIGN.md, Player Dialog). That class is a cubing.js internal, not a public API. Check it whenever cubing is upgraded.
 
+### Dragging the cube
+- `app.css` sets `touch-action: pinch-zoom` on `twisty-player`. One finger on the cube only turns the cube and never scrolls the page, and two fingers can still zoom the page, which Modern Web Guidance asks for (`none` would block that too). cubing.js itself only calls `preventDefault` on `touchmove`. To scroll, start the swipe outside the cube.
+- cubing.js keeps turning the cube for 500 ms after a drag is released and offers no way to stop it. So `rememberCamera` keeps putting the camera back each frame until 600 ms after the last release. A new drag on the cube cancels this.
+
 ## Consequences
 
 - Upgrading cubing.js means re-checking three things: the side-effect element registration, the orbit order of the masks, and the `.twisty-alg-current-move` class name.

@@ -165,8 +165,14 @@ function main(argv) {
         if (n < allowed) under.push([file, n, allowed]);
     }
 
+    if ((mode === "init" || mode === "update") && errors.length) {
+        for (const e of errors) console.error(e);
+        console.error("Refusing to write the baseline while files fail to parse.");
+        return 1;
+    }
+
     if (mode === "init") {
-        if (Object.keys(baseline).length) {
+        if (fs.existsSync(BASELINE)) {
             console.error("A baseline already exists; it can only go down (use --update).");
             return 1;
         }

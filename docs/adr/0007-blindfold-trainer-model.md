@@ -31,7 +31,7 @@ The drill draws two letters that are different, are not on the same piece, and a
 - Drawing: `main` is a sticker in the middle. Each side sticker is a thin bar on its edge. An edge piece has one bar, centred on that side. A corner piece has two bars, pushed towards the corner they share, so a corner can be recognised at a glance.
 
 ### Keyboard
-Space advances the current drill: new scramble, new pair, or reveal and then next. Typing in fields and dialogs is ignored. The handler calls `preventDefault()` so a focused button does not also trigger on the same key press, which would run the action twice.
+Space advances the current drill: new scramble, new pair, or reveal and then next. It is ignored in fields, dialogs, links and buttons, so those keep their normal meaning: an unselected tab in the 練習項目 or 塊的種類 pickers gets selected, and a drill button such as 換一組 runs its own click, which is the same drill action. The tab that is already selected is the exception, because a mouse click leaves focus there and re-selecting it would do nothing; there Space advances the drill.
 
 ## Consequences
 
