@@ -1,125 +1,164 @@
 ---
 name: 給老婆小孩的魔術方塊筆記
-description: A well-printed algorithm cheat sheet. Black ink on white, ruled table cells, notation as the largest text; cube stickers are the only colour.
+description: A framework-documentation notebook for cube formulas. White ground, soft grey panels, a left chapter tree and a right outline; brand yellow marks where you are, cube stickers are the only other colour.
 colors:
-  ink: "#111111"
-  paper: "#ffffff"
+  brand: "#facc15"
+  brand-hover: "#eab308"
+  brand-text: "#a16207"
+  brand-deep: "#854d0e"
+  brand-soft: "#fef6d2"
+  text: "#3c3c43"
+  text-2: "#67676c"
+  text-3: "#929295"
+  ground: "#ffffff"
+  soft: "#f6f6f7"
+  mute: "#ebebef"
+  divider: "#e2e2e3"
+  line: "#c2c2c4"
   errata: "#c4301a"
-  rule-grey: "#d4d4d4"
-  secondary-grey: "#525252"
-  wash-grey: "#f5f5f5"
-  press-grey: "#e5e5e5"
-  ink-hover: "#262626"
 typography:
-  display:
-    fontFamily: "\"Schibsted Grotesk\", \"Noto Sans TC\", ui-sans-serif, system-ui, sans-serif"
-    fontSize: "clamp(3.5rem, 11vw, 6rem)"
-    fontWeight: 800
-    lineHeight: 1
-    letterSpacing: "-0.03em"
-  display-home:
-    fontFamily: "\"Schibsted Grotesk\", \"Noto Sans TC\", ui-sans-serif, system-ui, sans-serif"
-    fontSize: "clamp(2.25rem, 6vw, 4.25rem)"
-    fontWeight: 900
-    lineHeight: 1.15
+  headline-page:
+    fontFamily: "Inter, \"Noto Sans TC\", \"PingFang TC\", ui-sans-serif, system-ui, sans-serif"
+    fontSize: "2rem"
+    fontWeight: 600
+    lineHeight: "2.5rem"
     letterSpacing: "-0.02em"
-  headline-error:
-    fontFamily: "\"Schibsted Grotesk\", \"Noto Sans TC\", ui-sans-serif, system-ui, sans-serif"
-    fontSize: "2.25rem"
-    fontWeight: 800
-    lineHeight: 1.11
+  headline-page-phone:
+    fontFamily: "Inter, \"Noto Sans TC\", \"PingFang TC\", ui-sans-serif, system-ui, sans-serif"
+    fontSize: "1.75rem"
+    fontWeight: 600
+    lineHeight: "2.25rem"
     letterSpacing: "-0.02em"
-  title:
-    fontFamily: "\"Schibsted Grotesk\", \"Noto Sans TC\", ui-sans-serif, system-ui, sans-serif"
+  headline-section:
+    fontFamily: "Inter, \"Noto Sans TC\", \"PingFang TC\", ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.5rem"
-    fontWeight: 700
-    lineHeight: 1.33
-  notation:
-    fontFamily: "\"Schibsted Grotesk\", \"Noto Sans TC\", ui-sans-serif, system-ui, sans-serif"
-    fontSize: "19px"
     fontWeight: 600
-    lineHeight: 1.375
-  lede:
-    fontFamily: "\"Schibsted Grotesk\", \"Noto Sans TC\", ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1.125rem"
-    fontWeight: 400
-    lineHeight: 1.75
+    lineHeight: "2rem"
+    letterSpacing: "-0.02em"
+  title-dialog:
+    fontFamily: "Inter, \"Noto Sans TC\", \"PingFang TC\", ui-sans-serif, system-ui, sans-serif"
+    fontSize: "1.25rem"
+    fontWeight: 600
+    lineHeight: "2rem"
+    letterSpacing: "-0.01em"
   body:
-    fontFamily: "\"Schibsted Grotesk\", \"Noto Sans TC\", ui-sans-serif, system-ui, sans-serif"
-    fontSize: "17px"
+    fontFamily: "Inter, \"Noto Sans TC\", \"PingFang TC\", ui-sans-serif, system-ui, sans-serif"
+    fontSize: "1rem"
     fontWeight: 400
-    lineHeight: 1.75
+    lineHeight: "1.75rem"
   label:
-    fontFamily: "\"Schibsted Grotesk\", \"Noto Sans TC\", ui-sans-serif, system-ui, sans-serif"
-    fontSize: "15px"
-    fontWeight: 600
-    lineHeight: 1.5
+    fontFamily: "Inter, \"Noto Sans TC\", \"PingFang TC\", ui-sans-serif, system-ui, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 500
+    lineHeight: "1.5rem"
   caption:
-    fontFamily: "\"Schibsted Grotesk\", \"Noto Sans TC\", ui-sans-serif, system-ui, sans-serif"
-    fontSize: "13px"
+    fontFamily: "Inter, \"Noto Sans TC\", \"PingFang TC\", ui-sans-serif, system-ui, sans-serif"
+    fontSize: "0.75rem"
     fontWeight: 400
-    lineHeight: 1.5
-    fontFeature: "\"tnum\""
+    lineHeight: "1rem"
+  alg:
+    fontFamily: "ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace"
+    fontSize: "0.9375rem"
+    fontWeight: 600
+    lineHeight: "1.5rem"
 rounded:
-  none: "0px"
-  sticker: "4px"
-  figure: "6px"
-  control: "8px"
-  frame: "12px"
+  sm: "4px"
+  md: "8px"
+  lg: "12px"
+  pill: "9999px"
 spacing:
-  hairline: "1px"
-  head-rule: "2px"
-  cell: "16px"
-  row-x: "8px"
-  gutter: "20px"
-  section: "64px"
+  xs: "4px"
+  sm: "8px"
+  md: "16px"
+  lg: "24px"
+  xl: "48px"
+  nav: "64px"
+  sidebar: "272px"
+  aside: "224px"
+  measure: "688px"
+  measure-wide: "960px"
 components:
-  case-cell:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
-    typography: "{typography.notation}"
-    rounded: "{rounded.none}"
-    padding: "16px"
-  case-cell-hover:
-    backgroundColor: "{colors.wash-grey}"
-  case-cell-active:
-    backgroundColor: "{colors.press-grey}"
-  button-ink:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.paper}"
+  button-brand:
+    backgroundColor: "{colors.brand}"
+    textColor: "{colors.text}"
     typography: "{typography.label}"
-    rounded: "{rounded.control}"
+    rounded: "{rounded.pill}"
     padding: "0 20px"
     height: "44px"
-  button-ink-hover:
-    backgroundColor: "{colors.ink-hover}"
-  button-outline:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
+  button-brand-hover:
+    backgroundColor: "{colors.brand-hover}"
+  button-alt:
+    backgroundColor: "{colors.soft}"
+    textColor: "{colors.text}"
     typography: "{typography.label}"
-    rounded: "{rounded.control}"
-    padding: "0 16px"
+    rounded: "{rounded.pill}"
+    padding: "0 20px"
     height: "44px"
-  button-outline-hover:
-    backgroundColor: "{colors.wash-grey}"
-  index-row:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
+  button-alt-hover:
+    backgroundColor: "{colors.mute}"
+  icon-button:
+    backgroundColor: "{colors.soft}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.pill}"
+    size: "44px"
+  icon-button-play:
+    backgroundColor: "{colors.brand}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.pill}"
+    width: "56px"
+    height: "44px"
+  tab:
+    textColor: "{colors.text-2}"
     typography: "{typography.label}"
-    rounded: "{rounded.control}"
-    padding: "0 8px"
+    padding: "0 12px"
     height: "44px"
-  index-row-active:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.paper}"
-  jump-link:
-    textColor: "{colors.ink}"
+  tab-active:
+    textColor: "{colors.text}"
+  code-chip:
+    backgroundColor: "{colors.soft}"
+    textColor: "{colors.text}"
+    typography: "{typography.alg}"
+    rounded: "{rounded.md}"
+    padding: "10px 16px"
+  inline-code:
+    backgroundColor: "{colors.soft}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.sm}"
+    padding: "2px 6px"
+  badge:
+    backgroundColor: "{colors.soft}"
+    textColor: "{colors.text-2}"
+    typography: "{typography.caption}"
+    rounded: "{rounded.pill}"
+    padding: "0 10px"
+    height: "24px"
+  tip:
+    backgroundColor: "{colors.brand-soft}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.md}"
+    padding: "12px 16px"
+  search-input:
+    backgroundColor: "{colors.soft}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.md}"
+    padding: "0 12px 0 36px"
+    height: "44px"
+  sidebar-link:
+    textColor: "{colors.text-2}"
     typography: "{typography.label}"
-    height: "44px"
+    height: "32px"
+  sidebar-link-active:
+    textColor: "{colors.brand-text}"
+  table-row-selected:
+    backgroundColor: "{colors.brand-soft}"
+    textColor: "{colors.brand-deep}"
+  pager-card:
+    backgroundColor: "{colors.ground}"
+    rounded: "{rounded.md}"
+    padding: "12px 16px"
   dialog:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.frame}"
+    backgroundColor: "{colors.ground}"
+    rounded: "{rounded.lg}"
     padding: "16px 20px 20px"
     width: "384px"
 ---
@@ -128,157 +167,174 @@ components:
 
 ## Overview
 
-**Creative North Star: "公式速查表 (The Alg Cheat Sheet)"**
+**Creative North Star: "The Framework Guide"**
 
-The site is a well-printed algorithm cheat sheet: black ink on white paper, ruled table cells, and notation set as the largest, heaviest text inside each cell. It reads like a sheet you could print and tape next to the cube, and `@media print` makes that literal: header, index and jump row drop away, cells refuse to break across pages.
+The notebook reads like a programming framework's documentation site, the VitePress default theme in light mode. A reader always knows where they are in the learning order and where to go next. The left sidebar tree lists every chapter grouped by puzzle, the right outline tracks the section in view, and previous/next pager cards at the foot of each page carry the learning order. The content itself is guide prose followed by case tables. There is no hero, no landing page and no decorative imagery. The home page is a documentation index: a page title, a summary, and tables of chapters.
 
-Density is high but orderly. Every case is one cell in a 1px ruled grid; every section opens with a bold heading over a 2px rule and a grey count at the right. Nothing is boxed for decoration: borders exist only where a table would draw them. Colour is reserved for the cube diagrams themselves, so the yellow of an OLL face or the red/blue of an F2L slot is the only chroma on the page and therefore the thing the eye lands on.
+Density is reference-grade but calm. One 688px reading column, generous section breaks (48px), hairline dividers in place of boxes, and soft grey panels in place of shadows. Algorithms are treated as code: monospace, semibold, on a soft code chip, so they read like the code samples in a framework guide. Brand yellow is a marker and a fill. It shows where you are (outline marker, active tab underline, selected row tint) and what to press (play, primary pill). It never carries text.
 
-Structure is data-driven. One list in `src/lib/nav.ts` (groups → chapters) generates the left index, the home tables, the header path and the document title, so a new puzzle or method is a data entry plus a route, not a redesign.
-
-Confirmed rejection: the earlier "boxed reference manual" world (coloured divider boards, acetate leaf, fore-edge tab rail) was built and rejected by the user. Colour fields and decorative shells are out.
+The world is light only. The retired ink-on-paper cheat-sheet world (black frame, display-size notation, Schibsted Grotesk) does not apply and none of its rules carry over.
 
 **Key Characteristics:**
-- Ink #111 on white; grey only for secondary text and hairlines; red only for errors.
-- 1px ruled grids inside rounded 12px frames, 2px rule under section heads, 8px rounded controls.
-- Schibsted Grotesk for Latin and notation, Noto Sans TC for CJK, one sans stack.
-- Notation is the largest text in a cell (19px semibold), larger than the case name.
-- Cube stickers are the only colour.
-- Navigation is generated from `navGroups`; extending the site is a data change.
+- White ground, #f6f6f7 soft panels (sidebar, code chips, table heads), #e2e2e3 hairline dividers.
+- Inter with Noto Sans TC for all prose; a system monospace for every formula.
+- Brand yellow as fill and marker only; amber for brand-voice text.
+- 12px panels, 8px cells and chips, pill buttons, tab rows with a 2px yellow underline.
+- Left chapter tree, right sliding outline marker, prev/next pager cards.
+- WCA sticker colours are the only chroma besides the brand.
 
 ## Colors
 
-A monochrome ink-and-paper palette with one error red; all chroma comes from the cube stickers.
+A neutral VitePress grey ladder on white, with one yellow brand family split into a fill side and a text side.
 
 ### Primary
-- **Press Ink** (#111111, `--ink: 17 17 17`): all text, every structural rule, the active index row fill, the primary button fill, focus outlines, and text selection background. Exposed to Tailwind as `ink` with alpha (`rgb(var(--ink) / <alpha>)`); the scrollbar thumb uses ink at 35%, the face-down hatch at 8%, the current-move tint at 12%.
-
-### Secondary
-- **Errata Red** (#c4301a): errors only. The one current use is the cube diagram's failure state (red 1px frame and "圖片無法顯示"). shadcn's `--destructive` is bound to the same hue.
+- **Brand Yellow** (brand): the fill and marker colour. Used for the outline's active marker, the 2px active-tab underline, the play button, the primary pill button, the logo's stickers and the skip link. Never used for text and never as text background behind small type except as the button fill under #3c3c43 labels.
+- **Pressed Yellow** (brand-hover): hover state of every yellow fill, and the checkbox `accent-color`.
+- **Amber Ink** (brand-text): the brand's text voice. Links (with a 40% amber underline that goes solid on hover), the active sidebar item, heading `#` anchors, pager titles, the selected case-tile border, input focus border, and the global `:focus-visible` outline (2px, 2px offset).
+- **Deep Amber** (brand-deep): text on the yellow tint. Selected table rows, the active step in the step list, tip titles, selected case-tile labels, text selection.
+- **Yellow Tint** (brand-soft): the selected-row, active-step, selected-tile and tip background, and the `::selection` background.
 
 ### Neutral
-- **Paper** (#ffffff, `--paper: 255 255 255`): page, cells, dialog, sheet, idle buttons.
-- **Secondary Grey** (#525252, Tailwind `neutral-600`, shadcn `--muted-foreground`): counts, move tallies, figure captions, group labels in the index, the header path, chapter summaries' "收錄 N 個", unlisted chapters.
-- **Rule Grey** (#d4d4d4, Tailwind `neutral-300`, shadcn `--border`): inner row dividers in lists and tables (index rows, home chapter rows, notation table, alternative-alg rows). The last row of a list closes in ink.
-- **Wash Grey** (#f5f5f5, `neutral-100`): hover fill for every interactive row, cell and outline button; also the 12px spacer strip between case groups inside an F2L grid.
-- **Press Grey** (#e5e5e5, `neutral-200`): active (pressed) state of a case cell.
-- **Ink Hover** (#262626, `neutral-800`): hover on ink-filled buttons.
-- **Scrim** (ink at 45%, `bg-ink/45`): the overlay behind dialog and sheet.
+- **Ground White** (ground): page body, top bar, dialogs, the outline popover, the sticky local bar (95% with backdrop blur).
+- **Text Grey** (text): primary text, headings, labels on yellow fills.
+- **Secondary Grey** (text-2): summaries, captions, counts, idle sidebar and tab labels, table-head text, step counts.
+- **Disabled Grey** (text-3): disabled icon buttons only.
+- **Soft Panel** (soft): sidebar and mobile sheet ground, code chips, inline code, badges, table heads, icon buttons, alt buttons, search input at rest, hover fill on cases and rows, the divider strip between case groups, image loading placeholder.
+- **Pressed Panel** (mute): hover on soft-filled controls, active (pressed) fill on case cells.
+- **Hairline** (divider): every border by default (`*` border colour), section top rules, table rules, ruled case grids.
+- **Strong Hairline** (line): hovered border of an idle case tile, scrollbar thumb.
+- **Errata Red** (errata): only the 「圖片無法顯示」 fallback inside a cube image. Not a general error or emphasis colour.
 
 ### Named Rules
-**The Stickers-Only Rule.** Cube diagrams and the 3D player are the only coloured things on the page. No accent colour, no tinted section, no coloured chip.
+**The Yellow Is a Marker Rule.** #facc15 is only ever a fill, marker or underline. Any text in the brand voice uses Amber Ink on white or Deep Amber on Yellow Tint; yellow on white fails contrast and is never used for type.
 
-**The Grey-Is-Secondary Rule.** Grey is for text that is subordinate (counts, captions, summaries) and for inner hairlines. It is never a fill for a panel or a heading.
-
-**The Red-Means-Wrong Rule.** Errata red appears only when something failed. It is not an emphasis or highlight colour.
+**The Sticker Exception Rule.** Cube stickers (`STICKER_COLORS`, VisualCube diagrams, the 3D player, the pair swatches in the step list) stay standard WCA colours and are the only other chroma on any page. Interface colour never imitates or competes with them, and every sticker colour is backed by text (case names, `sr-only` colour names).
 
 ## Typography
 
-**Display Font:** Schibsted Grotesk (with Noto Sans TC, then system sans)
-**Body Font:** Schibsted Grotesk / Noto Sans TC (same stack; Latin glyphs come from Schibsted, CJK falls through to Noto Sans TC)
-**Label/Mono Font:** none; counts use `tabular-nums` instead of a mono face.
+**Display Font:** none; the page title is the top of the hierarchy.
+**Body Font:** Inter (with Noto Sans TC, PingFang TC, system sans)
+**Label/Mono Font:** system monospace (ui-monospace, SF Mono, Menlo, Consolas) for every formula, inline code and keyboard text
 
-**Character:** A sturdy, slightly condensed newspaper grotesk paired with a plain CJK gothic. Both are loaded from Google Fonts (Schibsted 400–900 variable, Noto Sans TC 400/500/700/900).
+**Character:** Plain documentation type. Inter carries the Latin and numerals, Noto Sans TC carries the Traditional Chinese; the mono face marks anything you turn on a cube.
 
 ### Hierarchy
-- **Display** (800, clamp(3.5rem, 11vw, 6rem), line-height 1, -0.03em): the chapter title in the layout ("OLL", "F2L"). One per page, with one exception: the drill card on 盲解練習 (letter pair, revealed letter) uses the same clamp, because the drilled letter is the whole point of that card. Before it is revealed the letter slot is a dashed 2px frame, the same "not filled in yet" figure as a loading diagram.
-- **Display Home** (900, clamp(2.25rem, 6vw, 4.25rem), 1.15, -0.02em): the site title on the home page only; breaks only after 「的」.
-- **Headline Error** (800, 2.25rem, -0.02em): the 404 / error page heading.
-- **Title** (700, 1.5rem): section heads over the 2px rule; also the player dialog title.
-- **Notation** (600, 19px, snug): algorithms in case cells and the notation table symbols; the player's alg viewer (line-height 1.6). Alternatives and the notation table on small screens step down to 17px semibold.
-- **Lede** (400, 1.125rem): chapter summary under the display title, home intro, chapter row titles on home (bold there).
-- **Body** (400, 17px, line-height 1.75): teaching prose, max 38em per paragraph.
-- **Label** (600–700, 15px): site name, header path, index rows, jump-row links, case names, button text, section counts and figure captions (regular weight).
-- **Caption** (400, 13px, tabular): move counts ("7 步"), index counts, group labels (semibold), "或" and "未收錄", speed control.
+- **Page headline** (600, 28px on phones, 32px from 640px, -0.02em, balanced): the chapter title rendered by the layout from `navGroups`, followed by its summary in Secondary Grey and a 收錄 N 個 badge.
+- **Section headline** (600, 24px/32px, -0.02em): each `Section` title, with an optional count badge and a hover-revealed amber `#` anchor.
+- **Dialog title** (600, 20px/32px, -0.01em): case name at the top of the player dialog.
+- **Body** (400, 16px/28px): guide prose in a 688px column.
+- **Label** (500 to 700, 14px/24px): sidebar links, tabs, table text, case names (600), sidebar group titles (700), buttons (600).
+- **Caption** (400, 12px/16px): counts, 步 move counts, 上一頁/下一頁 labels, badges (500). Numbers are always `tabular-nums`.
+- **Alg** (mono 600, 15px/24px): formulas in case cells, scrambles, the dialog alg viewer and the step list; it is the same size as the site name in the top bar. Alternatives and the home notation symbols drop to 14px (the label size). Moves wrap only between parenthesised chunks.
 
 ### Named Rules
-**The Notation-Is-Largest Rule.** Inside a case cell the algorithm is the biggest, heaviest text (19px semibold); the case name sits above it at 15px bold and the move count below at 13px grey.
-
-**The Closed Ramp Rule.** Every literal font size in app code is one of: 13px, 15px, 17px, 19px, 1.125rem, 1.5rem, 2.25rem, or the two display clamps. Add a step here before using a new size.
+**The Formula Is Code Rule.** Every algorithm, scramble and notation symbol is set in the mono face at semibold. Prose never sets moves in the sans face.
 
 ## Layout
 
-- **Shell:** max width 90rem, 20px side gutter. A sticky 56px header (site name left, group ／ chapter path centre on lg, 目錄 button right below lg) ruled off with 1px ink.
-- **Desktop (lg, 1024px+):** two columns, a 14rem sticky left index and the content column, 56px apart. The index scrolls independently under the header. The header is exactly 3.5rem (`h-14`) including its 1px bottom rule, so anything sticky under it uses `top-14`, and `html { scroll-padding-top: 5rem }` gives every anchor jump room below it. Do not move `h-14` off the `<header>` element, or the rule falls outside the height and sticky elements jump 1px between the scrolled and unscrolled states.
-- **Mobile:** the index moves into a left sheet (min(20rem, 85vw)) opened by the 目錄 button and closed on navigation.
-- **Chapter page order:** display title + lede, then the jump row (ruled top and bottom, section titles with grey counts), then the teaching section 「怎麼學」, then the case-table sections. This order is a user decision: teaching prose precedes the case tables, and the jump row is the fast path to any table in one tap.
-- **Case grid:** 1 column, 2 at md (768px), 3 at xl (1280px). Narrowing drops columns; cells never shrink their 88px diagram.
-- **Figures:** pairs of case cells at max 46rem, 2 columns from sm, grey caption beneath.
-- **Rhythm:** sections 64px apart (`mb-16`), heading 20px above content, cell padding 16px, list rows 12px vertical / 8px horizontal. Section anchors offset 80px for the sticky header.
-- **Touch targets:** every interactive row, link and button is at least 44px tall.
+A three-column documentation shell. A 64px top bar carries the logo and full site name. From 1024px the left sidebar (272px, growing to centre the layout past 1440px) sits fixed on the Soft Panel; below that it moves into a left sheet opened from 選單 in a 48px sticky local bar. The content column is centred in a 73rem frame with 48px between columns. From 1280px a 224px right outline sticks below the bar; under 1280px the same outline opens as a popover from 本頁目錄 in the local bar.
+
+Side gutters are 24px on phones, 32px from 768px, 48px from 1280px. Pages start 32px below the bar (48px from 1024px) and end with 96px of space after the pager.
+
+**The One Measure Rule.** Every page uses one 43rem (688px) column. A page opts into the 60rem (960px) column only with page data `wide: true` (today only 十字 +1, which needs a cube stage beside a step list), and a wide page hides the right outline.
+
+Sections are separated by 48px and a hairline top rule with 24px above the heading. Case grids are one column on phones and two from 768px. On phones, horizontal picker rows (ZBLL) become a single snap scroller that bleeds to the screen edges.
 
 ## Elevation & Depth
 
-Flat. Depth is conveyed by ink rules and the scrim, not by shadows. The only shadow in the system is on the modal dialog, a soft drop that separates the floating player from the scrimmed page.
+Flat by default. Depth comes from tone (white over Soft Panel) and hairline dividers, not shadows. One shadow exists and belongs to things that float over the page.
 
 ### Shadow Vocabulary
-- **Dialog lift** (`box-shadow: 0 18px 40px -8px rgb(17 17 17 / 0.35)`): player dialog only.
+- **Float** (`box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1), 0 2px 6px rgba(0, 0, 0, 0.08)`): the player dialog and the mobile outline popover. Nothing resting in the page flow takes a shadow.
+
+Dialog and sheet overlays dim the page with black at 50%.
 
 ### Named Rules
-**The Table-Not-Stack Rule.** Hierarchy comes from rule weight (1px cell, 2px section head, ink vs grey hairline), never from raised cards.
+**The Only Floaters Cast Shadows Rule.** If it scrolls with the page, it is flat. Cards, tables, tips and pager cards are drawn with tone or a hairline, never a shadow.
 
 ## Shapes
 
-Soft corners on a printed table. The user chose rounded corners over the earlier all-square look, so every box and control is rounded, while the lines inside a table stay straight.
+Soft, consistent corners in three steps plus the pill. 12px for framed panels (ruled case grids, the step list, dialogs, the outline popover, the mobile sheet's open edge); 8px for cells and chips inside them (data tables, code chips, tips, pager cards, case tiles, inputs, step rows); 4px for inline code. Every button and badge is a full pill. Borders are 1px hairlines; the only 2px strokes are the tab underline, the outline marker and the focus ring, and those strokes are themselves rounded.
 
-- **Radius scale:** 12px frame (`rounded-xl`: case-grid and figure frames, dialog, the practice boxes on 盲解練習, the free edge of the sheet), 8px control (`rounded-lg`: buttons, segmented controls, index rows and home chapter rows), 6px figure (`rounded-md`: the cube diagram's loading and error frames), 4px sticker (`rounded`: stickers in the 盲解 net and the side bars of the recognition sticker).
-- **Ruled frame:** `.ruled-frame` draws a full 1px ink border with the 12px radius and clips its content; the `.ruled-grid` inside it draws only each cell's right and bottom line and overhangs the frame by 1px to the right and bottom, so the last column's and last row's lines hide under the frame. Every edge gets exactly one line, and the corner cells' hover fill follows the curve. Cells themselves stay square.
-- **Lines stay straight:** never put a border on an element that is also rounded inside a ruled list. Draw the hairlines on a wrapper (`li` or a `divide-y` parent) and let the rounded row carry only its fill, as the index does. Lists open with an ink top rule, separate rows with grey hairlines and close with an ink bottom rule. Disabled controls are "face-down": a 135° ink hatch at 8% like a crossed-out cell. A cube diagram still loading shows a dashed grey frame, like an unpasted figure.
+**The Full Tint Rule.** No one-sided bars on rounded boxes. A tip is a full Yellow Tint fill with a Deep Amber title, never a left border stripe.
+
+**The Ruled Grid Rule.** Case collections sit in one 12px frame divided by hairlines into cells, not in separate cards with gaps.
 
 ## Components
 
 ### Buttons
-Rounded, ink-ruled, 44px tall.
-- **Shape:** 8px radius (`rounded-lg`).
-- **Ink (primary):** ink fill, paper text, 15px semibold, 20px side padding ("回首頁", the player's play/pause). Hover ink-hover.
-- **Outline:** 1px ink border on paper, wash-grey hover (目錄 trigger, player step/restart icon buttons at 44×44).
-- **Segmented:** `aria-pressed` buttons in a `role="group"` (not a radiogroup, since there are no arrow keys); a row of 44px cells inside one 8px-rounded ink frame (`overflow-hidden`) with ink dividers; the selected cell is ink-filled. Used for the player speed, the 盲解練習 mode and piece-type pickers.
-- **Close:** 44px transparent-bordered, 8px-rounded button in dialog/sheet corners that gains an ink border on hover.
-- **Disabled:** text at ink/25 plus the face-down hatch.
-- **Focus:** global 2px ink outline, 2px offset.
+- **Shape:** full pill (9999px), at least 44px tall; icon buttons are 44px circles.
+- **Primary (button-brand):** Brand Yellow fill, Text Grey 14px semibold label, 20px side padding; hover goes to Pressed Yellow.
+- **Alt (button-alt):** Soft Panel fill, hover Pressed Panel.
+- **Icon button:** Soft Panel circle with a 20px Lucide icon; disabled uses `aria-disabled` with Disabled Grey and no pointer events.
+- **Play button:** the one yellow icon button in a control row, widened to 56px; it takes initial focus in the dialog.
+- **Focus:** global 2px Amber Ink outline at 2px offset.
 
-### Case Cell (signature)
-The unit of the sheet. The whole cell is a dialog trigger: 88px VisualCube diagram left, then case name (15px bold), algorithm (19px semibold, grouping chunks never wrap internally), move count (13px grey). Hover wash grey, pressed press grey. Alternatives hang below as 44px rows divided by a grey hairline: "或", the alternative at 17px, its count.
+### Tabs (filter and segmented rows)
+- **Style:** a row of 44px-tall text tabs on a hairline bottom rule. Idle Secondary Grey, hover Text Grey.
+- **Active:** `aria-pressed="true"`, Text Grey label and a 2px rounded Brand Yellow underline that overlaps the rule. Tabs may carry a 12px count. The same pattern, without the rule, is the playback speed selector.
 
-### Player Dialog
-Max 24rem, ink border, dialog lift, title over a 2px ink rule. A 224px twisty-player, a control row (restart, step back, play/pause, step forward), the alg viewer between ink rules at 19px with cubing.js's blue current-move marker rethemed to a grey tint only (no underline), then the speed control. PLL plays with no sticker mask, so every sticker shows its real colour; the F2L and OLL masks stay.
+### Chips
+- **Code chip:** Soft Panel, 8px corners, mono semibold alg type; holds scrambles, the dialog alg viewer and step formulas.
+- **Inline code:** Soft Panel, 4px corners, 0.875em mono; used in prose and the home notation table.
+- **Badge:** Soft Panel pill, 12px medium Secondary Grey, tabular numerals; counts and 未收錄.
+
+### Cards / Containers
+- **Case cell (Vis2dCard):** a cell in a ruled 12px grid, 16px padding, an 88px cube diagram beside the case name, the formula and a move count. Hover Soft Panel, pressed Pressed Panel; the whole cell opens the player dialog. Alternatives are extra 44px rows under a hairline, prefixed 或, and rows align across a section with subgrid. Group breaks inside a grid are an 8px Soft Panel strip.
+- **Tip:** full Yellow Tint, 8px corners, 12px by 16px padding, 14px semibold Deep Amber title over body text.
+- **Figure:** a ruled 12px frame of two cells with a 14px Secondary Grey caption below.
+- **Pager card:** 8px hairline card, 12px caption over a 14px semibold Amber Ink title; the border turns Amber Ink on hover. Previous left, next right-aligned, two columns from 640px.
+
+**The Cell Is the Frame Rule.** Inside a case cell the cell itself is the code frame, so formulas are bare mono with no chip. A chip there would vanish on hover, because the cell's hover fill is the same Soft Panel grey. Everywhere else (scramble, dialog alg viewer, step list, home notation table) formulas sit on the code chip or inline code.
+
+### Data Tables
+- **Style:** 8px hairline frame, Soft Panel head with 14px semibold Secondary Grey labels, 14px body rows with hairline rules and tabular numerals.
+- **Growing collections:** a filter tab row with counts, a search input, sortable headers (buttons with up/down/neutral arrows and `aria-sort`), a height-capped scroll (`min(25rem, 60dvh)`) with a sticky head, an empty-state row, and columns that drop away on narrow screens.
+- **Selected row:** Yellow Tint with Deep Amber text; hover Soft Panel.
+
+**The Table Scales Rule.** Collections that will keep growing use a data table, not a wall of cards. In the user's words: 「這些以後都會持續擴充，所以介面設計就要用能夠支援未來大量資料的設計」.
+
+### Inputs / Fields
+- **Search:** 44px tall, Soft Panel fill, hairline border, 8px corners, a 16px search icon inset left, Secondary Grey placeholder.
+- **Focus:** fill turns white, border Amber Ink, plus a 2px Brand Yellow ring.
+- **Checkbox:** native, 20px, in a 44px hit area, accent Pressed Yellow.
 
 ### Navigation
-- **Index:** shared by the desktop column and the mobile sheet. 首頁 and 記號說明 rows, then one block per group that has at least one listed chapter: a 13px grey semibold group label, an ink-ruled list of 44px rows with the title and a 13px grey count. Active row is ink-filled with paper text.
-- **Jump row:** a ruled band of the page's section links (15px semibold, grey count), hidden when fewer than two sections. Anchors come from `anchorId(title)`.
-- **Header path:** group ／ chapter, chapter in ink semibold, group in grey.
-- **Home tables:** each group is a section; ordered groups number their rows; chapters without a URL render grey with "未收錄".
+- **Top bar:** 64px, logo (an authored 3x3 of yellow stickers outlined in Text Grey) and the full site name at 15px semibold; a hairline under the content side only.
+- **Sidebar tree:** Soft Panel. 首頁 and 記號說明 first, then one section per `navGroups` group under a hairline, with a 14px bold group title. Links are 14px medium Secondary Grey (32px, 44px on coarse pointers) with a right-aligned count; the current page is semibold Amber Ink.
+- **Right outline:** 本頁目錄 heading, links on a 1px left hairline. The active section is Text Grey medium and is tracked by a 2px Brand Yellow marker that slides between links (300ms, `cubic-bezier(0.16, 1, 0.3, 1)`, off under reduced motion). Under 1280px it becomes a floating popover.
+- **Mobile:** 48px sticky local bar (選單 left, 本頁目錄 right), sheet slides from the left, closes on navigation.
 
-### Lists / Tables
-The notation table (`dl`) and home chapter list follow the same ruled-list form: ink top, grey row hairlines, 12px row padding.
+### Case Player Dialog (signature)
+A 384px white dialog with 12px corners and the Float shadow. The case name heads it over a hairline; a 224px 3D twisty player sits above one control row (restart, step back, yellow play, step forward), the code-chip alg viewer with the current move shown in greyscale, and a speed tab row (0.5× to 2×). The player module lazy-loads on idle.
 
-### Legacy
-Vendored shadcn components other than dialog, sheet and button (sidebar, breadcrumb, card, tooltip, dropdown-menu, hover-card, collapsible, input, label, separator, skeleton) are unused legacy, as are the `sidebar` colour keys in `tailwind.config.ts`. The shadcn button itself is not imported by any page; it predates the radius scale above. None of these are part of the system.
+### Case Tile Picker
+72px-wide tiles with a 52px diagram over a 12px semibold label, 8px hairline corners. Hover Strong Hairline border on Soft Panel; selected Amber Ink border on Yellow Tint with a Deep Amber label. 「全部」 is an authored blank 3x3 drawing.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep ink #111 on white for all text and structure; reach for a heavier rule, not a colour, when something needs emphasis.
-- **Do** put every case in a ruled grid cell (1px ink, single-drawn lines) and every section head over a 2px ink rule with its count in grey at the right.
-- **Do** set notation at 19px semibold as the largest text in a cell.
-- **Do** round boxes and controls on the radius scale (12px frames, 8px controls, 6px diagram frames, 4px stickers) and keep the lines inside a table straight.
-- **Do** make interactive rows and buttons at least 44px tall with a wash-grey hover.
-- **Do** add chapters and puzzles through `navGroups` plus a route, and keep teaching prose before the case tables with the jump row as the shortcut.
-- **Do** use the face-down hatch for disabled controls.
+- **Do** keep every page in the 688px column, and reach for `wide: true` only when a page needs a stage beside a list.
+- **Do** use Brand Yellow (#facc15) only as a fill, marker or underline; set brand-voice text in Amber Ink (#a16207) or Deep Amber (#854d0e) on Yellow Tint (#fef6d2).
+- **Do** set every formula in the mono face at semibold: bare inside a case cell, on the Soft Panel code chip everywhere else.
+- **Do** show growing collections as a data table with filter tabs and counts, search, sortable headers with `aria-sort`, and a height-capped scroll with a sticky head.
+- **Do** keep every control at least 44px and every count in tabular numerals.
+- **Do** add pages through `navGroups` so the sidebar, home tables, pager and `<title>` stay in sync.
 
 ### Don't:
-- **Don't** introduce an accent colour, coloured section fields or tinted cards; cube stickers are the only colour.
-- **Don't** use errata red for anything but errors.
-- **Don't** use grey as a panel fill or for headings; grey is for secondary text and inner hairlines.
-- **Don't** add shadows outside the player dialog, or round an element whose border is a hairline in a ruled list (the line would curve).
-- **Don't** bring back the reference-manual devices (divider boards, acetate leaf, fore-edge tab rail).
-- **Don't** use a font size outside the documented ramp.
-- **Don't** apply `PLAYER_MASKS` to non-3x3 puzzles.
+- **Don't** set text in #facc15 or put a yellow fill behind anything but Text Grey.
+- **Don't** put a one-sided border bar on a rounded box; tips are a full tint.
+- **Don't** put a code chip inside a case cell.
+- **Don't** add shadows to anything that scrolls with the page.
+- **Don't** add a hero, a landing banner or decorative imagery; the home page is a documentation index.
+- **Don't** introduce interface chroma beyond the yellow family, or alter the WCA sticker colours.
+- **Don't** bring back the ink-on-paper cheat-sheet frame, display-size notation or Schibsted Grotesk.
+- **Don't** apply `PLAYER_MASKS` to puzzles other than 3x3.
 
 ## Extending the site
 
-1. **New chapter:** add an item to the right group in `navGroups` (`src/lib/nav.ts`) with `title`, `url`, `summary` and `extent`, and create the route at the same URL. The index, home table, header path and `<title>` update themselves. Leave `url` off to list a step as 未收錄.
-2. **New puzzle or method:** add a `NavGroup` (e.g. 「二階」「四階」); set `ordered: true` if it has a learning order. Groups with no listed chapter stay out of the index.
-3. **Page body:** `JumpRow` (first item 「怎麼學」, then each section with its count), a `Section` of `Paragraph`s and `Figure`s for teaching, then one `Section` per case group with `count` wrapping a `CaseGrid` of `Vis2dCard`s.
-4. **Large sets (ZBLL):** a pure algorithm library for advanced solvers, so no teaching section and no jump row. Two rows of `CaseTile` pickers (1px ink border like every control, a 52px diagram over a 13px label; selected = ink-filled label only; 「全部」 is an authored blank 3x3, not a UI icon). On phones each row is a single horizontal scroller bleeding to the screen edges, so both rows fit in under half a screen filter by shape (yellow-only `oll` diagram) and by subgroup (full-colour `ll` diagram of the group's first case, plus 「全部」). The choice lives in the URL query (`?set=Pi&group=Pi 1`) so it can be linked, and only one shape renders at a time. Cases that come with a scramble state set `setup` on `AlgCase`: the diagram and the player both start from that state (player anchor `start`), and the alg may finish one AUF short.
-5. **Other puzzles:** pass `puzzle` to `Vis2dCard` (cubing.js id such as `"2x2x2"`, `"4x4x4"`); it sets the VisualCube `pzl` size and the player's puzzle. Player sticker masks (`PLAYER_MASKS`) are written for 3x3 orbits and are applied only when `puzzle === "3x3x3"`; other puzzles play full colour.
+1. **New chapter:** add an item to the right group in `navGroups` (`src/lib/nav.ts`) with `title`, `url`, `summary` and `extent`, and create the route at that URL. The sidebar tree, its counts, the home chapter table, the pager order, the page headline with its summary and 收錄 badge, and `<title>` all update themselves. Leave `url` off to list a step as 未收錄 on the home table.
+2. **New puzzle or method:** add a `NavGroup` (for example 「二階」「四階」); set `ordered: true` if it has a learning order, which adds the 順序 column on the home table. Groups with no listed chapter stay out of the sidebar.
+3. **Page body:** a teaching `Section` of `Paragraph`s, `Figure`s and `Tip`s first, then case groups through `CaseSections` (one `Section` per group with its count badge, each wrapping a ruled `CaseGrid` of `Vis2dCard`s). Every `Section` registers itself in the right outline.
+4. **Large sets (ZBLL):** a pure library for advanced solvers, so no teaching section. Two rows of `CaseTile` pickers, filtering by shape (yellow-only `oll` diagram) and by subgroup (full-colour `ll` diagram of the group's first case, plus 「全部」). On phones each row is a single snap scroller bleeding to the screen edges. The choice lives in the URL query (`?set=Pi&group=Pi 1`) so it can be linked, and only one shape renders at a time. Cases that come with a scramble state set `setup` on `AlgCase`: the diagram and the player both start from that state (player anchor `start`), and the alg may finish one AUF short. When a set grows past what tiles can browse, move it to a data table.
+5. **Other puzzles:** pass `puzzle` to `Vis2dCard` (a cubing.js id such as `"2x2x2"` or `"4x4x4"`); it sets the VisualCube `pzl` size and the player's puzzle. Player sticker masks (`PLAYER_MASKS`) are written for 3x3 orbits and are applied only when `puzzle === "3x3x3"`; other puzzles play in full colour.

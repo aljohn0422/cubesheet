@@ -2,24 +2,44 @@ import { fontFamily } from "tailwindcss/defaultTheme";
 import type { Config } from "tailwindcss";
 import tailwindcssAnimate from "tailwindcss-animate";
 
-// 速查表世界：黑白兩色 token，加上只用在錯誤狀態的紅色。詳見 DESIGN.md。
 const config: Config = {
 	content: ["./src/**/*.{html,js,svelte,ts}"],
+	future: { hoverOnlyWhenSupported: true },
 	theme: {
 		extend: {
 			colors: {
-				ink: "rgb(var(--ink) / <alpha-value>)",
-				paper: "rgb(var(--paper) / <alpha-value>)",
-				errata: "#c4301a"
+				fg: { DEFAULT: "#3c3c43", 2: "#67676c", 3: "#929295" },
+				divider: "#e2e2e3",
+				line: "#c2c2c4",
+				soft: "#f6f6f7",
+				mute: "#ebebef",
+				brand: {
+					DEFAULT: "#facc15",
+					hover: "#eab308",
+					text: "#a16207",
+					deep: "#854d0e",
+					soft: "#fef6d2",
+				},
+				errata: "#c4301a",
 			},
 			fontFamily: {
-				// Latin 用 Schibsted Grotesk，中文落到思源黑體
-				sans: ['"Schibsted Grotesk"', '"Noto Sans TC"', ...fontFamily.sans]
-			}
-		}
+				sans: ["Inter", '"Noto Sans TC"', "PingFang TC", ...fontFamily.sans],
+				mono: ["ui-monospace", "SFMono-Regular", '"SF Mono"', "Menlo", "Monaco", "Consolas", '"Liberation Mono"', '"Courier New"', "monospace"],
+			},
+			fontSize: {
+				xs: ["0.75rem", { lineHeight: "1rem" }],
+				sm: ["0.875rem", { lineHeight: "1.5rem" }],
+				base: ["1rem", { lineHeight: "1.75rem" }],
+				alg: ["0.9375rem", { lineHeight: "1.5rem" }],
+			},
+			boxShadow: {
+				float: "0 12px 32px rgba(0, 0, 0, 0.1), 0 2px 6px rgba(0, 0, 0, 0.08)",
+			},
+			width: { aside: "14rem" },
+			spacing: { nav: "4rem" },
+		},
 	},
-	// 目錄抽屜（sheet）的滑入動畫用到 animate-in / slide-in-*
-	plugins: [tailwindcssAnimate]
+	plugins: [tailwindcssAnimate],
 };
 
 export default config;

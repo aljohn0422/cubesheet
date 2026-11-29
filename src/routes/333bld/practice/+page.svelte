@@ -1,8 +1,6 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { Shuffle } from "lucide-svelte";
-    import Paragraph from "$lib/components/paragraph.svelte";
-    import Section from "$lib/components/section.svelte";
     import CubeNet from "$lib/components/blindfold/cube-net.svelte";
     import Segmented from "$lib/components/segmented.svelte";
     import Sticker from "$lib/components/blindfold/sticker.svelte";
@@ -28,19 +26,15 @@
 
     let mode = $state<Mode>("scramble");
 
-    // ── 打亂 ────────────────────────────────────────────
     let scramble = $state("");
 
     async function newScramble() {
-        // cubing 的打亂產生器會開 web worker，只能在瀏覽器端載入
         const { randomScrambleForEvent } = await import("cubing/scramble");
         scramble = (await randomScrambleForEvent("333")).toString();
     }
 
     onMount(newScramble);
 
-    // 第一個循環如果是從緩衝塊開始，就把頭尾兩個字母（緩衝塊本身）加上括號。
-    // 回傳新物件，不改動 findCycle 自己的陣列。
     function findCycleMarked(faces: number[][][], buffer: string, stickers: 2 | 3) {
         const result = findCycle(faces, buffer, stickers);
         const first = result.cyclesCode[0];
@@ -59,11 +53,9 @@
         { title: "角塊", buffer: CORNER_BUFFER, flip: "CO", ...findCycleMarked(faces, CORNER_BUFFER, 3) },
     ]);
 
-    // ── 字母配對 ────────────────────────────────────────
     let pairType = $state<PieceType>("edge");
     let pair = $state("");
 
-    // 抽兩個不同、也不在同一塊上的字母，並且避開緩衝塊的貼紙
     function newPair() {
         const buffer = pairType === "edge" ? EDGE_BUFFER : CORNER_BUFFER;
         const groups = pieceLetterGroups(pairType);
@@ -84,7 +76,6 @@
         newPair();
     }
 
-    // ── 貼紙辨認 ────────────────────────────────────────
     let recogType = $state<PieceType>("edge");
     let recogItem = $state<RecogItem | null>(null);
     let revealed = $state(false);
@@ -94,7 +85,6 @@
         revealed = false;
     }
 
-    // 第一下顯示答案，第二下換下一張
     function advanceRecog() {
         if (!revealed) revealed = true;
         else newRecog();
@@ -114,8 +104,7 @@
     function handleKeydown(e: KeyboardEvent) {
         if (e.key !== " " || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
         const target = e.target as HTMLElement | null;
-        if (target?.closest("input, textarea, [contenteditable], [role=dialog]")) return;
-        // 擋掉聚焦中按鈕自己的空白鍵觸發，動作只執行一次
+        if (target?.closest("input, textarea, [contenteditable], [role=dialog], a, button:not([aria-pressed=true])")) return;
         e.preventDefault();
         if (mode === "scramble") newScramble();
         else if (mode === "pair") newPair();
@@ -125,74 +114,62 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<Section title="怎麼用">
-    <Paragraph>
-        盲解拿方塊的方向跟其他頁不同：<strong>白色朝上、綠色朝前</strong>（WCA 打亂的方向）。字母用 Speffz，邊塊從 UF、角塊從 UFR 當緩衝塊。
-    </Paragraph>
-    <Paragraph>
-        「打亂」會產生一組打亂並算出記憶的字母；括號裡的是緩衝塊。「字母配對」練把兩個字母快速轉成你的記憶圖像；「貼紙辨認」練看到一張貼紙就叫出它的字母。電腦上按空白鍵就能換下一題。
-    </Paragraph>
-</Section>
-
-<Section title="練習">
     <Segmented label="練習項目" options={modes} value={mode} onselect={selectMode} />
 
     {#if mode === "scramble"}
+        <div class="mt-6 flex items-center gap-3 rounded-lg bg-soft py-1.5 pl-4 pr-1.5">
+            <p class="alg min-w-0 flex-1 py-1">
+                {#if scramble}
+                    {scramble}
+                {:else}
+                    <span class="font-sans text-sm font-normal text-fg-2">產生打亂中…</span>
+                {/if}
+            </p>
+            <button
+                type="button"
+                class="inline-flex min-h-11 shrink-0 items-center gap-1.5 self-start rounded-lg bg-white px-3 text-sm font-semibold text-fg shadow-[0_0_0_1px_theme(colors.divider)] transition-colors hover:bg-mute"
+                onclick={newScramble}
+            >
+                <Shuffle class="size-4" aria-hidden="true" />
+                換一組
+            </button>
+        </div>
+
         <div class="mt-8 grid gap-10 md:grid-cols-2 md:items-start">
             <div>
-                <div class="flex items-start justify-between gap-4">
-                    <p class="min-h-[2.75rem] text-[19px] font-semibold leading-snug [word-spacing:0.15em]">
-                        {#if scramble}
-                            {scramble}
-                        {:else}
-                            <span class="text-[15px] font-normal text-neutral-600">產生打亂中…</span>
-                        {/if}
-                    </p>
-                    <button
-                        type="button"
-                        class="inline-flex h-11 shrink-0 items-center gap-2 rounded-lg border border-ink px-4 text-[15px] font-semibold transition-colors hover:bg-neutral-100"
-                        onclick={newScramble}
-                    >
-                        <Shuffle class="size-4" aria-hidden="true" />
-                        換一組
-                    </button>
-                </div>
-                <div class="mt-5">
-                    <CubeNet {faces} />
-                </div>
+                <CubeNet {faces} />
             </div>
 
             <div class="flex flex-col gap-8">
                 {#each traces as trace (trace.title)}
                     <div>
                         <h3
-                            class="flex items-baseline justify-between gap-4 border-b-2 border-ink pb-1.5 text-[1.125rem] font-bold"
+                            class="mb-2 flex items-baseline justify-between gap-4 text-xl font-semibold leading-7 text-fg"
                         >
                             {trace.title}
-                            <span class="text-[13px] font-normal text-neutral-600">緩衝 {trace.buffer}</span>
+                            <span class="badge">緩衝 {trace.buffer}</span>
                         </h3>
                         {#if trace.misOriented.length === 0 && trace.cyclesCode.length === 0}
-                            <p class="border-b border-ink py-3 text-[15px] text-neutral-600">已經在正確位置</p>
+                            <p class="rounded-lg bg-soft px-4 py-3 text-sm text-fg-2">已經在正確位置</p>
                         {:else}
-                            <dl class="grid grid-cols-[auto_minmax(0,1fr)]">
+                            <dl class="grid grid-cols-[auto_minmax(0,1fr)] overflow-hidden rounded-lg border border-divider">
                                 {#if trace.misOriented.length > 0}
-                                    <dt class="border-b border-neutral-300 py-2.5 pr-6 text-[15px] font-semibold">
+                                    <dt class="border-b border-divider bg-soft px-4 py-2.5 text-sm font-semibold">
                                         {trace.flip}
                                     </dt>
-                                    <dd class="border-b border-neutral-300 py-2 text-[19px] font-semibold [word-spacing:0.3em]">
+                                    <dd class="border-b border-divider alg px-4 py-2 [word-spacing:0.3em]">
                                         {trace.misOrientedCode.join(" ")}
                                     </dd>
                                 {/if}
                                 {#each trace.cyclesCode as code, i}
-                                    <dt class="whitespace-nowrap border-b border-neutral-300 py-2.5 pr-6 text-[15px] font-semibold">
+                                    <dt class="whitespace-nowrap border-b border-divider bg-soft px-4 py-2.5 text-sm font-semibold">
                                         循環 {i + 1}
                                     </dt>
-                                    <dd class="border-b border-neutral-300 py-2 text-[19px] font-semibold [word-spacing:0.3em]">
+                                    <dd class="border-b border-divider alg px-4 py-2 [word-spacing:0.3em]">
                                         {code.join(" ")}
                                     </dd>
                                 {/each}
                             </dl>
-                            <div class="border-t border-ink"></div>
                         {/if}
                     </div>
                 {/each}
@@ -203,20 +180,19 @@
             <Segmented label="塊的種類" options={pieceTypes} value={pairType} onselect={selectPairType} />
             <button
                 type="button"
-                class="mt-5 block w-full rounded-xl border border-ink py-10 text-center text-[clamp(3.5rem,11vw,6rem)] font-extrabold leading-none tracking-[0.2em] [text-indent:0.2em] transition-colors hover:bg-neutral-100 active:bg-neutral-200"
+                class="mt-5 block w-full rounded-xl border border-divider bg-soft py-10 text-center font-mono text-[clamp(3.5rem,11vw,6rem)] font-bold leading-none tracking-[0.2em] text-fg [text-indent:0.2em] transition-colors hover:border-line active:bg-mute"
                 aria-label="字母 {pair.split('').join(' ')}，換一組"
                 onclick={newPair}
             >
                 {pair}
             </button>
-            <p class="mt-3 text-[13px] text-neutral-600">按空白鍵或點一下換一組</p>
         </div>
     {:else}
         <div class="mt-8 max-w-[30rem]">
             <Segmented label="塊的種類" options={pieceTypes} value={recogType} onselect={selectRecogType} />
             <button
                 type="button"
-                class="mt-5 flex w-full flex-col items-center gap-4 rounded-xl border border-ink py-8 transition-colors hover:bg-neutral-100 active:bg-neutral-200"
+                class="mt-5 flex w-full flex-col items-center gap-4 rounded-xl border border-divider bg-soft py-8 transition-colors hover:border-line active:bg-mute"
                 aria-label={revealed ? "下一張貼紙" : "顯示答案"}
                 onclick={advanceRecog}
             >
@@ -224,19 +200,14 @@
                     <Sticker item={recogItem} />
                 {/if}
                 {#if revealed && recogItem}
-                    <span class="text-[clamp(3.5rem,11vw,6rem)] font-extrabold leading-none">{recogItem.letter}</span>
-                    <span class="text-[15px] tabular-nums text-neutral-600">{recogItem.location}</span>
+                    <span class="font-mono text-[clamp(3.5rem,11vw,6rem)] font-bold leading-none text-fg">{recogItem.letter}</span>
+                    <span class="font-mono text-sm tabular-nums text-fg-2">{recogItem.location}</span>
                 {:else}
-                    <!-- 還沒翻開：虛線框，跟圖解載入中的「還沒貼上的圖」同一個語彙 -->
                     <span class="text-[clamp(3.5rem,11vw,6rem)] leading-none" aria-hidden="true">
-                        <span class="block h-[1em] w-[0.72em] rounded-md border-2 border-dashed border-neutral-400"></span>
+                        <span class="block h-[1em] w-[0.72em] rounded-md border-2 border-dashed border-line"></span>
                     </span>
-                    <span class="text-[15px] text-transparent" aria-hidden="true">—</span>
+                    <span class="text-sm text-transparent" aria-hidden="true">—</span>
                 {/if}
             </button>
-            <p class="mt-3 text-[13px] text-neutral-600">
-                按空白鍵或點一下{revealed ? "換下一張" : "看答案"}
-            </p>
         </div>
     {/if}
-</Section>

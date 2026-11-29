@@ -1,7 +1,7 @@
 <script lang="ts">
     import Paragraph from "$lib/components/paragraph.svelte";
     import Section from "$lib/components/section.svelte";
-    import { navGroups, SITE_TITLE_LINES } from "$lib/nav";
+    import { navGroups, SITE_TITLE } from "$lib/nav";
     import { ArrowRight } from "lucide-svelte";
 
     const notation = [
@@ -22,57 +22,68 @@
     />
 </svelte:head>
 
-<div class="mb-14">
-    <h1 class="text-[clamp(2.25rem,6vw,4.25rem)] font-black leading-[1.15] tracking-[-0.02em]">
-        {#each SITE_TITLE_LINES as line}<span class="inline-block">{line}</span>{/each}
-    </h1>
-    <p class="mt-5 max-w-[38em] text-lg">
+<div class="mb-10">
+    <h1 class="page-title">{SITE_TITLE}</h1>
+    <p class="mt-3 leading-7 text-fg-2">
         依分組照順序學魔術方塊公式。本筆記一律以黃色為頂面、白色在底。點任何一張公式卡片就會打開 3D 動畫，可以一步一步前進後退、調整速度。
     </p>
 </div>
 
-<!-- 每個分組一張表：有學習順序的分組會編號；沒有網址的是尚未收錄的步驟 -->
 {#each navGroups as group (group.title)}
-    <Section title={group.title} flush>
-        <ol class="max-w-[46rem]">
-            {#each group.items as item, i (item.title)}
-                <li class="border-b border-neutral-300 last:border-ink">
-                    <!-- 有網址的是連結；沒有的是尚未收錄的步驟 -->
-                    <svelte:element
-                        this={item.url ? "a" : "div"}
-                        href={item.url}
-                        class="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-4 rounded-lg px-2 py-3 {item.url
-                            ? 'transition-colors hover:bg-neutral-100'
-                            : 'text-neutral-600'}"
-                    >
-                        <span class="text-[15px] font-bold tabular-nums">{group.ordered ? i + 1 : ""}</span>
-                        <span class="min-w-0">
-                            <span class="block text-lg font-bold leading-snug">{item.title}</span>
-                            <span class="block text-[15px] leading-snug text-neutral-600">{item.summary}</span>
-                        </span>
-                        {#if item.url}
-                            <span class="flex items-center gap-2 text-[15px] tabular-nums text-neutral-600">
-                                {item.extent}
-                                <ArrowRight class="size-4 text-ink" aria-hidden="true" />
-                            </span>
-                        {:else}
-                            <span class="text-[13px]">未收錄</span>
-                        {/if}
-                    </svelte:element>
-                </li>
-            {/each}
-        </ol>
+    <Section title={group.title}>
+        <div class="max-w-[43rem] overflow-hidden rounded-lg border border-divider">
+            <table class="data-table w-full border-collapse text-left text-sm">
+                <thead>
+                    <tr>
+                        {#if group.ordered}<th scope="col" class="w-px whitespace-nowrap px-4 py-2">順序</th>{/if}
+                        <th scope="col" class="px-4 py-2">章節</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-2 text-right">公式</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {#each group.items as item, i (item.title)}
+                        <tr class="border-t border-divider">
+                            {#if group.ordered}<td class="px-4 py-3 align-top tabular-nums text-fg-2">{i + 1}</td>{/if}
+                            <td class="px-4 py-3">
+                                {#if item.url}
+                                    <a href={item.url} class="doc-link inline-flex min-h-6 items-center gap-1">
+                                        {item.title}<ArrowRight class="size-3.5" aria-hidden="true" />
+                                    </a>
+                                {:else}
+                                    <span class="font-medium text-fg-2">{item.title}</span>
+                                    <span class="badge ml-1">未收錄</span>
+                                {/if}
+                                <span class="mt-0.5 block leading-6 text-fg-2">{item.summary}</span>
+                            </td>
+                            <td class="px-4 py-3 text-right align-top tabular-nums text-fg-2">{item.extent ?? ""}</td>
+                        </tr>
+                    {/each}
+                </tbody>
+            </table>
+        </div>
     </Section>
 {/each}
 
 <Section title="記號說明">
     <Paragraph>公式用的是國際通用的轉法記號，看懂下面幾條就能讀所有公式。</Paragraph>
-    <dl class="mt-5 grid max-w-[46rem] grid-cols-[auto_minmax(0,1fr)] border-t border-ink">
-        {#each notation as row}
-            <dt class="border-b border-neutral-300 py-3 pr-6 text-[19px] font-semibold [word-spacing:0.2em] max-sm:text-[17px]">
-                {row.symbol}
-            </dt>
-            <dd class="border-b border-neutral-300 py-3 [text-wrap:pretty]">{row.meaning}</dd>
-        {/each}
-    </dl>
+    <div class="mt-5 overflow-hidden rounded-lg border border-divider">
+        <table class="data-table w-full border-collapse text-left text-sm">
+            <thead>
+                <tr>
+                    <th scope="col" class="px-4 py-2">記號</th>
+                    <th scope="col" class="px-4 py-2">意思</th>
+                </tr>
+            </thead>
+            <tbody>
+                {#each notation as row}
+                    <tr class="border-t border-divider">
+                        <td class="whitespace-nowrap px-4 py-3 align-top">
+                            <code class="inline-code text-sm font-semibold [word-spacing:0.2em]">{row.symbol}</code>
+                        </td>
+                        <td class="px-4 py-3 leading-6 [text-wrap:pretty]">{row.meaning}</td>
+                    </tr>
+                {/each}
+            </tbody>
+        </table>
+    </div>
 </Section>

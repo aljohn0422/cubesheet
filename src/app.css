@@ -2,61 +2,80 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ── 速查表：黑白、表格線、公式字最大 ─────────────────────────── */
 @layer base {
   :root {
-    --ink: 17 17 17;
-    --paper: 255 255 255;
     color-scheme: light;
-    scrollbar-color: rgb(var(--ink) / 0.35) transparent;
-    /* 錨點跳轉時留出固定頁首（3.5rem）的空間 */
-    scroll-padding-top: 5rem;
+    scrollbar-color: theme("colors.line") transparent;
+    scroll-padding-top: 7.5rem;
+    -webkit-text-size-adjust: 100%;
   }
 
-  /* 沒指定顏色的邊框預設為淺灰（表格內的細線） */
+  @media (min-width: 1280px) {
+    :root {
+      scroll-padding-top: 5.5rem;
+    }
+  }
+
   * {
-    border-color: theme("colors.neutral.300");
+    border-color: theme("colors.divider");
   }
 
   body {
-    @apply bg-paper font-sans text-ink antialiased;
-    font-size: 17px;
-    line-height: 1.75;
+    @apply bg-white font-sans text-base text-fg antialiased;
+    font-synthesis: style;
+    text-rendering: optimizeLegibility;
   }
 
   ::selection {
-    background: rgb(var(--ink));
-    color: rgb(var(--paper));
+    background: theme("colors.brand.soft");
+    color: theme("colors.brand.deep");
   }
 
   :focus-visible {
-    outline: 2px solid rgb(var(--ink));
+    outline: 2px solid theme("colors.brand.text");
     outline-offset: 2px;
   }
 
+  input[type="checkbox"] {
+    accent-color: theme("colors.brand.hover");
+  }
+
   a {
-    text-underline-offset: 0.25em;
+    text-underline-offset: 0.2em;
   }
 }
 
 @layer components {
-  /* 停用：斜線底，像被劃掉的格子 */
-  .face-down {
-    background-image: repeating-linear-gradient(
-      135deg,
-      rgb(var(--ink) / 0.08) 0 2px,
-      transparent 2px 6px
-    );
+  .page-title {
+    @apply text-balance text-[1.75rem] font-semibold leading-9 tracking-[-0.02em] sm:text-[2rem] sm:leading-10;
   }
 
-  /*
-   * 表格線網格：圓角外框（.ruled-frame）包住網格（.ruled-grid）。
-   * 每格只畫右、下兩條線，格線不會重疊加粗；網格向右、下各多出 1px，
-   * 讓最後一欄、最後一列的線藏到外框底下被裁掉，外框四邊都只有一條線。
-   * 用在公式卡片的格子與插圖。
-   */
+  .alg {
+    @apply font-mono text-alg font-semibold [word-spacing:0.15em];
+  }
+
+  .nav-link {
+    @apply flex min-h-8 items-center justify-between gap-3 py-1 text-sm transition-colors [@media(pointer:coarse)]:min-h-11;
+  }
+
+  .doc-link {
+    @apply font-medium text-brand-text underline decoration-brand-text/40 transition-colors hover:decoration-brand-text;
+  }
+
+  .inline-code {
+    @apply rounded bg-soft px-1.5 py-0.5 text-[0.875em];
+  }
+
+  .data-table th {
+    @apply bg-soft font-semibold text-fg-2 shadow-[1px_0_0_theme(colors.soft)];
+  }
+
+  .badge {
+    @apply inline-flex items-center rounded-full bg-soft px-2.5 text-xs font-medium leading-6 tabular-nums text-fg-2;
+  }
+
   .ruled-frame {
-    border: 1px solid rgb(var(--ink));
+    border: 1px solid theme("colors.divider");
     border-radius: theme("borderRadius.xl");
     overflow: hidden;
   }
@@ -65,20 +84,59 @@
     margin-bottom: -1px;
   }
   .ruled-grid > * {
-    border-right: 1px solid rgb(var(--ink));
-    border-bottom: 1px solid rgb(var(--ink));
+    border-right: 1px solid theme("colors.divider");
+    border-bottom: 1px solid theme("colors.divider");
+  }
+
+  .tab-row {
+    @apply flex gap-1 border-b border-divider;
+  }
+  .tab {
+    @apply relative inline-flex min-h-11 items-center gap-1.5 px-3 text-sm font-medium text-fg-2 transition-colors hover:text-fg;
+  }
+  .tab::after {
+    content: "";
+    @apply absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-transparent transition-colors;
+  }
+  .tab[aria-pressed="true"] {
+    @apply text-fg;
+  }
+  .tab[aria-pressed="true"]::after {
+    @apply bg-brand;
+  }
+
+  .icon-button {
+    @apply inline-flex size-11 items-center justify-center rounded-full bg-soft text-fg transition-colors hover:bg-mute aria-disabled:pointer-events-none aria-disabled:text-fg-3;
+  }
+  .icon-button-brand {
+    @apply inline-flex size-11 items-center justify-center rounded-full bg-brand text-fg transition-colors hover:bg-brand-hover;
+  }
+
+  .button-brand {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand px-5 text-sm font-semibold text-fg transition-colors hover:bg-brand-hover;
+  }
+  .button-alt {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-soft px-5 text-sm font-semibold text-fg transition-colors hover:bg-mute;
   }
 }
 
-/*
- * 3D 播放器「目前這一步」：cubing.js 在 light DOM 的那一步元素加上這個 class，
- * 裡面預設的藍色底用灰階濾掉，只留灰色底色提醒。
- */
+twisty-player {
+  touch-action: pinch-zoom;
+}
+
 twisty-alg-viewer .twisty-alg-current-move {
   filter: grayscale(1);
 }
 
-/* 列印：頁首、目錄、段落列用 print:hidden 隱藏；格子不要被分頁切斷 */
+@media (forced-colors: active) {
+  [aria-pressed="true"],
+  [aria-current] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
 @media print {
   .ruled-grid > * {
     break-inside: avoid;
