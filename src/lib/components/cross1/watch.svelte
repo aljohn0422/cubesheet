@@ -1,7 +1,9 @@
 <script lang="ts">
     import { Pause, Play, RotateCcw, SkipBack, SkipForward, StepBack, StepForward } from "lucide-svelte";
-    import { crossMask, pairColors, type CrossExample, type CrossStep } from "$lib/data/cross-plus-one";
+    import type { CrossExample, CrossStep } from "$lib/data/cross-plus-one";
+    import { crossMask } from "$lib/cross/pairs";
     import CubeStage from "./cube-stage.svelte";
+    import PairSwatch from "./pair-swatch.svelte";
 
     let { example }: { example: CrossExample } = $props();
 
@@ -128,18 +130,7 @@
                         <span class="text-right text-xs tabular-nums {active ? 'text-brand-deep' : 'text-fg-2'}">
                             {#if segment.stm}{segment.stm} 步{/if}
                             {#each segment.pairs as pair (pair.edge)}
-                                {@const colors = pairColors(pair)}
-                                <span class="mt-1 flex justify-end">
-                                    <span
-                                        class="inline-flex divide-x overflow-hidden rounded-sm border divide-fg/30 border-fg/30"
-                                        aria-hidden="true"
-                                    >
-                                        {#each colors as color (color.name)}
-                                            <span class="size-3.5" style="background-color: {color.hex}"></span>
-                                        {/each}
-                                    </span>
-                                    <span class="sr-only">{colors.map((c) => c.name).join("")}</span>
-                                </span>
+                                <span class="mt-1 flex justify-end"><PairSwatch {pair} /></span>
                             {/each}
                         </span>
                     </button>

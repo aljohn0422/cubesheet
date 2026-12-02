@@ -8,6 +8,7 @@
         alg = "",
         mask = undefined as string | undefined,
         size = 240,
+        distance = 6,
         playing = $bindable(false),
         atStart = $bindable(true),
         atEnd = $bindable(false),
@@ -16,6 +17,7 @@
         alg?: string;
         mask?: string;
         size?: number;
+        distance?: number;
         playing?: boolean;
         atStart?: boolean;
         atEnd?: boolean;
@@ -63,6 +65,11 @@
         } as Parameters<typeof controller.play>[0]);
     }
 
+    export function finish() {
+        player.pause();
+        player.jumpToEnd();
+    }
+
     export function reset() {
         player.pause();
         player.jumpToStart();
@@ -79,6 +86,7 @@
     tempo-scale="0.8"
     camera-latitude="32"
     camera-longitude="24"
+    camera-distance={distance}
     background="none"
     viewer-link="none"
     control-panel="none"

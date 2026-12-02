@@ -9,7 +9,7 @@
         {
             key: "all",
             label: "全部",
-            note: "三種開局都列出來。點欄位標題可以排序。",
+            note: "",
             examples: crossExamples,
         },
         {
