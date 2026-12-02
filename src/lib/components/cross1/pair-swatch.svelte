@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { pairColors } from "$lib/cross/pairs";
+    import { pairColors, pairName } from "$lib/cross/pairs";
 
     let { pair }: { pair: { edge: number } } = $props();
 
@@ -11,4 +11,4 @@
         <span class="size-3.5" style="background-color: {color.hex}"></span>
     {/each}
 </span>
-<span class="sr-only">{colors.map((c) => c.name).join("")}</span>
+<span class="sr-only">{pairName(pair)}</span>

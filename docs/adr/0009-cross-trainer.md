@@ -1,6 +1,6 @@
 # 0009. Cross trainer: optimal cross solutions
 
-- Status: Accepted
+- Status: Accepted. The pair checkbox row is superseded by [0010](0010-cross-trainer-pair-reveal.md).
 - Date: 2026-12-02
 - Replaces comments in: `lib/cross/solver.ts`, `lib/cross/pairs.ts`, `cross1/pair-swatch.svelte`, `333advanced/cross-trainer/+page.svelte`
 
@@ -37,7 +37,7 @@ Other cross solvers work the same way at heart. csTimer's cross tool, for exampl
 - If loading fails, the page says so and offers a reload link. Chrome caches a failed dynamic import, so retrying in place does not help ([0008](0008-browser-only-dependencies.md)).
 - The left side has the 3D player and playback controls, like 十字 +1 ([0005](0005-cross-plus-one-example-pipeline.md)). It starts from the scrambled cube and plays the selected solution. Controls: reset (including the camera), step back, play, step forward, and jump to the end of the cross. The last one is for checking a guess without watching the moves. Clicking the selected solution again resets the player.
 - The camera is 6.67 away instead of cubing.js's default 6 for a 3x3, so the cube looks about 10% smaller and the hint stickers around it have more room. `CubeStage` takes this as `distance`. The smaller cube was asked for on this page only, so 十字 +1 keeps the default.
-- Each pair has a checkbox (under 貼紙) that lights its stickers on the cube. This uses the same mask as 十字 +1: the cross edges and centres are always lit. All four pairs start unticked, so at first only the cross is lit. The choice is kept across scrambles.
+- Superseded by [0010](0010-cross-trainer-pair-reveal.md): each pair has a checkbox (under 貼紙) that lights its stickers on the cube. This uses the same mask as 十字 +1: the cross edges and centres are always lit. All four pairs start unticked, so at first only the cross is lit. The choice is kept across scrambles.
 
 ## Consequences
 

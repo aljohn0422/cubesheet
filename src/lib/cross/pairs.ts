@@ -28,6 +28,8 @@ const PAIR_COLORS: Record<number, { name: string; hex: string }[]> = {
 
 export const pairColors = (pair: { edge: number }) => PAIR_COLORS[pair.edge];
 
+export const pairName = (pair: { edge: number }) => pairColors(pair).map((c) => c.name).join("");
+
 export function crossMask(pairs: Pair[], lastLayer: "I" | "O" | "-" = "I") {
     const edges = new Set([...CROSS_EDGES, ...pairs.map((p) => p.edge)]);
     const corners = new Set(pairs.map((p) => p.corner));

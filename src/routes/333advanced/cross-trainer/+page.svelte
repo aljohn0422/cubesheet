@@ -1,21 +1,45 @@
 <script lang="ts">
     import { onMount } from "svelte";
-    import { Pause, Play, RotateCcw, Shuffle, SkipForward, StepBack, StepForward } from "lucide-svelte";
+    import { Eye, EyeOff, Pause, Play, RotateCcw, Shuffle, SkipForward, StepBack, StepForward } from "lucide-svelte";
     import CubeStage from "$lib/components/cross1/cube-stage.svelte";
+    import PairCube from "$lib/components/cross1/pair-cube.svelte";
     import PairSwatch from "$lib/components/cross1/pair-swatch.svelte";
-    import { PAIRS, crossMask } from "$lib/cross/pairs";
+    import { PAIRS, crossMask, pairName } from "$lib/cross/pairs";
     import { MIN_CROSS_STM, loadCrossSolver, type CrossSolutions } from "$lib/cross/solver";
 
+    const CAMERA_DISTANCE = 6.67;
+    const MOSAIC = ["bg-divider", "bg-mute", "bg-line/60", "bg-soft"];
+    const CELLS = PAIRS.map((pair) => ({
+        pair,
+        name: pairName(pair),
+        mask: crossMask([pair]),
+        mosaic: Array.from({ length: 36 }, (_, i) => MOSAIC[(pair.edge * 3 + i * 7 + Math.floor(i / 6) * 5) % MOSAIC.length]),
+    }));
     const SCRAMBLE_PLACEHOLDER = "R2 U2 L U2 R' B2 L D2 R B2 D2 R2 F L R B D2 R' D L";
 
     let scramble = $state("");
     let solutions = $state<CrossSolutions>();
     let choice = $state(0);
     let shown = $state<number[]>([]);
+    let revealed = $state<number[]>([]);
+    let mounted = $state<number[]>([]);
     let failed = $state(false);
     let latest = 0;
 
     const mask = $derived(crossMask(PAIRS.filter((p) => shown.includes(p.edge))));
+    const start = $derived(scramble ? `${scramble} z2` : "z2");
+    const crossDone = $derived(solutions ? `${start} ${solutions.moves[choice]}` : undefined);
+
+    function choose(i: number) {
+        choice = i;
+        revealed = [];
+    }
+
+    function reveal(edge: number) {
+        if (!crossDone) return;
+        revealed = revealed.includes(edge) ? revealed.filter((e) => e !== edge) : [...revealed, edge];
+        if (!mounted.includes(edge)) mounted = [...mounted, edge];
+    }
 
     async function newScramble() {
         const id = ++latest;
@@ -30,7 +54,7 @@
             } while (found.stm < MIN_CROSS_STM);
             scramble = next;
             solutions = found;
-            choice = 0;
+            choose(0);
             failed = false;
         } catch {
             if (id === latest) failed = true;
@@ -78,11 +102,11 @@
             bind:playing
             bind:atStart
             bind:atEnd
-            setup={scramble ? `${scramble} z2` : "z2"}
+            setup={start}
             alg={solutions?.moves[choice]}
             {mask}
             size={stageSize}
-            distance={6.67}
+            distance={CAMERA_DISTANCE}
         />
         <div class="flex items-center gap-2" role="group" aria-label="播放控制">
             <button type="button" class="icon-button" aria-label="回到打亂，視角也重置" onclick={() => stage.reset()}>
@@ -152,7 +176,7 @@
                                     ? 'bg-brand-soft text-brand-deep'
                                     : 'hover:bg-soft'}"
                                 aria-current={active ? "true" : undefined}
-                                onclick={() => (active ? stage.reset() : (choice = i))}
+                                onclick={() => (active ? stage.reset() : choose(i))}
                             >
                                 <span class="text-xs font-semibold tabular-nums">{i + 1}</span>
                                 <span class="alg min-w-0">{moves}</span>
@@ -164,21 +188,59 @@
         </div>
 
         <div>
-            <h2 class="mb-2 text-xl font-semibold leading-7 text-fg">貼紙</h2>
-            <div class="flex flex-wrap gap-2" role="group" aria-label="顯示哪幾組 F2L 的貼紙">
-                {#each PAIRS as pair (pair.edge)}
-                    <label
-                        class="inline-flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border border-divider px-3 transition-colors hover:bg-soft"
-                    >
-                        <input
-                            type="checkbox"
-                            class="size-5 cursor-pointer"
-                            bind:group={shown}
-                            value={pair.edge}
-                        />
-                        <PairSwatch {pair} />
-                    </label>
-                {/each}
+            <h2 class="mb-2 text-xl font-semibold leading-7 text-fg">F2L</h2>
+            <div class="ruled-frame">
+                <ul class="ruled-grid grid grid-cols-2 md:grid-cols-4 xl:grid-cols-2">
+                    {#each CELLS as { pair, name, mask: pairMask, mosaic } (pair.edge)}
+                        {@const open = revealed.includes(pair.edge)}
+                        {@const Icon = open ? EyeOff : Eye}
+                        <li class="min-w-0">
+                            <div class="flex items-center border-b border-divider">
+                                <label class="flex min-h-11 flex-1 cursor-pointer items-center gap-2.5 px-3">
+                                    <input
+                                        type="checkbox"
+                                        class="size-5 cursor-pointer"
+                                        aria-label="在方塊上顯示{name}的貼紙"
+                                        bind:group={shown}
+                                        value={pair.edge}
+                                    />
+                                    <PairSwatch {pair} />
+                                </label>
+                                <button
+                                    type="button"
+                                    class="icon-button mr-0.5 shrink-0 bg-transparent text-fg-2 -outline-offset-2 hover:bg-soft hover:text-fg"
+                                    aria-label="看{name}在十字做完後的位置"
+                                    aria-pressed={open}
+                                    aria-disabled={!crossDone}
+                                    onclick={() => reveal(pair.edge)}
+                                >
+                                    <Icon class="size-5" aria-hidden="true" />
+                                </button>
+                            </div>
+                            <div class="relative aspect-square overflow-hidden">
+                                {#if mounted.includes(pair.edge) && crossDone}
+                                    <PairCube setup={crossDone} mask={pairMask} distance={CAMERA_DISTANCE} />
+                                {/if}
+                                {#if !open}
+                                    <button
+                                        type="button"
+                                        class="absolute inset-0 bg-white aria-disabled:cursor-default"
+                                        tabindex="-1"
+                                        aria-hidden="true"
+                                        aria-disabled={!crossDone}
+                                        onclick={() => reveal(pair.edge)}
+                                    >
+                                        <span class="absolute inset-0 grid scale-110 grid-cols-6 blur-sm">
+                                            {#each mosaic as tone, i (i)}
+                                                <span class={tone}></span>
+                                            {/each}
+                                        </span>
+                                    </button>
+                                {/if}
+                            </div>
+                        </li>
+                    {/each}
+                </ul>
             </div>
         </div>
     </div>
