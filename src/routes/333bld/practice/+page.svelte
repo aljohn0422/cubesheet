@@ -127,7 +127,7 @@
             </p>
             <button
                 type="button"
-                class="inline-flex min-h-11 shrink-0 items-center gap-1.5 self-start rounded-lg bg-white px-3 text-sm font-semibold text-fg shadow-[0_0_0_1px_theme(colors.divider)] transition-colors hover:bg-mute"
+                class="button-outline self-start"
                 onclick={newScramble}
             >
                 <Shuffle class="size-4" aria-hidden="true" />

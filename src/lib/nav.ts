@@ -54,6 +54,13 @@ export const navGroups: NavGroup[] = [
         title: "三階 進階",
         items: [
             {
+                title: "十字練習",
+                url: "/333advanced/cross-trainer",
+                summary: "隨機打亂、最短十字，猜十字做完後四組 F2L 在哪。",
+                wide: true,
+                lede: "黃色朝上、綠色朝前（打亂後 z2）・只出最短十字 5 步以上的打亂・列出所有最短解",
+            },
+            {
                 title: "十字 +1",
                 url: "/333advanced/cross-plus-one",
                 summary: "跟比賽高手學：十字做完怎麼順順接到前兩組 F2L。",

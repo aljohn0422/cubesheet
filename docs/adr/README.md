@@ -12,6 +12,7 @@ These record non-obvious decisions. Code comments are banned ([0001](0001-no-cod
 | [0006](0006-site-structure-and-shared-ui.md) | Anchors, site title, index navigation, subgrid case cells, dialog focus |
 | [0007](0007-blindfold-trainer-model.md) | Blindfold trainer: cube model, Speffz rules, recognition rotation |
 | [0008](0008-browser-only-dependencies.md) | Dependencies that load only in the browser, and the ES worker format |
+| [0009](0009-cross-trainer.md) | Cross trainer: optimal cross solver, playback and pair stickers |
 
 ## Adding one
 
