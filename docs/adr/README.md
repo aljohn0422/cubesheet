@@ -13,6 +13,7 @@ These record non-obvious decisions. Code comments are banned ([0001](0001-no-cod
 | [0007](0007-blindfold-trainer-model.md) | Blindfold trainer: cube model, Speffz rules, recognition rotation |
 | [0008](0008-browser-only-dependencies.md) | Dependencies that load only in the browser, and the ES worker format |
 | [0009](0009-cross-trainer.md) | Cross trainer: optimal cross solver, playback and pair stickers |
+| [0010](0010-cross-trainer-pair-reveal.md) | Cross trainer: one cell per F2L pair, hidden 3D cube revealed on demand |
 
 ## Adding one
 
