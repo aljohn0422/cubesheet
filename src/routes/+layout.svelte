@@ -127,7 +127,7 @@
                         </h1>
                         {#if current.item.lede}
                             <p class="mt-2 text-sm text-fg-2">{current.item.lede}</p>
-                        {:else}
+                        {:else if current.item.summary || current.item.extent !== undefined}
                         <p class="mt-3 text-fg-2">
                             {current.item.summary}
                             {#if current.item.extent !== undefined}

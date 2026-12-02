@@ -7,7 +7,7 @@ import { sumAlgs } from "$lib/data/util";
 export interface Chapter {
     title: string;
     url?: string;
-    summary: string;
+    summary?: string;
     extent?: number;
     wide?: boolean;
     lede?: string;
@@ -58,7 +58,7 @@ export const navGroups: NavGroup[] = [
                 url: "/333advanced/cross-trainer",
                 summary: "隨機打亂、最短十字，猜十字做完後四組 F2L 在哪。",
                 wide: true,
-                lede: "黃色朝上、綠色朝前（打亂後 z2）・只出最短十字 5 步以上的打亂・列出所有最短解",
+                lede: "黃色朝上、綠色朝前（打亂後 z2）",
             },
             {
                 title: "十字 +1",
@@ -75,7 +75,6 @@ export const navGroups: NavGroup[] = [
             {
                 title: "ZBLL",
                 url: "/333advanced/zbll",
-                summary: "依形狀與小組分類。",
                 extent: 472,
             },
         ],
@@ -86,7 +85,6 @@ export const navGroups: NavGroup[] = [
             {
                 title: "盲解練習",
                 url: "/333bld/practice",
-                summary: "打亂找循環、字母配對、貼紙辨認。",
                 lede: "白色朝上、綠色朝前（WCA 打亂方向）・代號 Speffz・緩衝：邊塊 UF、角塊 UFR",
             },
         ],

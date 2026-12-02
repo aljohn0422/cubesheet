@@ -1,5 +1,4 @@
 <script lang="ts">
-    import Paragraph from "$lib/components/paragraph.svelte";
     import Section from "$lib/components/section.svelte";
     import { navGroups, SITE_TITLE } from "$lib/nav";
     import { ArrowRight } from "lucide-svelte";
@@ -25,7 +24,7 @@
 <div class="mb-10">
     <h1 class="page-title">{SITE_TITLE}</h1>
     <p class="mt-3 leading-7 text-fg-2">
-        依分組照順序學魔術方塊公式。本筆記一律以黃色為頂面、白色在底。點任何一張公式卡片就會打開 3D 動畫，可以一步一步前進後退、調整速度。
+        本筆記一律以黃色為頂面、白色在底。
     </p>
 </div>
 
@@ -53,7 +52,9 @@
                                     <span class="font-medium text-fg-2">{item.title}</span>
                                     <span class="badge ml-1">未收錄</span>
                                 {/if}
-                                <span class="mt-0.5 block leading-6 text-fg-2">{item.summary}</span>
+                                {#if item.summary}
+                                    <span class="mt-0.5 block leading-6 text-fg-2">{item.summary}</span>
+                                {/if}
                             </td>
                             <td class="px-4 py-3 text-right align-top tabular-nums text-fg-2">{item.extent ?? ""}</td>
                         </tr>
@@ -65,8 +66,7 @@
 {/each}
 
 <Section title="記號說明">
-    <Paragraph>公式用的是國際通用的轉法記號，看懂下面幾條就能讀所有公式。</Paragraph>
-    <div class="mt-5 overflow-hidden rounded-lg border border-divider">
+    <div class="overflow-hidden rounded-lg border border-divider">
         <table class="data-table w-full border-collapse text-left text-sm">
             <thead>
                 <tr>
