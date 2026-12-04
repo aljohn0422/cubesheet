@@ -13,12 +13,12 @@ A flat net of the cube was tried first. It was dropped because a 3D cube matches
 
 ## Decision
 
-- Under F2L, each pair is a cell in one ruled frame (`.ruled-frame` / `.ruled-grid`, the ruled grid in DESIGN.md). The frame has two columns, or one row of four between `md` and `xl`. In that range the page is a single column, so two columns would make each cube very large.
+- Under F2L, each pair is a cell in one ruled frame (`.ruled-frame` / `.ruled-grid`, the ruled grid in DESIGN.md). The frame has two columns on phones and one row of four from `md` up. With two columns on desktop, the four mosaics were the largest block on the page, bigger than the main cube, and pushed it out of view; one row keeps the scrambled cube and the pairs on one screen.
 - The cell header holds:
   - a checkbox, labelled by the pair's swatch, that lights the pair on the main cube, as in 0009. Its accessible name says so, because the old group label went away with the row;
   - an eye button in a fixed place at the right. It toggles the answer. Its label stays the same and `aria-pressed` carries the state.
 - The cell body is a square mosaic. Clicking the mosaic or the eye button shows a still 3D cube (`PairCube`) at the end of the selected cross. Only the cross and that pair are lit. The cube can be dragged, and floating hint stickers show the hidden sides.
-  - The mosaic is a fixed decorative pattern, not a blurred copy of the answer, so it gives nothing away.
+  - The mosaic is a fixed decorative pattern in low-contrast greys, not a blurred copy of the answer, so it gives nothing away and does not read as a broken image.
   - Revealed cubes are hidden again on a new scramble and when another solution is picked, so each one can be guessed first.
 - A pair's player is created the first time it is shown and then kept. Hiding puts the mosaic back over it, and a new scramble or solution changes its setup in place. cubing.js 0.54 never releases a removed player's scene or `ResizeObserver`, so recreating it on every reveal would leak one player per click.
 - `PairCube` takes the same camera distance as the main player (`CAMERA_DISTANCE` on the page), so both cubes look the same.

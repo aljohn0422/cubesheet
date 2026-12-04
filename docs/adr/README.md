@@ -14,6 +14,8 @@ These record non-obvious decisions. Code comments are banned ([0001](0001-no-cod
 | [0008](0008-browser-only-dependencies.md) | Dependencies that load only in the browser, and the ES worker format |
 | [0009](0009-cross-trainer.md) | Cross trainer: optimal cross solver, playback and pair stickers |
 | [0010](0010-cross-trainer-pair-reveal.md) | Cross trainer: one cell per F2L pair, hidden 3D cube revealed on demand |
+| [0011](0011-cross-trainer-rotation-ranking.md) | Cross trainer: best `y` rotation per solution, ranked by an ergonomic cost |
+| [0012](0012-cross-trainer-xcross.md) | Cross trainer: optimal XCross for each pair, built after the first scramble |
 
 ## Adding one
 
