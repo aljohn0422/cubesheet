@@ -1,6 +1,6 @@
 # 0009. Cross trainer: optimal cross solutions
 
-- Status: Accepted. The pair checkbox row is superseded by [0010](0010-cross-trainer-pair-reveal.md).
+- Status: Accepted. The pair checkbox row is superseded by [0010](0010-cross-trainer-pair-reveal.md); the shape of `solve`'s result, the order of the list and its length by [0011](0011-cross-trainer-rotation-ranking.md); the search and the load time by [0012](0012-cross-trainer-xcross.md).
 - Date: 2026-12-02
 - Replaces comments in: `lib/cross/solver.ts`, `lib/cross/pairs.ts`, `cross1/pair-swatch.svelte`, `333advanced/cross-trainer/+page.svelte`
 
@@ -21,10 +21,10 @@ Other cross solvers work the same way at heart. csTimer's cross tool, for exampl
 - Each white edge has a *spot*: place × 2 + flip, 24 values. A state is the four spots packed in base 24 (24⁴ = 331,776 entries). Some entries are unreachable, but this layout makes no permutation ranking necessary.
 - Move tables come from the cubing.js KPuzzle transformations of the 18 face turns. They are not written by hand, so piece numbering and flip conventions match the rest of the site. Each move is a 24-entry spot table, so applying a move is four lookups and allocates nothing.
 - One breadth-first search from the solved cross fills a distance table (`Uint8Array`, once per page load). It runs on the main thread: about 15 ms on a desktop, and 55–140 ms with the CPU slowed 4× to stand in for a mid-range phone. An earlier version built arrays on every move and took about 380 ms there, which froze the page while it loaded.
-- Solutions come from a depth-first walk that only takes moves which lower the distance by exactly one. So every solution found is optimal, and all optimal ones are found.
+- Superseded by [0012](0012-cross-trainer-xcross.md): solutions come from a depth-first walk that only takes moves which lower the distance by exactly one. So every solution found is optimal, and all optimal ones are found.
 - Duplicate solutions are pruned: no two turns of the same face in a row, and turns of opposite faces (`U D`, `R L`, `F B`) only in one fixed order.
-- All optimal solutions are listed, with no cap. A count over all 190,080 reachable cross states found at most 508 (on 8-move crosses). Among states of 5 moves or more, 62 have over 200 solutions. A list that long is still cheap to find and render.
-- `solve` returns `{ stm, moves }`. Every solution has the same length, so the length is stored once.
+- Superseded by [0011](0011-cross-trainer-rotation-ranking.md): all optimal solutions are listed, with no cap. A count over all 190,080 reachable cross states found at most 508 (on 8-move crosses). Among states of 5 moves or more, 62 have over 200 solutions. A list that long is still cheap to find and render.
+- Superseded by [0011](0011-cross-trainer-rotation-ranking.md): `solve` returns `{ stm, moves }`. Every solution has the same length, so the length is stored once.
 - `loadCrossSolver()` builds the solver once per session at module level, so coming back to the page does not rebuild the table. If the import fails, the cached promise is dropped so a later call can retry.
 
 ### Shared pair data

@@ -1,14 +1,23 @@
 <script lang="ts">
-    import { onMount } from "svelte";
+    import { onMount, type Snippet } from "svelte";
     import { Eye, EyeOff, Pause, Play, RotateCcw, Shuffle, SkipForward, StepBack, StepForward } from "lucide-svelte";
     import CubeStage from "$lib/components/cross1/cube-stage.svelte";
     import PairCube from "$lib/components/cross1/pair-cube.svelte";
     import PairSwatch from "$lib/components/cross1/pair-swatch.svelte";
     import { PAIRS, crossMask, pairName } from "$lib/cross/pairs";
-    import { MIN_CROSS_STM, loadCrossSolver, type CrossSolutions } from "$lib/cross/solver";
+    import {
+        HOLD,
+        MIN_CROSS_STM,
+        loadCrossSolver,
+        loadXCrossSolver,
+        solutionAlg,
+        type CrossSolution,
+        type CrossSolutions,
+        type XCross,
+    } from "$lib/cross/solver";
 
     const CAMERA_DISTANCE = 6.67;
-    const MOSAIC = ["bg-divider", "bg-mute", "bg-line/60", "bg-soft"];
+    const MOSAIC = ["bg-soft", "bg-mute", "bg-divider/70", "bg-white"];
     const CELLS = PAIRS.map((pair) => ({
         pair,
         name: pairName(pair),
@@ -18,21 +27,25 @@
     const SCRAMBLE_PLACEHOLDER = "R2 U2 L U2 R' B2 L D2 R B2 D2 R2 F L R B D2 R' D L";
 
     let scramble = $state("");
-    let solutions = $state<CrossSolutions>();
-    let choice = $state(0);
+    let solutions = $state.raw<CrossSolutions>();
+    let xcross = $state.raw<XCross[]>();
+    let picked = $state.raw<CrossSolution>();
     let shown = $state<number[]>([]);
     let revealed = $state<number[]>([]);
     let mounted = $state<number[]>([]);
     let failed = $state(false);
+    let xcrossFailed = $state(false);
     let latest = 0;
 
     const mask = $derived(crossMask(PAIRS.filter((p) => shown.includes(p.edge))));
-    const start = $derived(scramble ? `${scramble} z2` : "z2");
-    const crossDone = $derived(solutions ? `${start} ${solutions.moves[choice]}` : undefined);
+    const start = $derived(scramble ? `${scramble} ${HOLD}` : HOLD);
+    const alg = $derived(picked && solutionAlg(picked));
+    const crossDone = $derived(alg && `${start} ${alg}`);
 
-    function choose(i: number) {
-        choice = i;
+    function choose(solution: CrossSolution, edge?: number) {
+        picked = solution;
         revealed = [];
+        if (edge !== undefined && !shown.includes(edge)) shown = [...shown, edge];
     }
 
     function reveal(edge: number) {
@@ -54,10 +67,20 @@
             } while (found.stm < MIN_CROSS_STM);
             scramble = next;
             solutions = found;
-            choose(0);
+            xcross = undefined;
+            choose(found.solutions[0]);
             failed = false;
         } catch {
             if (id === latest) failed = true;
+            return;
+        }
+        try {
+            const solveXCross = await loadXCrossSolver();
+            if (id !== latest) return;
+            xcross = solveXCross(scramble);
+            xcrossFailed = false;
+        } catch {
+            if (id === latest) xcrossFailed = true;
         }
     }
 
@@ -72,6 +95,28 @@
 </script>
 
 <svelte:window bind:innerWidth={viewport} />
+
+{#snippet pending(failed: boolean)}
+    <p class="rounded-lg bg-soft px-4 py-3 text-sm text-fg-2">{failed ? "—" : "計算中…"}</p>
+{/snippet}
+
+{#snippet row(solution: CrossSolution, columns: string, lead: Snippet<[boolean]>, edge?: number)}
+    {@const active = picked === solution}
+    <li class="px-1 py-1">
+        <button
+            type="button"
+            class="grid w-full {columns} items-baseline gap-2 rounded-lg px-2 py-2 text-left transition-colors {active
+                ? 'bg-brand-soft text-brand-deep'
+                : 'hover:bg-soft'}"
+            aria-current={active ? "true" : undefined}
+            onclick={() => (active ? stage.reset() : choose(solution, edge))}
+        >
+            {@render lead(active)}
+            <span class="alg {active ? '' : 'text-fg-2'}">{solution.rotation}</span>
+            <span class="alg min-w-0">{solution.moves}</span>
+        </button>
+    </li>
+{/snippet}
 
 <div class="flex items-center gap-3 rounded-lg bg-soft py-1.5 pl-4 pr-1.5">
     <p class="alg relative min-w-0 flex-1 py-1">
@@ -103,7 +148,7 @@
             bind:atStart
             bind:atEnd
             setup={start}
-            alg={solutions?.moves[choice]}
+            {alg}
             {mask}
             size={stageSize}
             distance={CAMERA_DISTANCE}
@@ -160,28 +205,18 @@
             <h2 class="mb-2 flex items-baseline justify-between gap-4 text-xl font-semibold leading-7 text-fg">
                 最短十字
                 {#if solutions}
-                    <span class="badge">{solutions.stm} 步・{solutions.moves.length} 種</span>
+                    <span class="badge">{solutions.stm} 步</span>
                 {/if}
             </h2>
             {#if !solutions}
-                <p class="rounded-lg bg-soft px-4 py-3 text-sm text-fg-2">{failed ? "—" : "計算中…"}</p>
+                {@render pending(failed)}
             {:else}
-                <ol class="max-h-[min(17rem,50dvh)] divide-y divide-divider overflow-auto overscroll-contain rounded-xl border border-divider">
-                    {#each solutions.moves as moves, i (moves)}
-                        {@const active = i === choice}
-                        <li class="px-1 py-1">
-                            <button
-                                type="button"
-                                class="grid w-full grid-cols-[2rem_minmax(0,1fr)] items-baseline gap-2 rounded-lg px-2 py-2 text-left transition-colors {active
-                                    ? 'bg-brand-soft text-brand-deep'
-                                    : 'hover:bg-soft'}"
-                                aria-current={active ? "true" : undefined}
-                                onclick={() => (active ? stage.reset() : choose(i))}
-                            >
-                                <span class="text-xs font-semibold tabular-nums">{i + 1}</span>
-                                <span class="alg min-w-0">{moves}</span>
-                            </button>
-                        </li>
+                <ol class="divide-y divide-divider rounded-xl border border-divider">
+                    {#each solutions.solutions as solution, i (solutionAlg(solution))}
+                        {#snippet number()}
+                            <span class="text-xs font-semibold tabular-nums">{i + 1}</span>
+                        {/snippet}
+                        {@render row(solution, "grid-cols-[2rem_2.25rem_minmax(0,1fr)]", number)}
                     {/each}
                 </ol>
             {/if}
@@ -190,7 +225,7 @@
         <div>
             <h2 class="mb-2 text-xl font-semibold leading-7 text-fg">F2L</h2>
             <div class="ruled-frame">
-                <ul class="ruled-grid grid grid-cols-2 md:grid-cols-4 xl:grid-cols-2">
+                <ul class="ruled-grid grid grid-cols-2 md:grid-cols-4">
                     {#each CELLS as { pair, name, mask: pairMask, mosaic } (pair.edge)}
                         {@const open = revealed.includes(pair.edge)}
                         {@const Icon = open ? EyeOff : Eye}
@@ -242,6 +277,28 @@
                     {/each}
                 </ul>
             </div>
+        </div>
+
+        <div>
+            <h2 class="mb-2 text-xl font-semibold leading-7 text-fg">XCross</h2>
+            {#if !solutions || !xcross}
+                {@render pending(failed || xcrossFailed)}
+            {:else}
+                <ol class="divide-y divide-divider rounded-xl border border-divider">
+                    {#each xcross as { pair, stm, solution } (pair.edge)}
+                        {@const extra = stm - solutions.stm}
+                        {#snippet length(active: boolean)}
+                            <span class="flex self-center"><PairSwatch {pair} /></span>
+                            <span class="whitespace-nowrap text-sm tabular-nums">
+                                {stm} 步
+                                <span class="text-xs {active ? '' : 'text-fg-2'}" aria-hidden="true">+{extra}</span>
+                                <span class="sr-only">，比十字多 {extra} 步</span>
+                            </span>
+                        {/snippet}
+                        {@render row(solution, "grid-cols-[2.25rem_3.5rem_2.25rem_minmax(0,1fr)]", length, pair.edge)}
+                    {/each}
+                </ol>
+            {/if}
         </div>
     </div>
 </div>
