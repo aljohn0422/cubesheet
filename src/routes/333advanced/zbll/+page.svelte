@@ -4,14 +4,9 @@
     import { page } from "$app/state";
     import CaseSections from "$lib/components/case-sections.svelte";
     import CaseTile from "$lib/components/case-tile.svelte";
-    import { zbllCount, zbllSubsets } from "$lib/data/zbll";
+    import { zbllSubsets } from "$lib/data/zbll";
     import { isCase } from "$lib/data/util";
     import type { AlgSection } from "$lib/data/types";
-    import { findNav } from "$lib/nav";
-
-    if (import.meta.env.DEV && findNav("/333advanced/zbll")?.item.extent !== zbllCount) {
-        console.warn(`nav.ts 的 ZBLL 數量和 zbll.json（${zbllCount} 個）不一致`);
-    }
 
     const subset = $derived(
         zbllSubsets.find((s) => s.name === page.url.searchParams.get("set")) ?? zbllSubsets[0],

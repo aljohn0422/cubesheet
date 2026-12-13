@@ -7,9 +7,9 @@
     import Tip from "$lib/components/doc/tip.svelte";
     import { F2L_VIEW } from "$lib/components/cube/presets";
     import { f2lCases, f2lSections as sections } from "$lib/data/cfop-f2l";
-    import { indexByName } from "$lib/data/util";
+    import { lookup } from "$lib/data/util";
 
-    const byName = indexByName(f2lCases);
+    const caseNamed = lookup(f2lCases);
 </script>
 
 <Section title="基礎型態">
@@ -22,7 +22,7 @@
     </Paragraph>
     <Figure caption="F2L的基礎型態">
         {#each ["F2L 1", "F2L 4"] as name}
-            <Vis2dCard {...byName[name]} {...F2L_VIEW} />
+            <Vis2dCard {...caseNamed(name)} {...F2L_VIEW} />
         {/each}
     </Figure>
     <Paragraph>
@@ -30,7 +30,7 @@
     </Paragraph>
     <Figure caption="F2L的基礎型態（鏡像）">
         {#each ["F2L 2", "F2L 3"] as name}
-            <Vis2dCard {...byName[name]} {...F2L_VIEW} />
+            <Vis2dCard {...caseNamed(name)} {...F2L_VIEW} />
         {/each}
     </Figure>
     <Tip>
