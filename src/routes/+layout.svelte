@@ -16,6 +16,7 @@
 
     const current = $derived(findNav(page.url.pathname));
     const wide = $derived(current?.item.wide === true);
+    const fullscreen = $derived(current?.item.fullscreen === true);
     const documentTitle = $derived(
         current
             ? `${current.item.title} · ${current.group.title} · ${SITE_TITLE}`
@@ -53,6 +54,9 @@
     <title>{documentTitle}</title>
 </svelte:head>
 
+{#if fullscreen}
+    {@render children?.()}
+{:else}
 <div class="[--sidebar:max(17rem,calc((100vw-90rem)/2+17rem))]">
     <a
         href="#main"
@@ -149,3 +153,4 @@
         </div>
     </div>
 </div>
+{/if}
