@@ -1,9 +1,9 @@
 <script lang="ts">
-    import { Alg } from "cubing/alg";
     import { goto } from "$app/navigation";
     import { page } from "$app/state";
     import CaseSections from "$lib/components/case-sections.svelte";
     import CaseTile from "$lib/components/case-tile.svelte";
+    import { presentCase } from "$lib/case-presentation";
     import { zbllSubsets } from "$lib/data/zbll";
     import { isCase } from "$lib/data/util";
     import type { AlgSection } from "$lib/data/types";
@@ -30,7 +30,7 @@
 
     function iconAlg(section: AlgSection) {
         const first = section.algorithms.find(isCase);
-        return first?.setup ? new Alg(first.setup).invert().toString() : undefined;
+        return first && presentCase(first).diagram;
     }
 </script>
 

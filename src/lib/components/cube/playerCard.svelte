@@ -15,14 +15,14 @@
     let {
         alg,
         puzzle = "3x3x3",
-        setup = "x2",
-        anchor = "end",
+        setup,
+        anchor,
         mask = undefined as string | undefined,
     }: {
         alg: string;
         puzzle?: string;
-        setup?: string;
-        anchor?: "start" | "end";
+        setup: string;
+        anchor: "start" | "end";
         mask?: string;
     } = $props();
 
