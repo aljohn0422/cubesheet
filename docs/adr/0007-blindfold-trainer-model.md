@@ -13,7 +13,7 @@ The 盲解練習 page has three drills: tracing a scramble, letter pairs, and st
 ### Cube model
 - `faces[face][row][col]` is a 3×3 sticker array. Faces are ordered `U L F R B D`. Each value is the face the sticker came from, which is also its colour index.
 - Orientation is white top, green front (WCA scramble orientation). This is the one place on the site that differs from yellow-top ([0002](0002-cube-orientation-and-case-setup.md)).
-- `STICKER_COLORS` follows the same `U L F R B D` order. In 3D maths (`recognition.ts`), faces have outward normals in a right-handed frame: x right, y up, z front.
+- `STICKER_COLORS` follows the same `U L F R B D` order. The hex values themselves live in `$lib/cube-colors.ts` (`CUBE_COLORS`, by colour name), which the cross pages also use for the pair swatches; `STICKER_COLORS` only puts them in face order. In 3D maths (`recognition.ts`), faces have outward normals in a right-handed frame: x right, y up, z front.
 
 ### Letters and cycles
 - Letters use the Speffz scheme. The edge buffer is UF and the corner buffer is UFR.

@@ -1,3 +1,5 @@
+import { CUBE_COLORS } from "$lib/cube-colors";
+
 const U = 0;
 const L = 1;
 const F = 2;
@@ -198,10 +200,10 @@ export function doScramble(scramble: string) {
 }
 
 export const STICKER_COLORS = [
-    "#ffffff",
-    "#FF9800",
-    "#43A047",
-    "#F44336",
-    "#1565C0",
-    "#FDD835",
+    CUBE_COLORS.white,
+    CUBE_COLORS.orange,
+    CUBE_COLORS.green,
+    CUBE_COLORS.red,
+    CUBE_COLORS.blue,
+    CUBE_COLORS.yellow,
 ];
