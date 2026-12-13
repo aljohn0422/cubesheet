@@ -9,13 +9,19 @@
 ### Elements register themselves on import
 Importing `cubing/twisty` defines the `<twisty-player>` and `<twisty-alg-viewer>` custom elements. Components that render these tags must keep that import even when no binding from it is used.
 
-### Player state comes from the player
-The play/pause button and the enabled state of the step buttons come from the player's own models: `experimentalModel.playingInfo` and `detailedTimelineInfo`. The component keeps no separate copy that could drift. So when playback reaches the end, the button flips back to "play" by itself.
+### Player state comes from the player, through `Playback`
+The play/pause button and the enabled state of the step buttons come from the player's own models: `experimentalModel.playingInfo` and `detailedTimelineInfo`. Nothing keeps a separate copy that could drift. So when playback reaches the end, the button flips back to "play" by itself.
 
-The workarounds needed for this are tracked in [#7](https://github.com/aljohn0422/cubesheet/issues/7). Until that is fixed:
+Every player with playback controls is driven by one `Playback` (`cube/playback.svelte.ts`). The page or component that draws the buttons creates it, connects it to the player element with `use:playback.connect`, reads `playing`, `atStart` and `atEnd`, and calls `toggle`, `step`, `finish` and `reset`. `CubeStage` takes it as a prop; `PlayerCard` makes its own. `PairCube` has no controls and does not use it.
 
-- the "is playing" flag ignores single-move steps;
-- auto-skip from one end to the other is turned off.
+The workarounds this needs live only in `Playback`, and `playback.test.ts` pins each one:
+
+- "Playing" counts only whole-timeline playback (`untilBoundary === "entire-timeline"`), because `playingInfo.playing` is also true while a single step animates.
+- A step passes `autoSkipToOtherEndIfStartingAtBoundary: false`, so pressing it again at an end does not jump to the other end. The options need a cast: `untilBoundary` takes cubing.js's `BoundaryType` enum, which cubing.js does not export.
+- `connect` takes an `HTMLElement` and casts it. cubing.js declares `TwistyPlayer` in two type files, and svelte-check gives the `<twisty-player>` tag the other one.
+- Toggle follows the button's label: it plays whenever the button shows "play", including during a single step, and at the end it jumps to the start first. `togglePlay()` is not used, because it checks the raw flag and would pause a single step instead.
+- `step` and `finish` ignore a press at the end they move towards, so callers only set `aria-disabled`.
+- The camera's home position is still read from the player when it connects, so it depends on the camera attributes being set by then. Making it explicit is what remains of [#7](https://github.com/aljohn0422/cubesheet/issues/7).
 
 ### Sticker masks are custom orbit strings, not the built-in `"OLL"`/`"PLL"`
 The player turns the cube with `x2` to put yellow on top ([0002](0002-cube-orientation-and-case-setup.md)). cubing.js masks follow the pieces, not the screen. So the built-in stickerings would treat the white layer as the last layer. `PLAYER_MASKS` therefore uses `experimental-stickering-mask-orbits` strings:
@@ -37,7 +43,7 @@ cubing.js marks the move being played in its light-DOM alg viewer with `.twisty-
 
 ### Dragging the cube
 - `app.css` sets `touch-action: pinch-zoom` on `twisty-player`. One finger on the cube only turns the cube and never scrolls the page, and two fingers can still zoom the page, which Modern Web Guidance asks for (`none` would block that too). cubing.js itself only calls `preventDefault` on `touchmove`. To scroll, start the swipe outside the cube.
-- cubing.js keeps turning the cube for 500 ms after a drag is released and offers no way to stop it. So `rememberCamera` keeps putting the camera back each frame until 600 ms after the last release. A new drag on the cube cancels this.
+- cubing.js keeps turning the cube for 500 ms after a drag is released and offers no way to stop it. So `Playback` keeps putting the camera back each frame until 600 ms after the last release. A new drag on the cube cancels this.
 
 ## Consequences
 

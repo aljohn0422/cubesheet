@@ -2,6 +2,7 @@
     import { Pause, Play, RotateCcw, SkipBack, SkipForward, StepBack, StepForward } from "lucide-svelte";
     import type { CrossExample, CrossStep } from "$lib/data/cross-plus-one";
     import { crossMask } from "$lib/cross/pairs";
+    import { Playback } from "$lib/components/cube/playback.svelte";
     import CubeStage from "./cube-stage.svelte";
     import PairSwatch from "./pair-swatch.svelte";
 
@@ -38,12 +39,9 @@
 
     const setup = $derived([example.scramble, ...segments.slice(0, index).map((s) => s.moves)].join(" "));
 
-    let stage: CubeStage;
+    const playback = new Playback();
     let viewport = $state(1024);
     const stageSize = $derived(Math.min(320, viewport - 40));
-    let playing = $state(false);
-    let atStart = $state(true);
-    let atEnd = $state(false);
 
 </script>
 
@@ -51,9 +49,9 @@
 
 <div class="grid gap-8 xl:grid-cols-[21rem_minmax(0,1fr)] xl:items-start">
     <div class="flex flex-col items-center gap-3">
-        <CubeStage bind:this={stage} bind:playing bind:atStart bind:atEnd {setup} alg={segments[index]?.moves} {mask} size={stageSize} />
+        <CubeStage {playback} {setup} alg={segments[index]?.moves} {mask} size={stageSize} />
         <div class="flex items-center gap-2" role="group" aria-label="播放控制">
-            <button type="button" class="icon-button" aria-label="回到這一步驟開頭，視角也重置" onclick={() => stage.reset()}>
+            <button type="button" class="icon-button" aria-label="回到這一步驟開頭，視角也重置" onclick={() => playback.reset()}>
                 <RotateCcw class="size-5" aria-hidden="true" />
             </button>
             <span class="mx-0.5 h-6 w-px bg-divider" aria-hidden="true"></span>
@@ -70,18 +68,18 @@
                 type="button"
                 class="icon-button"
                 aria-label="退一步"
-                aria-disabled={atStart}
-                onclick={() => !atStart && stage.step(-1)}
+                aria-disabled={playback.atStart}
+                onclick={() => playback.step(-1)}
             >
                 <StepBack class="size-5" aria-hidden="true" />
             </button>
             <button
                 type="button"
                 class="icon-button-brand w-14"
-                aria-label={playing ? "暫停" : "播放這一步驟"}
-                onclick={() => stage.toggle()}
+                aria-label={playback.playing ? "暫停" : "播放這一步驟"}
+                onclick={() => playback.toggle()}
             >
-                {#if playing}
+                {#if playback.playing}
                     <Pause class="size-5" fill="currentColor" aria-hidden="true" />
                 {:else}
                     <Play class="size-5 translate-x-px" fill="currentColor" aria-hidden="true" />
@@ -91,8 +89,8 @@
                 type="button"
                 class="icon-button"
                 aria-label="進一步"
-                aria-disabled={atEnd}
-                onclick={() => !atEnd && stage.step(1)}
+                aria-disabled={playback.atEnd}
+                onclick={() => playback.step(1)}
             >
                 <StepForward class="size-5" aria-hidden="true" />
             </button>
@@ -123,7 +121,7 @@
                             ? 'bg-brand-soft text-brand-deep'
                             : 'hover:bg-soft'}"
                         aria-current={active ? "step" : undefined}
-                        onclick={() => (active ? stage.reset() : (index = i))}
+                        onclick={() => (active ? playback.reset() : (index = i))}
                     >
                         <span class="text-xs font-semibold">{segment.label}</span>
                         <span class="alg min-w-0">{segment.moves}</span>
