@@ -31,6 +31,12 @@ The repo had no test runner. The cross solver was rewritten heavily in each of i
 - To check that the tests can fail, 12 deliberate bugs were put into the solver one at a time: a sixth solution, B or half turns made free, searching one move too deep, no deduplication, no rotation choice, an unsorted cross list, an unsorted XCross list, an XCross that is not the easiest, a pair edge left out, and `x2` instead of `z2`. Each one failed the run.
 - The whole suite takes about a second, most of it building the XCross tables.
 
+### Alg set tests (`src/lib/data/alg-sets.test.ts`)
+- Each chapter's 收錄 count in `nav.ts` must equal the number of cases its alg set lists. The test maps each chapter URL to its sections, and fails if a chapter has a count but no registered alg set, or the other way round.
+- **ZBLL's count stays a literal in `nav.ts`.** `nav.ts` is imported by the layout, so importing `zbll.json` (162 KB) there would ship it to every page. The test reads the JSON instead, so the literal cannot drift. It replaces the dev-only `console.warn` the ZBLL page used to run.
+- Every case has a name, and its algorithm, displayed algorithm, setup and alternatives are text cubing.js can parse. No section lists a case twice.
+- Looking a case up by name (`lookup`, and `picker` built on it) throws on a name that does not exist. A typo in a data file or a teaching figure therefore fails when the module loads, and the build fails with it, instead of drawing an empty card and counting it.
+
 ## Consequences
 
 - Changing the cost rule, `MAX_SOLUTIONS` or the hold rotation means changing the test and the record that decided it.

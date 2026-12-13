@@ -6,10 +6,10 @@
     import Section from "$lib/components/section.svelte";
     import Tip from "$lib/components/doc/tip.svelte";
     import { ollSections as sections } from "$lib/data/cfop-oll";
-    import { indexByName, isCase, sumAlgs } from "$lib/data/util";
+    import { isCase, lookup, sumAlgs } from "$lib/data/util";
 
     const listedCount = sumAlgs(sections);
-    const byName = indexByName(sections.flatMap((s) => s.algorithms).filter(isCase));
+    const caseNamed = lookup(sections.flatMap((s) => s.algorithms).filter(isCase));
 </script>
 
 <Section title="怎麼學">
@@ -28,12 +28,12 @@
     </Paragraph>
     <Figure caption="OLL47與OLL48只是左右手互換的公式，外觀也是左右交換。">
         {#each ["OLL47", "OLL48"] as name}
-            <Vis2dCard {...byName[name]} stage="oll" />
+            <Vis2dCard {...caseNamed(name)} stage="oll" />
         {/each}
     </Figure>
     <Figure caption="OLL27與OLL7雖然外觀沒有任何的相似之處，但手法非常接近，可以一起學習。">
         {#each ["OLL27", "OLL7"] as name}
-            <Vis2dCard {...byName[name]} stage="oll" />
+            <Vis2dCard {...caseNamed(name)} stage="oll" />
         {/each}
     </Figure>
     <Tip title="建議的練習順序">

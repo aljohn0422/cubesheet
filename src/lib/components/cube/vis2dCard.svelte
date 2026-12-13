@@ -17,10 +17,9 @@
 
 <script lang="ts">
     import { onMount, type ComponentProps } from "svelte";
-    import { Alg } from "cubing/alg";
     import * as Dialog from "$lib/components/ui/dialog/index.js";
+    import { presentCase, type CaseLine } from "$lib/case-presentation";
     import CubeImage from "./cubeImage.svelte";
-    import { PLAYER_MASKS } from "./presets";
 
     type ImageProps = Omit<ComponentProps<typeof CubeImage>, "alg" | "stage" | "size" | "pzl">;
 
@@ -45,34 +44,16 @@
         setup?: string;
     } & ImageProps = $props();
 
-    function stripGrouping(alg: string) {
-        return alg.replace(/[()]/g, "").replace(/\s+/g, " ").trim();
-    }
-
-    function countMoves(alg: string) {
-        return stripGrouping(alg)
-            .split(" ")
-            .filter((move) => move && !/^[xyz]/.test(move)).length;
-    }
-
-    function toChunks(alg: string) {
-        return alg.match(/\([^)]*\)|\S+/g) ?? [];
-    }
-
-    const displayAlg = $derived(algDisplay ?? alg);
-    const playerMask = $derived(stage && puzzle === "3x3x3" ? PLAYER_MASKS[stage] : undefined);
+    const view = $derived(presentCase({ alg, algDisplay, alternatives, setup }, stage, puzzle));
     const cubeSize = $derived(parseInt(puzzle) || 3);
-    const imageAlg = $derived(setup ? new Alg(setup).invert().toString() : stripGrouping(alg));
-    const playerSetup = $derived(setup ? `x2 ${setup}` : undefined);
 
     onMount(schedulePrefetch);
 </script>
 
-{#snippet algText(text: string, size = "text-alg")}
-    {@const chunks = toChunks(text)}
+{#snippet algText(text: CaseLine, size = "text-alg")}
     <span class="font-mono font-semibold text-fg {size}"
-        >{#each chunks as chunk, i}<span class="inline-block max-w-full">{chunk}</span
-            >{i < chunks.length - 1 ? " " : ""}{/each}</span
+        >{#each text.chunks as chunk, i}<span class="inline-block max-w-full">{chunk}</span
+            >{i < text.chunks.length - 1 ? " " : ""}{/each}</span
     >
 {/snippet}
 
@@ -87,9 +68,9 @@
             <PlayerCard
                 alg={playAlg}
                 {puzzle}
-                mask={playerMask}
-                setup={playerSetup}
-                anchor={setup ? "start" : "end"}
+                mask={view.player.mask}
+                setup={view.player.setup}
+                anchor={view.player.anchor}
             />
         {:catch}
             <p class="py-10 text-center text-sm text-fg-2">
@@ -108,26 +89,26 @@
             onpointerdown={loadPlayer}
             class="flex w-full flex-1 items-start gap-4 p-4 text-left transition-colors hover:bg-soft active:bg-mute"
         >
-            <CubeImage alg={imageAlg} {stage} pzl={cubeSize} size={88} {...image} />
+            <CubeImage alg={view.diagram} {stage} pzl={cubeSize} size={88} {...image} />
             <div class="min-w-0 flex-1">
                 <p class="text-sm font-semibold text-fg">{name}</p>
-                <p class="mt-1 text-balance">{@render algText(displayAlg)}</p>
-                <p class="mt-1.5 text-xs tabular-nums text-fg-2">{countMoves(displayAlg)} 步</p>
+                <p class="mt-1 text-balance">{@render algText(view.main)}</p>
+                <p class="mt-1.5 text-xs tabular-nums text-fg-2">{view.main.moves} 步</p>
             </div>
         </Dialog.Trigger>
-        {@render playerDialog(name, displayAlg)}
+        {@render playerDialog(name, view.main.alg)}
     </Dialog.Root>
 
-    {#each alternatives as alternative}
+    {#each view.alternatives as alternative}
         <Dialog.Root>
             <Dialog.Trigger
                 class="flex min-h-11 w-full items-baseline gap-3 border-t border-divider px-4 py-2.5 text-left transition-colors hover:bg-soft active:bg-mute"
             >
                 <span class="shrink-0 text-xs text-fg-2">或</span>
                 <span class="min-w-0 flex-1 text-balance">{@render algText(alternative, "text-sm")}</span>
-                <span class="shrink-0 text-xs tabular-nums text-fg-2">{countMoves(alternative)} 步</span>
+                <span class="shrink-0 text-xs tabular-nums text-fg-2">{alternative.moves} 步</span>
             </Dialog.Trigger>
-            {@render playerDialog(`${name}（替代公式）`, alternative)}
+            {@render playerDialog(`${name}（替代公式）`, alternative.alg)}
         </Dialog.Root>
     {/each}
 </div>

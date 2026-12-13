@@ -7,10 +7,16 @@ export const countAlgs = (section: AlgSection) => section.algorithms.filter(isCa
 export const sumAlgs = (sections: AlgSection[]) =>
     sections.reduce((sum, section) => sum + countAlgs(section), 0);
 
-export const indexByName = (cases: AlgCase[]) =>
-    Object.fromEntries(cases.map((c) => [c.name, c])) as Record<string, AlgCase>;
+export function lookup(cases: AlgCase[]) {
+    const byName = new Map(cases.map((c) => [c.name, c]));
+    return (name: string) => {
+        const found = byName.get(name);
+        if (!found) throw new Error(`No case named "${name}"`);
+        return found;
+    };
+}
 
 export const picker = (cases: AlgCase[]) => {
-    const byName = indexByName(cases);
-    return (names: string[]) => names.map((n) => (n === DIVIDER ? DIVIDER : byName[n]));
+    const find = lookup(cases);
+    return (names: string[]) => names.map((name) => (name === DIVIDER ? DIVIDER : find(name)));
 };
