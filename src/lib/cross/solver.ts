@@ -7,7 +7,7 @@ const SPOTS = 24;
 const STATES = SPOTS ** 4;
 const ORIENTATIONS = { EDGES: 2, CORNERS: 3 } as const;
 
-export const HOLD = "z2";
+const HOLD = "z2";
 export const MIN_CROSS_STM = 5;
 const MAX_SOLUTIONS = 5;
 
@@ -45,6 +45,8 @@ export interface CrossSolutions {
     solutions: CrossSolution[];
 }
 
+export const startAlg = (scramble = "") => (scramble ? `${scramble} ${HOLD}` : HOLD);
+
 export const solutionAlg = ({ rotation, moves }: CrossSolution) => (rotation ? `${rotation} ${moves}` : moves);
 
 const cost = (moves: string[]) =>
@@ -53,7 +55,7 @@ const cost = (moves: string[]) =>
 const index = (spots: number[], of: number[]) => of.reduce((state, i) => state * SPOTS + spots[i], 0);
 
 function createSearch(kpuzzle: KPuzzle) {
-    const hold = (scramble: string) => kpuzzle.defaultPattern().applyAlg(scramble).applyAlg(HOLD);
+    const hold = (scramble: string) => kpuzzle.defaultPattern().applyAlg(startAlg(scramble));
     const goal = hold("");
 
     const spotTables = (orbit: Orbit) =>

@@ -2,7 +2,15 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { cube3x3x3 } from "cubing/puzzles";
 import type { KPattern, KPuzzle, KTransformation } from "cubing/kpuzzle";
 import { CROSS_EDGES, PAIRS, type Pair } from "./pairs";
-import { loadCrossSolver, loadXCrossSolver, type CrossSolution, type CrossSolutions, type XCross } from "./solver";
+import {
+    loadCrossSolver,
+    loadXCrossSolver,
+    solutionAlg,
+    startAlg,
+    type CrossSolution,
+    type CrossSolutions,
+    type XCross,
+} from "./solver";
 
 type Piece = ["EDGES" | "CORNERS", number];
 
@@ -38,7 +46,6 @@ function scrambles(count: number, length: number, seed: number) {
 }
 
 const turnsOf = (solution: CrossSolution) => solution.moves.split(" ").filter(Boolean);
-const algOf = (solution: CrossSolution) => [solution.rotation, solution.moves].filter(Boolean).join(" ");
 const cost = (solution: CrossSolution) =>
     turnsOf(solution).reduce((sum, turn) => sum + 100 + FACE_COST[turn[0]] + (turn[1] === "2" ? 65 : 0), 0);
 
@@ -63,7 +70,7 @@ function placed(pattern: KPattern, reference: KPattern, pieces: Piece[]) {
 }
 
 function solves(scramble: string, solution: CrossSolution, pieces: Piece[]) {
-    const reached = kpuzzle.defaultPattern().applyAlg(`${scramble} z2 ${algOf(solution)}`);
+    const reached = kpuzzle.defaultPattern().applyAlg(`${startAlg(scramble)} ${solutionAlg(solution)}`);
     const reference = kpuzzle.defaultPattern().applyAlg(`z2 ${solution.rotation}`);
     return placed(reached, reference, pieces);
 }
@@ -119,6 +126,14 @@ const LONG = [
 ];
 const SHORT = scrambles(12, 4, 2);
 
+describe("start position", () => {
+    it("holds the cube yellow up, green front, before and after a scramble", () => {
+        const held = (alg: string) => kpuzzle.defaultPattern().applyAlg(alg);
+        expect(held(startAlg()).isIdentical(held("z2"))).toBe(true);
+        expect(held(startAlg(LONG[0])).isIdentical(held(`${LONG[0]} z2`))).toBe(true);
+    });
+});
+
 describe("cross solver", () => {
     it("needs no moves on a solved cube", () => {
         expect(solve("")).toEqual({ stm: 0, solutions: [{ rotation: "", moves: "" }] });
@@ -167,7 +182,7 @@ describe("cross solver", () => {
             turns.slice(1).forEach((turn, i) => expect(turn[0]).not.toBe(turns[i][0]));
         }
         const ends = solutions.map((s) =>
-            kpuzzle.defaultPattern().applyAlg(`${scramble} z2 ${algOf(s)} ${UNDO[s.rotation]}`),
+            kpuzzle.defaultPattern().applyAlg(`${startAlg(scramble)} ${solutionAlg(s)} ${UNDO[s.rotation]}`),
         );
         ends.forEach((end, i) => ends.slice(i + 1).forEach((other) => expect(end.isIdentical(other)).toBe(false)));
     });

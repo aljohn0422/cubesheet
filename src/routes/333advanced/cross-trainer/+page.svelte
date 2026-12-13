@@ -6,11 +6,11 @@
     import PairSwatch from "$lib/components/cross1/pair-swatch.svelte";
     import { PAIRS, crossMask, pairName } from "$lib/cross/pairs";
     import {
-        HOLD,
         MIN_CROSS_STM,
         loadCrossSolver,
         loadXCrossSolver,
         solutionAlg,
+        startAlg,
         type CrossSolution,
         type CrossSolutions,
         type XCross,
@@ -38,7 +38,7 @@
     let latest = 0;
 
     const mask = $derived(crossMask(PAIRS.filter((p) => shown.includes(p.edge))));
-    const start = $derived(scramble ? `${scramble} ${HOLD}` : HOLD);
+    const start = $derived(startAlg(scramble));
     const alg = $derived(picked && solutionAlg(picked));
     const crossDone = $derived(alg && `${start} ${alg}`);
 
