@@ -1,4 +1,4 @@
-export const HOLD_MS = 300;
+export const HOLD_MS = 500;
 
 export type Phase =
     | { name: "rest" }
