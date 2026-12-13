@@ -227,6 +227,8 @@ A neutral VitePress grey ladder on white, with one yellow brand family split int
 - **Caption** (400, 12px/16px): counts, 步 move counts, 上一頁/下一頁 labels, badges (500). Numbers are always `tabular-nums`.
 - **Alg** (mono 600, 15px/24px): formulas in case cells, scrambles, the dialog alg viewer and the step list; it is the same size as the site name in the top bar. Alternatives and the home notation symbols drop to 14px (the label size). Moves wrap only between parenthesised chunks.
 
+**Timer exception:** the full-screen timer (`/timer`) has its own type. Martian Mono carries the digits (500, `clamp(72px, 12.5vw, 196px)`, -0.06em), the scramble (500) and the stats (600); Inter Tight carries its labels and buttons. Both load only on that page. The user picked Martian Mono over thin faces and over the site's system mono, then asked for a lighter weight than 700.
+
 ### Named Rules
 **The Formula Is Code Rule.** Every algorithm, scramble and notation symbol is set in the mono face at semibold. Prose never sets moves in the sans face.
 
@@ -311,6 +313,30 @@ A 384px white dialog with 12px corners and the Float shadow. The case name heads
 ### Case Tile Picker
 72px-wide tiles with a 52px diagram over a 12px semibold label, 8px hairline corners. Hover Strong Hairline border on Soft Panel; selected Amber Ink border on Yellow Tint with a Deep Amber label. 「全部」 is an authored blank 3x3 drawing.
 
+### Timer (full-screen tool)
+`fullscreen: true` in `navGroups` drops the top bar, sidebar and pager. The page uses the One Half editor theme. It follows the system setting until the sun/moon button beside 首頁 is pressed; from then on this device remembers light or dark. Each colour is written once as `light-dark(light, dark)`, and the button only sets `color-scheme` on the page:
+
+| Role | One Half Light | One Half Dark |
+| --- | --- | --- |
+| Ground | #FAFAFA | #282C34 |
+| Ink | #383A42 | #DCDFE4 |
+| Muted labels | #696C77 | #9DA5B4 |
+| Hairline | #E5E5E6 | #3E4451 |
+| Menu panel | #FFFFFF | #21252B |
+| Holding | #E45649 | #E06C75 |
+| Ready | #50A14F | #98C379 |
+| Favourite star | #C18401 | #E5C07B |
+| Delete / warning text | #CA1243 | #E88A92 |
+
+One Half's own grey comment colour is too faint for text (2.5:1), so muted labels use the darker Atom One grey, at 5:1 or better. The holding red, the ready green and the star stay under 4.5:1 in light mode; they only ever colour the 72px+ digits or an icon, never small text.
+
+While idle and during a solve the page shows only the session name, the scramble, the digits and four stats (ao5, ao12, 最佳, 次數); there is no help text.
+- **Digits** sit at the exact centre, and the whole screen is the press target. Holding turns them red; once held 300ms they turn green and the release starts the clock. The last time stays on screen while holding, so the colour is the only signal. Colour changes fade over 150ms. The red and green are written as `oklab()` so the fade runs in Oklab: a fade between hex colours runs in sRGB and passes through a dark brown that reads as a flash of black. The two have the same Oklab lightness in the light theme, so the digits never dim.
+- **After a solve:** +2, DNF, a star and a trash can, all borderless, under the digits. A pressed +2 or DNF is ink, semibold and underlined; off is the muted grey. A favourite's star fills in yellow.
+- **Recent solves:** an eye beside ao5 or ao12 shows that window's solves in one line above the stats, trimmed ones in parentheses and muted grey. The open eye is an almond with a filled pupil; the closed one is an arc with three lashes.
+- **Taps that do not start the clock:** the scramble (a tap copies it and shows 已複製 for 1.5 s) and the whole stats area. During a solve every tap stops the clock.
+- **Session menu:** a 280px popover under the session name with the session list, then 新增, 重新命名 and 刪除 (red) in one row.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -337,4 +363,5 @@ A 384px white dialog with 12px corners and the Float shadow. The case name heads
 2. **New puzzle or method:** add a `NavGroup` (for example 「二階」「四階」); set `ordered: true` if it has a learning order, which adds the 順序 column on the home table. Groups with no listed chapter stay out of the sidebar.
 3. **Page body:** a teaching `Section` of `Paragraph`s, `Figure`s and `Tip`s first, then case groups through `CaseSections` (one `Section` per group with its count badge, each wrapping a ruled `CaseGrid` of `Vis2dCard`s). Every `Section` registers itself in the right outline.
 4. **Large sets (ZBLL):** a pure library for advanced solvers, so no teaching section. Two rows of `CaseTile` pickers, filtering by shape (yellow-only `oll` diagram) and by subgroup (full-colour `ll` diagram of the group's first case, plus 「全部」). On phones each row is a single snap scroller bleeding to the screen edges. The choice lives in the URL query (`?set=Pi&group=Pi 1`) so it can be linked, and only one shape renders at a time. Cases that come with a scramble state set `setup` on `AlgCase`: the diagram and the player both start from that state (player anchor `start`), and the alg may finish one AUF short. When a set grows past what tiles can browse, move it to a data table.
-5. **Other puzzles:** pass `puzzle` to `Vis2dCard` (a cubing.js id such as `"2x2x2"` or `"4x4x4"`); it sets the VisualCube `pzl` size and the player's puzzle. Player sticker masks (`PLAYER_MASKS`) are written for 3x3 orbits and are applied only when `puzzle === "3x3x3"`; other puzzles play in full colour.
+5. **Full-screen tools:** set `fullscreen: true` on the chapter; the layout then renders only the page. The page owns its own exit link back to 首頁.
+6. **Other puzzles:** pass `puzzle` to `Vis2dCard` (a cubing.js id such as `"2x2x2"` or `"4x4x4"`); it sets the VisualCube `pzl` size and the player's puzzle. Player sticker masks (`PLAYER_MASKS`) are written for 3x3 orbits and are applied only when `puzzle === "3x3x3"`; other puzzles play in full colour.

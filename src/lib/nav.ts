@@ -11,6 +11,7 @@ export interface Chapter {
     extent?: number;
     wide?: boolean;
     lede?: string;
+    fullscreen?: boolean;
 }
 
 export interface NavGroup {
@@ -86,6 +87,17 @@ export const navGroups: NavGroup[] = [
                 title: "盲解練習",
                 url: "/333bld/practice",
                 lede: "白色朝上、綠色朝前（WCA 打亂方向）・代號 Speffz・緩衝：邊塊 UF、角塊 UFR",
+            },
+        ],
+    },
+    {
+        title: "工具",
+        items: [
+            {
+                title: "計時器",
+                url: "/timer",
+                summary: "按住空白鍵或螢幕，放開開始計時。",
+                fullscreen: true,
             },
         ],
     },

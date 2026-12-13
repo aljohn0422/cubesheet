@@ -9,3 +9,9 @@ Domain terms used in code, ADRs and reviews. Page text uses the Chinese names.
 - **Case presentation**: what a case card shows, worked out from a case and its section's stage: the diagram, how the 3D player starts (`x2`, setup, anchor, mask), and each line's move count. `$lib/case-presentation.ts`.
 - **Stage**: how much of the cube a diagram or player shows: `f2l` and `oll` grey out the rest, `ll` shows the whole last layer.
 - **Hold rotation**: the rotation that turns a scrambled cube yellow side up (`z2` in the cross trainer, `x2` for the 3D player). Only the module that owns a view knows its hold rotation.
+- **Solve**: one timed attempt in the timer: its scramble, the raw time in milliseconds, a penalty and a favourite flag. `$lib/timer/schema.ts`.
+- **Penalty**: `OK`, `+2` (two seconds added) or `DNF` (did not finish). The raw time is kept either way, so a penalty can be undone.
+- **Result**: what a solve counts as: its time plus any +2, or DNF.
+- **Session**: a named group of solves for one event (3×3 for now), such as 練習 or 單手. Stats are always per session.
+- **ao5 / ao12**: the average of the last 5 or 12 results, dropping the best and the worst (5% from each end, rounded up). A DNF that survives trimming makes it DNF, so ao5 and ao12 are DNF from the second DNF.
+- **Tombstone**: a deleted record kept with `deletedAt` set, so a later sync can pass the delete on.

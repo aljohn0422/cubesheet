@@ -17,6 +17,7 @@ These record non-obvious decisions. Code comments are banned ([0001](0001-no-cod
 | [0011](0011-cross-trainer-rotation-ranking.md) | Cross trainer: best `y` rotation per solution, ranked by an ergonomic cost |
 | [0012](0012-cross-trainer-xcross.md) | Cross trainer: optimal XCross for each pair, built after the first scramble |
 | [0013](0013-test-runner-and-solver-tests.md) | vitest as the test runner; the cross solver and the alg sets tested in node |
+| [0014](0014-timer-data-model.md) | Timer: versioned records with UUIDs, tombstones and last-writer-wins, stored in IndexedDB |
 
 ## Adding one
 
