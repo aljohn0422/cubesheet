@@ -1,6 +1,7 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { Check, ChevronDown, House, Moon, RotateCw, Sun } from "lucide-svelte";
+    import { tap } from "$lib/timer/haptics";
     import { elapsed, HOLD_MS, REST, step, type Input, type Phase } from "$lib/timer/machine";
     import { localPrefs, type RecentWindow, type Theme } from "$lib/timer/prefs";
     import { IndexedDbRepository } from "$lib/timer/repository";
@@ -103,8 +104,10 @@
     function feed(input: Input) {
         if (!store) return;
         if (input.type === "press") undoId = null;
+        const was = phase.name;
         const next = step(phase, input);
         phase = next.phase;
+        if (was === "holding" && next.phase.name === "ready" && touchHold) tap();
         if (next.finished !== undefined) {
             const solve = store.addSolve(scramble ?? "", next.finished);
             shownId = solve.id;
@@ -163,6 +166,7 @@
         if (e.key === "Escape") return feed({ type: "cancel" });
         if (!isSpace(e) || e.ctrlKey || e.metaKey || e.altKey) return;
         e.preventDefault();
+        if (!e.repeat) touchHold = false;
         feed({ type: "press", at: e.timeStamp });
     }
 
@@ -174,8 +178,11 @@
         feed({ type: "release", at: e.timeStamp });
     }
 
+    let touchHold = false;
+
     function surfaceDown(e: PointerEvent) {
         if (e.button !== 0 || menuOpen) return;
+        touchHold = e.pointerType === "touch" || e.pointerType === "pen";
         try {
             (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
         } catch {
@@ -288,7 +295,15 @@
 
 <svelte:window {onkeydown} {onkeyup} onpointerdown={windowDown} onpointerup={(e) => feed({ type: "release", at: e.timeStamp })} onpointercancel={() => feed({ type: "cancel" })} />
 
-<div class="timer-page" class:is-running={running} data-theme={theme}>
+<div
+    class="timer-page"
+    class:is-running={running}
+    data-theme={theme}
+    role="presentation"
+    onselectstart={(e) => isTyping(e) || e.preventDefault()}
+    oncontextmenu={(e) => isTyping(e) || e.preventDefault()}
+    ondragstart={(e) => e.preventDefault()}
+>
     <header class="top">
         <div class="session" bind:this={menuBox} onfocusout={leaveMenu}>
             <button
@@ -373,7 +388,6 @@
         aria-live="off"
         aria-label="計時器：按住空白鍵或螢幕，放開開始，再按一下停止"
         onpointerdown={surfaceDown}
-        oncontextmenu={(e) => e.preventDefault()}
     >
         <span class="digits">{display}{#if plusTwo}<span class="plus">+</span>{/if}</span>
     </div>
@@ -473,6 +487,11 @@
         font-family: var(--ui);
         overflow: hidden;
         color-scheme: light dark;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
     }
 
     .timer-page :global(:focus-visible) {
@@ -620,6 +639,9 @@
     }
 
     .menu-form input {
+        user-select: text;
+        -webkit-user-select: text;
+        -webkit-touch-callout: default;
         min-height: 44px;
         padding: 0 12px;
         border: 1px solid var(--line);
@@ -700,7 +722,6 @@
     .copy {
         border-radius: 8px;
         cursor: copy;
-        user-select: text;
     }
 
     .scramble-tools {
@@ -755,11 +776,15 @@
 
     @media (max-width: 600px) {
         .digits {
-            font-size: clamp(72px, 25vw, 96px);
+            font-size: clamp(44px, 14vw, 56px);
+        }
+
+        .scramble-text {
+            font-size: 15px;
         }
 
         .actions {
-            top: calc(50% + clamp(36px, 12.5vw, 48px) + 28px);
+            top: calc(50% + clamp(22px, 7vw, 28px) + 24px);
         }
     }
 

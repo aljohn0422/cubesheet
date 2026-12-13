@@ -38,10 +38,11 @@ The 計時器 page records solves. Today they stay on one device, but the record
 - Singles are shown truncated to hundredths, averages are rounded to the nearest hundredth, as the WCA does.
 
 ### Timer
-- `step(phase, input)` (`machine.ts`) is a pure state machine: rest → holding → ready (after 300 ms) → running → stopping → rest. The stopping state waits for the key or finger that stopped the clock to lift, so that release cannot start a new hold.
-- A release after 300 ms starts the clock even if the "ready" tick never arrived. Browsers pause `requestAnimationFrame` in hidden tabs, and a timeout can fire late.
+- `step(phase, input)` (`machine.ts`) is a pure state machine: rest → holding → ready (after 500 ms, `HOLD_MS`; 300 ms felt too quick) → running → stopping → rest. The stopping state waits for the key or finger that stopped the clock to lift, so that release cannot start a new hold.
+- A release after `HOLD_MS` starts the clock even if the "ready" tick never arrived. Browsers pause `requestAnimationFrame` in hidden tabs, and a timeout can fire late.
 - Times come from the events' `timeStamp`, not from when the handler runs.
 - While running, any key or any press anywhere stops the clock.
+- When a hold that began with a touch turns ready, `tap()` (`haptics.ts`) gives a short vibration. Android has `navigator.vibrate`. iOS Safari has no vibration API, so on iOS 18 and later the page clicks a hidden `<input type="checkbox" switch>`, whose toggle plays the system haptic; older iOS gives nothing. Keyboard holds never vibrate: on a desktop browser without `vibrate` the hidden switch would be clicked for nothing.
 - Scrambles are WCA random-state from `cubing/scramble` ([0008](0008-browser-only-dependencies.md)). `ScrambleQueue` keeps the next one ready while you solve.
 
 ### Testing runes

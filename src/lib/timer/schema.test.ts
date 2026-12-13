@@ -11,6 +11,7 @@ import {
     MAX_TIME_MS,
     SchemaError,
     SCHEMA_VERSION,
+    uuidFromBytes,
 } from "./schema";
 
 const solve = () => newSolve({ sessionId: "s1", event: "333", scramble: "R U R' U'", timeMs: 12345.6 }, 1000);
@@ -45,6 +46,12 @@ describe("records", () => {
         expect(() => make(MAX_TIME_MS + 1)).toThrow(SchemaError);
         expect(() => make(0)).toThrow(SchemaError);
         expect(make(MAX_TIME_MS).timeMs).toBe(MAX_TIME_MS);
+    });
+
+    it("makes version 4 UUIDs from random bytes where randomUUID is missing", () => {
+        expect(uuidFromBytes(new Uint8Array(16))).toBe("00000000-0000-4000-8000-000000000000");
+        expect(uuidFromBytes(new Uint8Array(16).fill(255))).toBe("ffffffff-ffff-4fff-bfff-ffffffffffff");
+        expect(uuidFromBytes(crypto.getRandomValues(new Uint8Array(16)))).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     });
 
     it("cleans session names", () => {
