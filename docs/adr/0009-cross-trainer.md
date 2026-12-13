@@ -16,6 +16,7 @@ Other cross solvers work the same way at heart. csTimer's cross tool, for exampl
 - The scramble is a WCA random-state scramble (`cubing/scramble`, loaded in the browser as in [0008](0008-browser-only-dependencies.md)). It is applied with white on top and green in front.
 - Only scrambles whose shortest cross is at least `MIN_CROSS_STM` (5) moves are used. The page draws random-state scrambles until one qualifies. In a sample of 400 scrambles, 94% qualified (3 moves: 2, 4: 21, 5: 89, 6: 211, 7: 77), so a second try is rare.
 - Then `z2` turns the cube over: yellow on top, white on the bottom, green still in front. All solutions are in this frame. The site's other pages also hold yellow on top ([0002](0002-cube-orientation-and-case-setup.md)). `z2`, unlike `x2`, keeps green in front, which is how cross solvers usually present a bottom cross.
+- Only the solver knows the hold rotation. The page gets the player's start position from `startAlg(scramble)`, which is just the hold rotation before the first scramble arrives.
 
 ### Solver (`createCrossSolver(kpuzzle)`)
 - Each white edge has a *spot*: place × 2 + flip, 24 values. A state is the four spots packed in base 24 (24⁴ = 331,776 entries). Some entries are unreachable, but this layout makes no permutation ranking necessary.

@@ -2,15 +2,16 @@
     import { onMount, type Snippet } from "svelte";
     import { Eye, EyeOff, Pause, Play, RotateCcw, Shuffle, SkipForward, StepBack, StepForward } from "lucide-svelte";
     import CubeStage from "$lib/components/cross1/cube-stage.svelte";
+    import { Playback } from "$lib/components/cube/playback.svelte";
     import PairCube from "$lib/components/cross1/pair-cube.svelte";
     import PairSwatch from "$lib/components/cross1/pair-swatch.svelte";
     import { PAIRS, crossMask, pairName } from "$lib/cross/pairs";
     import {
-        HOLD,
         MIN_CROSS_STM,
         loadCrossSolver,
         loadXCrossSolver,
         solutionAlg,
+        startAlg,
         type CrossSolution,
         type CrossSolutions,
         type XCross,
@@ -38,7 +39,7 @@
     let latest = 0;
 
     const mask = $derived(crossMask(PAIRS.filter((p) => shown.includes(p.edge))));
-    const start = $derived(scramble ? `${scramble} ${HOLD}` : HOLD);
+    const start = $derived(startAlg(scramble));
     const alg = $derived(picked && solutionAlg(picked));
     const crossDone = $derived(alg && `${start} ${alg}`);
 
@@ -86,12 +87,9 @@
 
     onMount(newScramble);
 
-    let stage: CubeStage;
+    const playback = new Playback();
     let viewport = $state(1024);
     const stageSize = $derived(Math.min(320, viewport - 40));
-    let playing = $state(false);
-    let atStart = $state(true);
-    let atEnd = $state(false);
 </script>
 
 <svelte:window bind:innerWidth={viewport} />
@@ -109,7 +107,7 @@
                 ? 'bg-brand-soft text-brand-deep'
                 : 'hover:bg-soft'}"
             aria-current={active ? "true" : undefined}
-            onclick={() => (active ? stage.reset() : choose(solution, edge))}
+            onclick={() => (active ? playback.reset() : choose(solution, edge))}
         >
             {@render lead(active)}
             <span class="alg {active ? '' : 'text-fg-2'}">{solution.rotation}</span>
@@ -143,10 +141,7 @@
 <div class="mt-8 grid gap-8 xl:grid-cols-[21rem_minmax(0,1fr)] xl:items-start">
     <div class="flex flex-col items-center gap-3">
         <CubeStage
-            bind:this={stage}
-            bind:playing
-            bind:atStart
-            bind:atEnd
+            {playback}
             setup={start}
             {alg}
             {mask}
@@ -154,25 +149,25 @@
             distance={CAMERA_DISTANCE}
         />
         <div class="flex items-center gap-2" role="group" aria-label="播放控制">
-            <button type="button" class="icon-button" aria-label="回到打亂，視角也重置" onclick={() => stage.reset()}>
+            <button type="button" class="icon-button" aria-label="回到打亂，視角也重置" onclick={() => playback.reset()}>
                 <RotateCcw class="size-5" aria-hidden="true" />
             </button>
             <button
                 type="button"
                 class="icon-button"
                 aria-label="退一步"
-                aria-disabled={atStart}
-                onclick={() => !atStart && stage.step(-1)}
+                aria-disabled={playback.atStart}
+                onclick={() => playback.step(-1)}
             >
                 <StepBack class="size-5" aria-hidden="true" />
             </button>
             <button
                 type="button"
                 class="icon-button-brand w-14"
-                aria-label={playing ? "暫停" : "播放十字"}
-                onclick={() => stage.toggle()}
+                aria-label={playback.playing ? "暫停" : "播放十字"}
+                onclick={() => playback.toggle()}
             >
-                {#if playing}
+                {#if playback.playing}
                     <Pause class="size-5" fill="currentColor" aria-hidden="true" />
                 {:else}
                     <Play class="size-5 translate-x-px" fill="currentColor" aria-hidden="true" />
@@ -182,8 +177,8 @@
                 type="button"
                 class="icon-button"
                 aria-label="進一步"
-                aria-disabled={atEnd}
-                onclick={() => !atEnd && stage.step(1)}
+                aria-disabled={playback.atEnd}
+                onclick={() => playback.step(1)}
             >
                 <StepForward class="size-5" aria-hidden="true" />
             </button>
@@ -192,8 +187,8 @@
                 class="icon-button"
                 aria-label="跳到十字完成"
                 title="跳到十字完成"
-                aria-disabled={atEnd}
-                onclick={() => !atEnd && stage.finish()}
+                aria-disabled={playback.atEnd}
+                onclick={() => playback.finish()}
             >
                 <SkipForward class="size-5" aria-hidden="true" />
             </button>

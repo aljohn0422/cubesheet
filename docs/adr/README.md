@@ -16,6 +16,7 @@ These record non-obvious decisions. Code comments are banned ([0001](0001-no-cod
 | [0010](0010-cross-trainer-pair-reveal.md) | Cross trainer: one cell per F2L pair, hidden 3D cube revealed on demand |
 | [0011](0011-cross-trainer-rotation-ranking.md) | Cross trainer: best `y` rotation per solution, ranked by an ergonomic cost |
 | [0012](0012-cross-trainer-xcross.md) | Cross trainer: optimal XCross for each pair, built after the first scramble |
+| [0013](0013-test-runner-and-solver-tests.md) | vitest as the test runner; the cross solver tested through its interface against cubing.js |
 
 ## Adding one
 

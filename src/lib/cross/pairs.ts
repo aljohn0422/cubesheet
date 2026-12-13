@@ -1,4 +1,4 @@
-import { STICKER_COLORS } from "$lib/blindfold/cube";
+import { CUBE_COLORS } from "$lib/cube-colors";
 
 export interface Pair {
     corner: number;
@@ -14,10 +14,10 @@ export const PAIRS: Pair[] = [
     { corner: 2, edge: 11 },
 ];
 
-const ORANGE = { name: "橘", hex: STICKER_COLORS[1] };
-const GREEN = { name: "綠", hex: STICKER_COLORS[2] };
-const RED = { name: "紅", hex: STICKER_COLORS[3] };
-const BLUE = { name: "藍", hex: STICKER_COLORS[4] };
+const ORANGE = { name: "橘", hex: CUBE_COLORS.orange };
+const GREEN = { name: "綠", hex: CUBE_COLORS.green };
+const RED = { name: "紅", hex: CUBE_COLORS.red };
+const BLUE = { name: "藍", hex: CUBE_COLORS.blue };
 
 const PAIR_COLORS: Record<number, { name: string; hex: string }[]> = {
     8: [GREEN, RED],

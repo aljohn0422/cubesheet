@@ -27,10 +27,16 @@
     let mode = $state<Mode>("scramble");
 
     let scramble = $state("");
+    let failed = $state(false);
 
     async function newScramble() {
-        const { randomScrambleForEvent } = await import("cubing/scramble");
-        scramble = (await randomScrambleForEvent("333")).toString();
+        try {
+            const { randomScrambleForEvent } = await import("cubing/scramble");
+            scramble = (await randomScrambleForEvent("333")).toString();
+            failed = false;
+        } catch {
+            failed = true;
+        }
     }
 
     onMount(newScramble);
@@ -122,7 +128,7 @@
                 {#if scramble}
                     {scramble}
                 {:else}
-                    <span class="font-sans text-sm font-normal text-fg-2">產生打亂中…</span>
+                    <span class="font-sans text-sm font-normal text-fg-2">{failed ? "沒有產生出打亂" : "產生打亂中…"}</span>
                 {/if}
             </p>
             <button
@@ -134,6 +140,11 @@
                 換一組
             </button>
         </div>
+        {#if failed}
+            <p class="mt-2 text-sm text-fg-2" role="status">
+                載入失敗。<button type="button" class="doc-link" onclick={() => location.reload()}>重新整理頁面</button>
+            </p>
+        {/if}
 
         <div class="mt-8 grid gap-10 md:grid-cols-2 md:items-start">
             <div>
