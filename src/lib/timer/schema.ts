@@ -84,6 +84,10 @@ export function deleteRecord<T extends SyncFields>(record: T, now = Date.now()):
     return { ...record, deletedAt: at, updatedAt: at };
 }
 
+export function restoreRecord<T extends SyncFields>(record: T, now = Date.now()): T {
+    return { ...record, deletedAt: null, updatedAt: Math.max(now, record.updatedAt + 1) };
+}
+
 export function renameSession(session: Session, name: string, now = Date.now()): Session {
     return { ...session, name: cleanName(name), updatedAt: Math.max(now, session.updatedAt + 1) };
 }

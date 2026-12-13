@@ -227,7 +227,7 @@ A neutral VitePress grey ladder on white, with one yellow brand family split int
 - **Caption** (400, 12px/16px): counts, 步 move counts, 上一頁/下一頁 labels, badges (500). Numbers are always `tabular-nums`.
 - **Alg** (mono 600, 15px/24px): formulas in case cells, scrambles, the dialog alg viewer and the step list; it is the same size as the site name in the top bar. Alternatives and the home notation symbols drop to 14px (the label size). Moves wrap only between parenthesised chunks.
 
-**Timer exception:** the full-screen timer (`/timer`) has its own type. Martian Mono carries the digits (500, `clamp(72px, 12.5vw, 196px)`, -0.06em), the scramble (500) and the stats (600); Inter Tight carries its labels and buttons. Both load only on that page. The user picked Martian Mono over thin faces and over the site's system mono, then asked for a lighter weight than 700.
+**Timer exception:** the full-screen timer (`/timer`) has its own type. Martian Mono carries the digits (500, `clamp(72px, 12.5vw, 196px)`, and `clamp(72px, 25vw, 96px)` up to 600px wide so a phone propped beside the cube shows them large; -0.06em), the scramble (500) and the stats (600); Inter Tight carries its labels and buttons. Both load only on that page. The user picked Martian Mono over thin faces and over the site's system mono, then asked for a lighter weight than 700.
 
 ### Named Rules
 **The Formula Is Code Rule.** Every algorithm, scramble and notation symbol is set in the mono face at semibold. Prose never sets moves in the sans face.
@@ -327,15 +327,16 @@ A 384px white dialog with 12px corners and the Float shadow. The case name heads
 | Ready | #50A14F | #98C379 |
 | Favourite star | #C18401 | #E5C07B |
 | Delete / warning text | #CA1243 | #E88A92 |
+| Focus ring | #A16207 | #E5C07B |
 
 One Half's own grey comment colour is too faint for text (2.5:1), so muted labels use the darker Atom One grey, at 5:1 or better. The holding red, the ready green and the star stay under 4.5:1 in light mode; they only ever colour the 72px+ digits or an icon, never small text.
 
 While idle and during a solve the page shows only the session name, the scramble, the digits and four stats (ao5, ao12, 最佳, 次數); there is no help text.
 - **Digits** sit at the exact centre, and the whole screen is the press target. Holding turns them red; once held 300ms they turn green and the release starts the clock. The last time stays on screen while holding, so the colour is the only signal. Colour changes fade over 150ms. The red and green are written as `oklab()` so the fade runs in Oklab: a fade between hex colours runs in sRGB and passes through a dark brown that reads as a flash of black. The two have the same Oklab lightness in the light theme, so the digits never dim.
-- **After a solve:** +2, DNF, a star and a trash can, all borderless, under the digits. A pressed +2 or DNF is ink, semibold and underlined; off is the muted grey. A favourite's star fills in yellow.
+- **After a solve:** +2, DNF, a star and a trash can, all borderless, under the digits (28px further down on phones, away from where a thumb presses to start). A +2 shows as the new time with a small raised +. Deleting swaps the row for 已刪除 · 復原 for 4 s, or until the next press. A pressed +2 or DNF is ink, semibold and underlined; off is the muted grey. A favourite's star fills in yellow.
 - **Recent solves:** an eye beside ao5 or ao12 shows that window's solves in one line above the stats, trimmed ones in parentheses and muted grey. The open eye is an almond with a filled pupil; the closed one is an arc with three lashes.
 - **Taps that do not start the clock:** the scramble (a tap copies it and shows 已複製 for 1.5 s) and the whole stats area. During a solve every tap stops the clock.
-- **Session menu:** a 280px popover under the session name with the session list, then 新增, 重新命名 and 刪除 (red) in one row.
+- **Session menu:** a 280px popover under the session name with the session list, then 新增, 重新命名 and 刪除 (red) in one row. It is a plain disclosure: Escape steps back from the name field to the list, then closes and returns focus to the session name; tabbing out closes it.
 
 ## Do's and Don'ts
 

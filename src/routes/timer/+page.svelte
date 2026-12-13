@@ -102,6 +102,7 @@
 
     function feed(input: Input) {
         if (!store) return;
+        if (input.type === "press") undoId = null;
         const next = step(phase, input);
         phase = next.phase;
         if (next.finished !== undefined) {
@@ -118,10 +119,13 @@
     const display = $derived(
         phase.name === "running"
             ? formatMs(elapsed(phase, now))
-            : shown
-              ? formatSolve(shown)
-              : "0.00",
+            : !shown
+              ? "0.00"
+              : shown.penalty === "+2"
+                ? formatMs(shown.timeMs + 2000)
+                : formatSolve(shown),
     );
+    const plusTwo = $derived(phase.name !== "running" && shown?.penalty === "+2");
     const timerTone = $derived(phase.name === "holding" ? "hold" : phase.name === "ready" ? "ready" : "");
 
     const recentWindow = $derived<RecentWindow>(store?.prefs.window ?? "ao5");
@@ -145,7 +149,9 @@
 
     function onkeydown(e: KeyboardEvent) {
         if (menuOpen) {
-            if (e.key === "Escape") closeMenu();
+            if (e.key !== "Escape") return;
+            if (menuMode !== "list") menuMode = "list";
+            else closeMenu(true);
             return;
         }
         if (isTyping(e)) return;
@@ -187,9 +193,25 @@
         if (store && shown) action(store, shown.id);
     }
 
+    let undoId = $state<string | null>(null);
+    let undoTimer: ReturnType<typeof setTimeout> | undefined;
+
     function deleteShown() {
-        withSolve((s, id) => s.deleteSolve(id));
+        if (!store || !shown) return;
+        const id = shown.id;
+        store.deleteSolve(id);
         shownId = null;
+        undoId = id;
+        clearTimeout(undoTimer);
+        undoTimer = setTimeout(() => (undoId = null), 4000);
+    }
+
+    function undoDelete() {
+        if (!store || !undoId) return;
+        store.restoreSolve(undoId);
+        shownId = undoId;
+        undoId = null;
+        clearTimeout(undoTimer);
     }
 
     function toggleWindow(w: "ao5" | "ao12") {
@@ -201,9 +223,17 @@
         menuOpen = !menuOpen;
     }
 
-    function closeMenu() {
+    let menuButton = $state<HTMLButtonElement>();
+
+    function closeMenu(refocus = false) {
         menuOpen = false;
         menuMode = "list";
+        if (refocus) menuButton?.focus();
+    }
+
+    function leaveMenu(e: FocusEvent) {
+        const next = e.relatedTarget as Node | null;
+        if (menuOpen && next && !menuBox?.contains(next)) closeMenu();
     }
 
     function startDraft(mode: "new" | "rename") {
@@ -260,11 +290,11 @@
 
 <div class="timer-page" class:is-running={running} data-theme={theme}>
     <header class="top">
-        <div class="session" bind:this={menuBox}>
+        <div class="session" bind:this={menuBox} onfocusout={leaveMenu}>
             <button
                 type="button"
                 class="session-button"
-                aria-haspopup="true"
+                bind:this={menuButton}
                 aria-expanded={menuOpen}
                 aria-controls="session-menu"
                 onclick={openMenu}
@@ -345,11 +375,14 @@
         onpointerdown={surfaceDown}
         oncontextmenu={(e) => e.preventDefault()}
     >
-        <span class="digits">{display}</span>
+        <span class="digits">{display}{#if plusTwo}<span class="plus">+</span>{/if}</span>
     </div>
 
     <div class="actions">
-        {#if phase.name === "rest" && shown && store}
+        {#if phase.name === "rest" && undoId && !shown}
+            <span class="undo-note muted">已刪除</span>
+            <button type="button" class="text-button strong" onclick={undoDelete}>復原</button>
+        {:else if phase.name === "rest" && shown && store}
             <button type="button" class="text-button" class:on={shown.penalty === "+2"} aria-pressed={shown.penalty === "+2"} onclick={() => withSolve((s, id) => s.togglePenalty(id, "+2"))}>+2</button>
             <button type="button" class="text-button" class:on={shown.penalty === "DNF"} aria-pressed={shown.penalty === "DNF"} onclick={() => withSolve((s, id) => s.togglePenalty(id, "DNF"))}>DNF</button>
             <button
@@ -426,6 +459,8 @@
         --ready: light-dark(oklab(63.81% -0.114 0.0845), oklab(76.83% -0.0752 0.0807));
         --star: light-dark(#c18401, #e5c07b);
         --danger: light-dark(#ca1243, #e88a92);
+        --focus: light-dark(#a16207, #e5c07b);
+        --shadow: light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.45));
         --ui: "Inter Tight", "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
         --mono: "Martian Mono", ui-monospace, monospace;
         position: relative;
@@ -438,6 +473,10 @@
         font-family: var(--ui);
         overflow: hidden;
         color-scheme: light dark;
+    }
+
+    .timer-page :global(:focus-visible) {
+        outline-color: var(--focus);
     }
 
     .timer-page[data-theme="light"] {
@@ -484,11 +523,13 @@
     .top-tools {
         display: flex;
         gap: 4px;
+        margin-right: -12px;
     }
 
     .session {
         position: relative;
         min-width: 0;
+        margin-left: -8px;
     }
 
     .session-button {
@@ -497,7 +538,8 @@
         gap: 8px;
         min-height: 44px;
         max-width: 100%;
-        padding: 0 8px 0 0;
+        padding: 0 8px;
+        border-radius: 8px;
         font: 500 15px/1 var(--ui);
     }
 
@@ -517,7 +559,7 @@
         border: 1px solid var(--line);
         border-radius: 12px;
         background: var(--panel);
-        box-shadow: 0 12px 32px rgb(0 0 0 / 0.1);
+        box-shadow: 0 12px 32px var(--shadow);
         font-size: 15px;
     }
 
@@ -536,6 +578,10 @@
         padding: 0 10px;
         border-radius: 8px;
         text-align: left;
+    }
+
+    .menu-item:focus-visible {
+        outline-offset: -2px;
     }
 
     .menu-item:hover {
@@ -648,6 +694,7 @@
         font: 500 clamp(17px, 1.9vw, 24px) / 1.6 var(--mono);
         letter-spacing: -0.04em;
         word-spacing: 0.05em;
+        text-wrap: balance;
     }
 
     .copy {
@@ -703,6 +750,17 @@
         font: 500 clamp(72px, 12.5vw, 196px) / 1 var(--mono);
         font-variant-numeric: tabular-nums;
         letter-spacing: -0.06em;
+        white-space: nowrap;
+    }
+
+    @media (max-width: 600px) {
+        .digits {
+            font-size: clamp(72px, 25vw, 96px);
+        }
+
+        .actions {
+            top: calc(50% + clamp(36px, 12.5vw, 48px) + 28px);
+        }
     }
 
     .actions {
@@ -721,6 +779,17 @@
         width: 100%;
         margin: auto auto 0;
         padding-top: clamp(16px, 4vh, 40px);
+    }
+
+    .plus {
+        margin-left: 0.05em;
+        font-size: 0.45em;
+        vertical-align: 0.9em;
+    }
+
+    .undo-note {
+        padding: 0 4px;
+        font-size: 15px;
     }
 
     .recent {
@@ -754,6 +823,7 @@
     }
 
     .stat-label {
+        position: relative;
         display: inline-flex;
         align-items: center;
         gap: 2px;
@@ -766,12 +836,21 @@
     }
 
     .eye {
+        position: absolute;
+        top: 50%;
+        left: 100%;
+        z-index: 1;
         width: 44px;
         height: 44px;
-        margin: -16px -14px -16px -10px;
+        transform: translate(-12px, -50%);
+        border-radius: 10px;
         display: grid;
         place-items: center;
         color: var(--muted);
+    }
+
+    .eye:focus-visible {
+        outline-offset: -4px;
     }
 
     .eye.on {

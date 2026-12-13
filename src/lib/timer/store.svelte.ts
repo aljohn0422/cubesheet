@@ -7,6 +7,7 @@ import {
     newSession,
     newSolve,
     renameSession,
+    restoreRecord,
     type Session,
     type Solve,
     type SolveEdit,
@@ -156,6 +157,12 @@ export class TimerStore {
 
     deleteSolve(id: string) {
         this.apply({ solves: [deleteRecord(this.solve(id), this.now())] });
+    }
+
+    restoreSolve(id: string) {
+        const solve = this.solves.find((s) => s.id === id && s.deletedAt !== null);
+        if (!solve || !this.liveSessions.some((s) => s.id === solve.sessionId)) return;
+        this.apply({ solves: [restoreRecord(solve, this.now())] });
     }
 
     selectSession(id: string) {

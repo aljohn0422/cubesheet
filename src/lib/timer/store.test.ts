@@ -64,6 +64,29 @@ describe("TimerStore", () => {
         expect(repo.solves.get(a.id)).toMatchObject({ id: a.id, deletedAt: expect.any(Number) });
     });
 
+    it("restores a deleted solve as a newer version, so a sync keeps the restore", async () => {
+        const { store, repo } = await fresh();
+        const a = store.addSolve("R", 9000);
+        store.deleteSolve(a.id);
+        await settle();
+        const deleted = repo.solves.get(a.id) as { updatedAt: number };
+        store.restoreSolve(a.id);
+        expect(store.currentSolves.map((s) => s.id)).toEqual([a.id]);
+        await settle();
+        expect(repo.solves.get(a.id)).toMatchObject({ deletedAt: null, updatedAt: expect.any(Number) });
+        expect((repo.solves.get(a.id) as { updatedAt: number }).updatedAt).toBeGreaterThan(deleted.updatedAt);
+    });
+
+    it("does not restore a solve whose session is gone", async () => {
+        const { store } = await fresh();
+        const first = store.current!.id;
+        const a = store.addSolve("R", 9000);
+        store.createSession("單手");
+        store.deleteSession(first);
+        store.restoreSolve(a.id);
+        expect(store.solves.find((s) => s.id === a.id)?.deletedAt).not.toBeNull();
+    });
+
     it("keeps each session's solves apart", async () => {
         const { store } = await fresh();
         store.addSolve("R", 9000);
