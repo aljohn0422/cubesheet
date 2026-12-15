@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount } from "svelte";
-    import { Check, ChevronDown, House, Moon, RotateCw, Sun } from "lucide-svelte";
+    import { Check, ChevronDown, ChevronUp, House, Moon, RotateCw, Sun } from "lucide-svelte";
     import { tap } from "$lib/timer/haptics";
     import { elapsed, HOLD_MS, REST, step, type Input, type Phase } from "$lib/timer/machine";
     import { localPrefs, type RecentWindow, type Theme } from "$lib/timer/prefs";
@@ -151,6 +151,7 @@
     }
 
     function onkeydown(e: KeyboardEvent) {
+        if (sheetOpen) return;
         if (menuOpen) {
             if (e.key !== "Escape") return;
             if (menuMode !== "list") menuMode = "list";
@@ -171,7 +172,7 @@
     }
 
     function onkeyup(e: KeyboardEvent) {
-        if (menuOpen || isTyping(e)) return;
+        if (sheetOpen || menuOpen || isTyping(e)) return;
         if (phase.name === "stopping") return feed({ type: "release", at: e.timeStamp });
         if (!isSpace(e)) return;
         e.preventDefault();
@@ -273,6 +274,32 @@
         closeMenu();
     }
 
+    let sheet = $state<HTMLDialogElement>();
+    let sheetOpen = $state(false);
+
+    function openSheet() {
+        sheet?.showModal();
+        sheetOpen = true;
+    }
+
+    function closeSheet() {
+        sheet?.close();
+    }
+
+    function closeOnOutsideClick(node: HTMLDialogElement) {
+        const onclick = (e: MouseEvent) => {
+            if (e.target === node) node.close();
+        };
+        node.addEventListener("click", onclick);
+        return { destroy: () => node.removeEventListener("click", onclick) };
+    }
+
+    onMount(() => {
+        const wide = matchMedia("(min-width: 601px)");
+        wide.addEventListener("change", closeSheet);
+        return () => wide.removeEventListener("change", closeSheet);
+    });
+
     function focusOnMount(node: HTMLInputElement) {
         node.focus();
         node.select();
@@ -294,6 +321,77 @@
 </svelte:head>
 
 <svelte:window {onkeydown} {onkeyup} onpointerdown={windowDown} onpointerup={(e) => feed({ type: "release", at: e.timeStamp })} onpointercancel={() => feed({ type: "cancel" })} />
+
+{#snippet solveActions()}
+    {#if phase.name === "rest" && undoId && !shown}
+        <span class="undo-note muted">已刪除</span>
+        <button type="button" class="text-button strong" onclick={undoDelete}>復原</button>
+    {:else if phase.name === "rest" && shown && store}
+        <button type="button" class="text-button" class:on={shown.penalty === "+2"} aria-pressed={shown.penalty === "+2"} onclick={() => withSolve((s, id) => s.togglePenalty(id, "+2"))}>+2</button>
+        <button type="button" class="text-button" class:on={shown.penalty === "DNF"} aria-pressed={shown.penalty === "DNF"} onclick={() => withSolve((s, id) => s.togglePenalty(id, "DNF"))}>DNF</button>
+        <button
+            type="button"
+            class="tool-button"
+            class:on={shown.favorite}
+            aria-pressed={shown.favorite}
+            aria-label={shown.favorite ? "取消最愛" : "加入最愛"}
+            onclick={() => withSolve((s, id) => s.toggleFavorite(id))}
+        >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill={shown.favorite ? "currentColor" : "none"} stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"
+                ><path d="M12 3.6l2.55 5.2 5.75.85-4.15 4.05.98 5.7L12 16.7l-5.13 2.7.98-5.7L3.7 9.65l5.75-.85z" /></svg
+            >
+        </button>
+        <button type="button" class="tool-button" aria-label="刪除這次成績" onclick={deleteShown}>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+                ><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" /></svg
+            >
+        </button>
+    {/if}
+{/snippet}
+
+{#snippet recentSolves()}
+    {#if recent.length}
+        <ol class="recent" aria-label="最近 {recent.length} 次成績">
+            {#each recent as r (r.id)}
+                <li class:muted={r.trimmed}>{r.trimmed ? `(${r.text})` : r.text}</li>
+            {/each}
+        </ol>
+    {/if}
+{/snippet}
+
+{#snippet statGrid()}
+    <section class="stats" aria-label="統計">
+        {#each statCells as cell (cell.label)}
+            <div class="stat">
+                <span class="stat-label">
+                    {cell.label}
+                    {#if cell.key}
+                        {@const on = recentWindow === cell.key}
+                        <button
+                            type="button"
+                            class="eye"
+                            class:on
+                            aria-pressed={on}
+                            aria-label="{on ? '隱藏' : '顯示'}計入 {cell.label} 的成績"
+                            onclick={() => toggleWindow(cell.key!)}
+                        >
+                            {#if on}
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+                                    ><path d="M2.5 12C5 7.8 8.2 5.8 12 5.8s7 2 9.5 6.2C19 16.2 15.8 18.2 12 18.2S5 16.2 2.5 12z" /><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none" /></svg
+                                >
+                            {:else}
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+                                    ><path d="M3 10.5c2.5 3.2 5.5 4.8 9 4.8s6.5-1.6 9-4.8" /><path d="M6.6 14.2 5.3 16.4M12 15.4v2.6M17.4 14.2l1.3 2.2" /></svg
+                                >
+                            {/if}
+                        </button>
+                    {/if}
+                </span>
+                <span class="stat-value">{cell.value}</span>
+            </div>
+        {/each}
+    </section>
+{/snippet}
 
 <div
     class="timer-page"
@@ -392,73 +490,30 @@
         <span class="digits">{display}{#if plusTwo}<span class="plus">+</span>{/if}</span>
     </div>
 
-    <div class="actions">
-        {#if phase.name === "rest" && undoId && !shown}
-            <span class="undo-note muted">已刪除</span>
-            <button type="button" class="text-button strong" onclick={undoDelete}>復原</button>
-        {:else if phase.name === "rest" && shown && store}
-            <button type="button" class="text-button" class:on={shown.penalty === "+2"} aria-pressed={shown.penalty === "+2"} onclick={() => withSolve((s, id) => s.togglePenalty(id, "+2"))}>+2</button>
-            <button type="button" class="text-button" class:on={shown.penalty === "DNF"} aria-pressed={shown.penalty === "DNF"} onclick={() => withSolve((s, id) => s.togglePenalty(id, "DNF"))}>DNF</button>
-            <button
-                type="button"
-                class="tool-button"
-                class:on={shown.favorite}
-                aria-pressed={shown.favorite}
-                aria-label={shown.favorite ? "取消最愛" : "加入最愛"}
-                onclick={() => withSolve((s, id) => s.toggleFavorite(id))}
-            >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill={shown.favorite ? "currentColor" : "none"} stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"
-                    ><path d="M12 3.6l2.55 5.2 5.75.85-4.15 4.05.98 5.7L12 16.7l-5.13 2.7.98-5.7L3.7 9.65l5.75-.85z" /></svg
-                >
-            </button>
-            <button type="button" class="tool-button" aria-label="刪除這次成績" onclick={deleteShown}>
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-                    ><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" /></svg
-                >
-            </button>
-        {/if}
-    </div>
+    <div class="actions">{@render solveActions()}</div>
 
     <div class="bottom">
-        {#if recent.length}
-            <ol class="recent" aria-label="最近 {recent.length} 次成績">
-                {#each recent as r (r.id)}
-                    <li class:muted={r.trimmed}>{r.trimmed ? `(${r.text})` : r.text}</li>
-                {/each}
-            </ol>
-        {/if}
-        <section class="stats" aria-label="統計">
-            {#each statCells as cell (cell.label)}
-                <div class="stat">
-                    <span class="stat-label">
-                        {cell.label}
-                        {#if cell.key}
-                            {@const on = recentWindow === cell.key}
-                            <button
-                                type="button"
-                                class="eye"
-                                class:on
-                                aria-pressed={on}
-                                aria-label="{on ? '隱藏' : '顯示'}計入 {cell.label} 的成績"
-                                onclick={() => toggleWindow(cell.key!)}
-                            >
-                                {#if on}
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-                                        ><path d="M2.5 12C5 7.8 8.2 5.8 12 5.8s7 2 9.5 6.2C19 16.2 15.8 18.2 12 18.2S5 16.2 2.5 12z" /><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none" /></svg
-                                    >
-                                {:else}
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-                                        ><path d="M3 10.5c2.5 3.2 5.5 4.8 9 4.8s6.5-1.6 9-4.8" /><path d="M6.6 14.2 5.3 16.4M12 15.4v2.6M17.4 14.2l1.3 2.2" /></svg
-                                    >
-                                {/if}
-                            </button>
-                        {/if}
-                    </span>
-                    <span class="stat-value">{cell.value}</span>
-                </div>
-            {/each}
-        </section>
+        {@render recentSolves()}
+        {@render statGrid()}
     </div>
+
+    <button type="button" class="strip" aria-haspopup="dialog" aria-label="成績：ao5 {statCells[0].value}，ao12 {statCells[1].value}" onclick={openSheet} disabled={!store}>
+        {#each statCells.slice(0, 2) as cell (cell.label)}
+            <span><span class="strip-label">{cell.label}</span> {cell.value}</span>
+        {/each}
+        <span class="muted"><ChevronUp class="size-4" aria-hidden="true" /></span>
+    </button>
+
+    <dialog class="sheet" aria-label="成績" bind:this={sheet} use:closeOnOutsideClick onclose={() => (sheetOpen = false)}>
+        <div class="sheet-body">
+            <button type="button" class="tool-button sheet-close" aria-label="收起成績" onclick={closeSheet}>
+                <ChevronDown class="size-5" aria-hidden="true" />
+            </button>
+            {@render statGrid()}
+            {@render recentSolves()}
+            <div class="sheet-actions">{@render solveActions()}</div>
+        </div>
+    </dialog>
 </div>
 
 <style>
@@ -774,20 +829,6 @@
         white-space: nowrap;
     }
 
-    @media (max-width: 600px) {
-        .digits {
-            font-size: clamp(44px, 14vw, 56px);
-        }
-
-        .scramble-text {
-            font-size: 15px;
-        }
-
-        .actions {
-            top: calc(50% + clamp(22px, 7vw, 28px) + 24px);
-        }
-    }
-
     .actions {
         position: absolute;
         left: 0;
@@ -892,7 +933,116 @@
     .is-running .top *,
     .is-running .scramble *,
     .is-running .bottom,
-    .is-running .bottom * {
+    .is-running .bottom *,
+    .is-running .strip {
         pointer-events: none;
+    }
+
+    .strip,
+    .sheet {
+        display: none;
+    }
+
+    @media (max-width: 600px) {
+        .digits {
+            font-size: clamp(44px, 14vw, 56px);
+        }
+
+        .scramble-text {
+            font-size: 15px;
+        }
+
+        .actions,
+        .bottom {
+            display: none;
+        }
+
+        .strip {
+            position: absolute;
+            bottom: max(20px, env(safe-area-inset-bottom));
+            left: 50%;
+            z-index: 1;
+            display: inline-flex;
+            align-items: center;
+            gap: 16px;
+            min-height: 44px;
+            padding: 0 14px;
+            transform: translateX(-50%);
+            border-radius: 10px;
+            font: 500 13px/1 var(--mono);
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.04em;
+            white-space: nowrap;
+        }
+
+        .strip-label {
+            margin-right: 2px;
+            font-family: var(--ui);
+            letter-spacing: 0.04em;
+            color: var(--muted);
+        }
+
+        .sheet[open] {
+            position: fixed;
+            inset: auto 0 0;
+            display: block;
+            width: 100%;
+            max-width: none;
+            max-height: 80dvh;
+            margin: 0;
+            padding: 0;
+            border: 0;
+            border-radius: 20px 20px 0 0;
+            background: var(--panel);
+            color: var(--ink);
+            box-shadow: 0 -12px 32px var(--shadow);
+            animation: sheet-up 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .sheet::backdrop {
+            background: transparent;
+        }
+
+        .sheet-body {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            padding: 8px 20px max(28px, env(safe-area-inset-bottom));
+        }
+
+        .sheet-close {
+            align-self: center;
+            width: 64px;
+        }
+
+        .sheet-actions {
+            display: flex;
+            min-height: 44px;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        .sheet .stats {
+            width: 100%;
+        }
+
+        .sheet .recent {
+            max-width: 350px;
+            margin: 0 auto;
+            column-gap: 9px;
+        }
+    }
+
+    @keyframes sheet-up {
+        from {
+            transform: translateY(100%);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .sheet[open] {
+            animation: none;
+        }
     }
 </style>
