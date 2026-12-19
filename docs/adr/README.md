@@ -18,6 +18,7 @@ These record non-obvious decisions. Code comments are banned ([0001](0001-no-cod
 | [0012](0012-cross-trainer-xcross.md) | Cross trainer: optimal XCross for each pair, built after the first scramble |
 | [0013](0013-test-runner-and-solver-tests.md) | vitest as the test runner; the cross solver and the alg sets tested in node |
 | [0014](0014-timer-data-model.md) | Timer: versioned records with UUIDs, tombstones and last-writer-wins, stored in IndexedDB |
+| [0015](0015-cross-trainer-phone-training-loop.md) | Cross trainer on a phone: pair checkboxes under the cube, floating 換一組, keyboard shortcuts |
 
 ## Adding one
 

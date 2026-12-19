@@ -1,6 +1,6 @@
 # 0010. Cross trainer: guessing where each F2L pair ends up
 
-- Status: Accepted
+- Status: Accepted. Where the pair checkboxes sit is superseded by [0015](0015-cross-trainer-phone-training-loop.md): they moved under the playback controls, and the cell header is one reveal button.
 - Date: 2026-12-03
 - Supersedes: the pair checkbox row in [0009](0009-cross-trainer.md)
 - Replaces comments in: `cross1/pair-cube.svelte`, `lib/cross/pairs.ts`, `333advanced/cross-trainer/+page.svelte`

@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onMount, type Snippet } from "svelte";
+    import type { Action } from "svelte/action";
     import { Eye, EyeOff, Pause, Play, RotateCcw, Shuffle, SkipForward, StepBack, StepForward } from "lucide-svelte";
     import CubeStage from "$lib/components/cross1/cube-stage.svelte";
     import { Playback } from "$lib/components/cube/playback.svelte";
@@ -42,6 +43,64 @@
     const start = $derived(startAlg(scramble));
     const alg = $derived(picked && solutionAlg(picked));
     const crossDone = $derived(alg && `${start} ${alg}`);
+    const pickedLabel = $derived.by(() => {
+        if (!picked) return undefined;
+        const at = solutions?.solutions.indexOf(picked) ?? -1;
+        if (at >= 0) return `解法 ${at + 1} 做完後`;
+        const row = xcross?.find((x) => x.solution === picked);
+        return row && `${pairName(row.pair)} XCross 做完後`;
+    });
+
+    let stage = $state<HTMLElement>();
+    let scrambleInView = $state(true);
+
+    const motion = (): ScrollBehavior =>
+        matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+
+    function showStage() {
+        const box = stage?.getBoundingClientRect();
+        if (!box || (box.top >= 0 && box.bottom <= innerHeight)) return;
+        stage!.scrollIntoView({ block: "center", behavior: motion() });
+    }
+
+    function play(solution: CrossSolution, active: boolean, edge?: number) {
+        if (active) playback.reset();
+        else choose(solution, edge);
+        showStage();
+    }
+
+    function nextFromBottom() {
+        newScramble();
+        scrollTo({ top: 0, behavior: motion() });
+    }
+
+    const watchScramble: Action = (node) => {
+        const observer = new IntersectionObserver(([entry]) => (scrambleInView = entry.isIntersecting), {
+            rootMargin: "-120px 0px 0px 0px",
+        });
+        observer.observe(node);
+        return { destroy: () => observer.disconnect() };
+    };
+
+    const KEYS: Record<string, { onControl: boolean; run: () => void }> = {
+        " ": { onControl: false, run: () => newScramble() },
+        Enter: { onControl: false, run: () => playback.toggle() },
+        ArrowLeft: { onControl: true, run: () => playback.step(-1) },
+        ArrowRight: { onControl: true, run: () => playback.step(1) },
+        ...Object.fromEntries(
+            PAIRS.map((pair, i) => [String(i + 1), { onControl: true, run: () => reveal(pair.edge) }]),
+        ),
+    };
+
+    function onkeydown(e: KeyboardEvent) {
+        const key = KEYS[e.key];
+        if (!key || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+        const target = e.target as HTMLElement | null;
+        if (target?.closest("input, textarea, select, [contenteditable], [role=dialog]")) return;
+        if (!key.onControl && target?.closest("a, button, label")) return;
+        e.preventDefault();
+        key.run();
+    }
 
     function choose(solution: CrossSolution, edge?: number) {
         picked = solution;
@@ -92,7 +151,7 @@
     const stageSize = $derived(Math.min(320, viewport - 40));
 </script>
 
-<svelte:window bind:innerWidth={viewport} />
+<svelte:window bind:innerWidth={viewport} {onkeydown} />
 
 {#snippet pending(failed: boolean)}
     <p class="rounded-lg bg-soft px-4 py-3 text-sm text-fg-2">{failed ? "—" : "計算中…"}</p>
@@ -107,7 +166,7 @@
                 ? 'bg-brand-soft text-brand-deep'
                 : 'hover:bg-soft'}"
             aria-current={active ? "true" : undefined}
-            onclick={() => (active ? playback.reset() : choose(solution, edge))}
+            onclick={() => play(solution, active, edge)}
         >
             {@render lead(active)}
             <span class="alg {active ? '' : 'text-fg-2'}">{solution.rotation}</span>
@@ -116,7 +175,7 @@
     </li>
 {/snippet}
 
-<div class="flex items-center gap-3 rounded-lg bg-soft py-1.5 pl-4 pr-1.5">
+<div class="flex items-center gap-3 rounded-lg bg-soft py-1.5 pl-4 pr-1.5" use:watchScramble>
     <p class="alg relative min-w-0 flex-1 py-1">
         {#if scramble}
             {scramble}
@@ -139,7 +198,7 @@
 {/if}
 
 <div class="mt-8 grid gap-8 xl:grid-cols-[21rem_minmax(0,1fr)] xl:items-start">
-    <div class="flex flex-col items-center gap-3">
+    <div bind:this={stage} class="flex flex-col items-center gap-3">
         <CubeStage
             {playback}
             setup={start}
@@ -193,6 +252,25 @@
                 <SkipForward class="size-5" aria-hidden="true" />
             </button>
         </div>
+        <div class="flex flex-wrap justify-center gap-1" role="group" aria-label="在方塊上亮出 F2L 的貼紙">
+            {#each CELLS as { pair, name } (pair.edge)}
+                <label class="flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-2.5 transition-colors hover:bg-soft">
+                    <input
+                        type="checkbox"
+                        class="size-5 cursor-pointer"
+                        aria-label="在方塊上顯示{name}的貼紙"
+                        bind:group={shown}
+                        value={pair.edge}
+                    />
+                    <PairSwatch {pair} />
+                </label>
+            {/each}
+        </div>
+        <p class="hidden gap-x-3 text-xs leading-6 text-fg-2 [@media(hover:hover)_and_(pointer:fine)]:flex">
+            {#each [["空白鍵", "換一組"], ["← →", "單步"], ["Enter", "播放"], ["1–4", "看答案"]] as [key, action] (key)}
+                <span class="whitespace-nowrap"><kbd class="inline-code font-mono">{key}</kbd> {action}</span>
+            {/each}
+        </p>
     </div>
 
     <div class="flex min-w-0 flex-col gap-8">
@@ -218,35 +296,30 @@
         </div>
 
         <div>
-            <h2 class="mb-2 text-xl font-semibold leading-7 text-fg">F2L</h2>
+            <h2 class="mb-2 flex items-baseline justify-between gap-4 text-xl font-semibold leading-7 text-fg">
+                F2L
+                {#if pickedLabel}
+                    <span class="badge">{pickedLabel}</span>
+                {/if}
+            </h2>
+            <p class="mb-3 text-sm text-fg-2">先猜十字做完後四組各在哪，再點格子對答案。</p>
             <div class="ruled-frame">
                 <ul class="ruled-grid grid grid-cols-2 md:grid-cols-4">
                     {#each CELLS as { pair, name, mask: pairMask, mosaic } (pair.edge)}
                         {@const open = revealed.includes(pair.edge)}
                         {@const Icon = open ? EyeOff : Eye}
                         <li class="min-w-0">
-                            <div class="flex items-center border-b border-divider">
-                                <label class="flex min-h-11 flex-1 cursor-pointer items-center gap-2.5 px-3">
-                                    <input
-                                        type="checkbox"
-                                        class="size-5 cursor-pointer"
-                                        aria-label="在方塊上顯示{name}的貼紙"
-                                        bind:group={shown}
-                                        value={pair.edge}
-                                    />
-                                    <PairSwatch {pair} />
-                                </label>
-                                <button
-                                    type="button"
-                                    class="icon-button mr-0.5 shrink-0 bg-transparent text-fg-2 -outline-offset-2 hover:bg-soft hover:text-fg"
-                                    aria-label="看{name}在十字做完後的位置"
-                                    aria-pressed={open}
-                                    aria-disabled={!crossDone}
-                                    onclick={() => reveal(pair.edge)}
-                                >
-                                    <Icon class="size-5" aria-hidden="true" />
-                                </button>
-                            </div>
+                            <button
+                                type="button"
+                                class="flex min-h-11 w-full items-center gap-2.5 border-b border-divider px-3 text-fg-2 transition-colors -outline-offset-2 hover:bg-soft hover:text-fg aria-disabled:pointer-events-none"
+                                aria-label="看{name}在十字做完後的位置"
+                                aria-pressed={open}
+                                aria-disabled={!crossDone}
+                                onclick={() => reveal(pair.edge)}
+                            >
+                                <PairSwatch {pair} />
+                                <Icon class="ml-auto size-5" aria-hidden="true" />
+                            </button>
                             <div class="relative aspect-square overflow-hidden">
                                 {#if mounted.includes(pair.edge) && crossDone}
                                     <PairCube setup={crossDone} mask={pairMask} distance={CAMERA_DISTANCE} />
@@ -265,6 +338,13 @@
                                                 <span class={tone}></span>
                                             {/each}
                                         </span>
+                                        {#if crossDone}
+                                            <span class="absolute inset-0 grid place-items-center">
+                                                <span class="rounded-full bg-white/85 px-2.5 text-xs font-medium leading-6 text-fg-2"
+                                                    >點一下看答案</span
+                                                >
+                                            </span>
+                                        {/if}
                                     </button>
                                 {/if}
                             </div>
@@ -297,3 +377,15 @@
         </div>
     </div>
 </div>
+
+<button
+    type="button"
+    class="button-brand fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-30 shadow-float transition duration-200 ease-out motion-reduce:transition-none {scrambleInView
+        ? 'pointer-events-none translate-y-3 opacity-0'
+        : ''}"
+    inert={scrambleInView}
+    onclick={nextFromBottom}
+>
+    <Shuffle class="size-4" aria-hidden="true" />
+    換一組
+</button>
