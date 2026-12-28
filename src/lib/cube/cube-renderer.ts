@@ -289,10 +289,16 @@ export class CubeRenderer {
         this.#setShape(this.#cube, view, shape);
 
         const layers = shape.angles.map((angle) => (angle === 0 ? view : multiply(view, fromAxisAngle(shape.axis, angle))));
-        const axis = shape.axis.findIndex((part) => part !== 0);
         gl.uniform1f(this.#uniform("size"), 1);
-        for (const [i, piece] of PIECES.entries()) {
-            this.#drawPiece(i, piece, rotations ? multiply(view, rotations[i]) : layers[piece.position[axis] + 1]);
+        const pieces = PIECES.map((piece, i) => {
+            const placed = rotations ? rotate(rotations[i], piece.position) : piece.position;
+            const layer = Math.round(dot(placed, shape.axis)) + 1;
+            const rotation = rotations ? multiply(view, rotations[i]) : layers[layer];
+            return { i, piece, rotation, angle: shape.angles[layer], near: rotate(rotation, piece.position)[2] };
+        });
+        for (const { i, piece, rotation, angle } of pieces.sort((a, b) => b.near - a.near)) {
+            gl.uniform1f(this.#uniform("turned"), angle);
+            this.#drawPiece(i, piece, rotation);
         }
         this.#drawCore(view);
     }
@@ -306,6 +312,7 @@ export class CubeRenderer {
         gl.uniform4fv(uniform("body"), view);
         gl.uniform3fv(uniform("turnAxis"), axis);
         gl.uniform3fv(uniform("turnAngles"), angles);
+        gl.uniform4fv(uniform("unturns"), angles.flatMap((angle) => fromAxisAngle(axis, -angle)));
     }
 
     #drawGround(view: Quat, shape: Shape) {

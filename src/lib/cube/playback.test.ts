@@ -59,6 +59,43 @@ describe("Playback", () => {
         expect(playback.move).toBe(1);
     });
 
+    it("does not stop between moves while playing, but comes to rest after a single step", () => {
+        const speeds = (play: (playback: Playback) => void) => {
+            const { playback, run } = loaded("R U R'");
+            play(playback);
+            const angle = () => playback.move + Math.abs(playback.pose.shape.angles[2]) / (Math.PI / 2);
+            return Array.from({ length: 20 }, () => {
+                const before = angle();
+                run(50);
+                return (angle() - before) * 20;
+            });
+        };
+        const playing = speeds((playback) => playback.toggle());
+        const stepping = speeds((playback) => playback.step(1));
+        expect(playing[0]).toBeLessThan(0.2);
+        expect(playing[19]).toBeGreaterThan(0.5);
+        expect(stepping[19]).toBeLessThan(0.2);
+        expect(Math.max(...playing)).toBeLessThan(1.6);
+    });
+
+    it("never jumps, also when steps are pressed or turned back halfway", () => {
+        const { playback, run } = loaded("R U R' U' R U R'");
+        const turned = () => playback.pose.rotations.flat();
+        playback.toggle();
+        let last = turned();
+        for (let i = 0; i < 600; i++) {
+            if (i === 130) playback.toggle();
+            if (i === 150) playback.step(-1);
+            if (i === 170) playback.step(1);
+            if (i === 175) playback.step(1);
+            if (i === 350) playback.toggle();
+            run(10);
+            const now = turned();
+            expect(Math.max(...now.map((part, n) => Math.abs(part - last[n])))).toBeLessThan(0.03);
+            last = now;
+        }
+    });
+
     it("starts over when played at the end", () => {
         const { playback, run } = loaded();
         playback.finish();
