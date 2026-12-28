@@ -1,6 +1,7 @@
 import { invertAlg, stickersAfter } from "$lib/cube/cube-state";
 import { FACES, type Face } from "$lib/cube/orientation";
-import type { AlgCase } from "./types";
+import type { AlgCase, AlgSection } from "./types";
+import { isCase } from "./util";
 
 export type Relation = "倒轉" | "反手";
 
@@ -36,8 +37,8 @@ function colorsAfter(setup: string): Face[] {
     return stickersAfter(`${YELLOW_UP} ${setup}`).map((sticker) => FACES[Math.floor(sticker / 9)]);
 }
 
-function sameColors(alg: string): string {
-    const setups = TURNS.map((turn) => `${turn} ${invertAlg(alg)}`.trim());
+function sameColors(setup: string): string {
+    const setups = TURNS.map((turn) => `${turn} ${setup}`.trim());
     return setups.find((setup) => colorsAfter(setup)[RIGHT_CORNER] === RIGHT_CORNER_COLOR) ?? setups[0];
 }
 
@@ -46,7 +47,7 @@ export function edgesSeen(c: AlgCase): { right: Face; front: Face } {
     return { right: colors[RIGHT_EDGE], front: colors[FRONT_EDGE] };
 }
 
-const noteCase = (name: string, alg: string, from?: NoteCase["from"]): NoteCase => ({ name, alg, from, setup: sameColors(alg) });
+const noteCase = (name: string, alg: string, from?: NoteCase["from"]): NoteCase => ({ name, alg, from, setup: sameColors(invertAlg(alg)) });
 
 export const zbllNotes: Record<string, GroupNote> = {
     "Pi 5": {
@@ -184,3 +185,9 @@ export const zbllNotes: Record<string, GroupNote> = {
         ],
     },
 };
+
+export function inNoteColors(section: AlgSection): AlgSection {
+    if (!zbllNotes[section.header]) return section;
+    const algorithms = section.algorithms.map((c) => (isCase(c) ? { ...c, setup: sameColors(c.setup ?? invertAlg(c.alg)) } : c));
+    return { ...section, algorithms };
+}

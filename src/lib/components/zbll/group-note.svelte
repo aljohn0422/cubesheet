@@ -9,6 +9,9 @@
 
     let { note }: { note: GroupNote } = $props();
 
+    const pill = "rounded-full border border-line bg-white text-xs font-medium leading-[1.375rem] text-fg";
+    const key = "mr-2 inline-block w-11 text-center text-xs leading-[1.375rem]";
+
     const cases = $derived(note.rows.flatMap((row) => row.cases));
     const letter = (chain: number) => String.fromCharCode(65 + chain);
     const inOrder = $derived(note.chains.flat());
@@ -35,25 +38,22 @@
 
 {#snippet link(text: string | undefined, place: string)}
     {#if text}
-        <span
-            class="pointer-events-none absolute z-10 rounded-full border border-line bg-white px-2 text-xs font-medium leading-[1.375rem] text-fg {place}"
-            >{text}</span
-        >
+        <span class="pointer-events-none absolute z-10 px-2 {pill} {place}">{text}</span>
     {/if}
 {/snippet}
 
 <Section title="筆記">
     <p class="mb-3 leading-7">轉到{note.hold}，先看右邊中間，再看前面中間。</p>
-    <ul class="mb-5 space-y-1 text-sm leading-6">
-        <li><span class="mr-2 rounded bg-brand-soft px-1.5 py-0.5 font-semibold text-brand-deep">黃底</span>要背的，{letter(0)} 到 {letter(note.chains.length - 1)} 每組一條</li>
-        <li><span class="mr-2 font-semibold">倒轉</span>從最後一步做回來，每一步方向相反</li>
-        <li><span class="mr-2 font-semibold">反手</span>順序一樣，每一步方向相反</li>
+    <ul class="mb-5 space-y-2 text-sm leading-6">
+        <li><span class="{key} rounded bg-brand-soft font-semibold text-brand-deep">黃底</span>要背的，{letter(0)} 到 {letter(note.chains.length - 1)} 每組一條</li>
+        <li><span class="{key} {pill}">倒轉</span>從最後一步做回來，每一步方向相反</li>
+        <li><span class="{key} {pill}">反手</span>順序一樣，每一步方向相反</li>
     </ul>
 
     <div class="ruled-frame">
         <div class="ruled-grid grid md:grid-cols-[5rem_repeat(3,minmax(0,1fr))]">
             {#each note.rows as row, r (row.right)}
-                <div class="relative flex items-center justify-center bg-soft max-md:hidden">
+                <div class="relative flex items-start justify-center bg-soft pt-8 max-md:hidden">
                     <CaseDiagram setup={presentCase(row.cases[0]).main.setup} stage="ll" size={56} only={RIGHT_SIDE} />
                     <span class="sr-only">{row.says}</span>
                 </div>

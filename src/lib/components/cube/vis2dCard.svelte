@@ -23,8 +23,8 @@
     <span class="shrink-0 text-xs font-normal tabular-nums text-fg-2"><MoveCount moves={line.moves} /></span>
 {/snippet}
 
-{#snippet formula(line: CaseLine)}
-    <span class="mx-4 flex min-h-11 flex-1 items-baseline gap-3 border-t border-divider py-2.5">
+{#snippet formula(line: CaseLine, first = false)}
+    <span class="mx-4 flex min-h-11 flex-1 items-baseline gap-3 py-2.5 {first ? '' : 'border-t border-divider'}">
         <span class="min-w-0 flex-1 text-balance text-sm leading-6"><AlgText alg={line.alg} /></span>
         {@render count(line)}
     </span>
@@ -37,20 +37,20 @@
     <Dialog.Root>
         {#if listed}
             <Dialog.Trigger
-                class="flex w-full flex-col items-stretch text-left transition-colors hover:bg-soft active:bg-mute"
+                class="group flex w-full flex-col items-stretch text-left transition-colors hover:bg-soft active:bg-mute"
             >
-                <span class="flex items-center gap-4 p-4">
+                <span class="flex items-center gap-4 bg-soft px-4 py-3 transition-colors group-hover:bg-mute">
                     <CaseDiagram setup={view.main.setup} {stage} {arrow} size={80} />
                     <span class="text-base font-semibold leading-6 text-fg">{name}</span>
                 </span>
-                {@render formula(view.main)}
+                {@render formula(view.main, true)}
             </Dialog.Trigger>
         {:else}
             <Dialog.Trigger
                 class="flex w-full flex-1 items-start gap-4 p-4 text-left transition-colors hover:bg-soft active:bg-mute"
             >
                 <CaseDiagram setup={view.main.setup} {stage} {arrow} size={80} />
-                <div class="flex min-h-20 min-w-0 flex-1 flex-col justify-center">
+                <div class="min-w-0 flex-1">
                     <p class="flex items-baseline justify-between gap-3 text-base font-semibold leading-6 text-fg">
                         {name}
                         {@render count(view.main)}

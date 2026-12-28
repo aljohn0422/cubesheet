@@ -6,12 +6,14 @@
     import GroupNote from "$lib/components/zbll/group-note.svelte";
     import { presentCase } from "$lib/case-presentation";
     import { zbllSubsets } from "$lib/data/zbll";
-    import { zbllNotes } from "$lib/data/zbll-notes";
+    import { inNoteColors, zbllNotes } from "$lib/data/zbll-notes";
     import { isCase } from "$lib/data/util";
     import type { AlgSection } from "$lib/data/types";
 
+    const subsets = zbllSubsets.map((s) => ({ ...s, sections: s.sections.map(inNoteColors) }));
+
     const subset = $derived(
-        zbllSubsets.find((s) => s.name === page.url.searchParams.get("set")) ?? zbllSubsets[0],
+        subsets.find((s) => s.name === page.url.searchParams.get("set")) ?? subsets[0],
     );
     const group = $derived(
         subset.sections.find((s) => s.header === page.url.searchParams.get("group")),
@@ -40,7 +42,7 @@
 <div class="mb-12 grid gap-x-4 gap-y-3 sm:grid-cols-[3rem_minmax(0,1fr)]">
     <p class="pt-1 text-sm font-semibold text-fg">形狀</p>
     <div class="{tileRow}" role="group" aria-label="形狀">
-        {#each zbllSubsets as s (s.name)}
+        {#each subsets as s (s.name)}
             <CaseTile
                 label={s.name}
                 selected={s.name === subset.name}

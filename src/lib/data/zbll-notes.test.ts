@@ -4,7 +4,7 @@ import { invertAlg, stickersAfter } from "$lib/cube/cube-state";
 import { FACES } from "$lib/cube/orientation";
 import { isCase } from "./util";
 import { zbllSubsets } from "./zbll";
-import { edgesSeen, RIGHT_SIDE, zbllNotes } from "./zbll-notes";
+import { edgesSeen, inNoteColors, RIGHT_SIDE, zbllNotes } from "./zbll-notes";
 
 const AUFS = ["", "U", "U2", "U'"];
 const FACE = (sticker: number) => FACES[Math.floor(sticker / 9)];
@@ -18,6 +18,11 @@ function shape(setup: string): string {
         }),
     );
     return looks.sort()[0];
+}
+
+function solves(moves: string): boolean {
+    const faces = stickersAfter(`x2 ${moves}`).map(FACE);
+    return [0, 1, 2, 3, 4, 5].every((face) => new Set(faces.slice(face * 9, face * 9 + 9)).size === 1);
 }
 
 const turns = (alg: string) => algTokens(alg).filter((move) => !/^[xyz]/.test(move)).map((move) => move.replace("2'", "2"));
@@ -38,8 +43,23 @@ describe.each(Object.entries(zbllNotes))("the note for %s", (header, note) => {
 
     it.each(cases.map((c) => [c.name, c] as const))("%s is the ZBLL case it names, and its algorithm solves it", (_, c) => {
         expect(shape(c.setup!)).toBe(shape(listed.find(({ name }) => name === c.name)!.setup!));
-        const solved = stickersAfter(`x2 ${c.setup} ${c.alg}`).map(FACE);
-        for (let face = 0; face < 6; face++) expect(new Set(solved.slice(face * 9, face * 9 + 9)).size).toBe(1);
+        expect(solves(`${c.setup} ${c.alg}`)).toBe(true);
+    });
+
+    it("draws the cards below in the same colours, and every formula ends as it did", () => {
+        const topLayer = (setup: string) => {
+            const faces = stickersAfter(`x2 ${setup}`).map(FACE);
+            return [0, 9, 18, 36, 45].flatMap((face) => faces.slice(face, face + (face ? 3 : 9))).join("");
+        };
+        const listedInColors = inNoteColors(sections.find((section) => section.header === header)!).algorithms.filter(isCase);
+        for (const [i, c] of listedInColors.entries()) {
+            expect(topLayer(c.setup!), c.name).toBe(topLayer(named(c.name).setup!));
+            for (const alg of [c.alg, ...(c.alternatives ?? [])]) {
+                const left = (setup: string) => AUFS.find((auf) => solves(`${setup} ${alg} ${auf}`));
+                expect(left(c.setup!), alg).toBeDefined();
+                expect(left(c.setup!), alg).toBe(left(listed[i].setup!));
+            }
+        }
     });
 
     it("shows every case from the same side", () => {
