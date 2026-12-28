@@ -1,4 +1,4 @@
-import { DEFAULT_PREFS, type PrefStorage, type Prefs, type RecentWindow, type Theme } from "./prefs";
+import { DEFAULT_PREFS, type PrefStorage, type Prefs, type Theme } from "./prefs";
 import { MemoryRepository, type Changes, type TimerRepository } from "./repository";
 import {
     deleteRecord,
@@ -13,11 +13,19 @@ import {
     type SolveEdit,
 } from "./schema";
 import { sessionStats, type SessionStats } from "./stats";
+import { settleIncoming, takeIncoming, type Incoming } from "./transfer";
 
 export const DEFAULT_SESSION_NAME = "練習";
 
 const byCreated = (a: { createdAt: number; id: string }, b: { createdAt: number; id: string }) =>
     a.createdAt - b.createdAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+export interface ImportResult {
+    added: number;
+    known: number;
+}
+
+const IMPORT_BATCH = 1000;
 
 export class TimerStore {
     sessions = $state.raw<Session[]>([]);
@@ -101,22 +109,22 @@ export class TimerStore {
     }
 
     private apply(changes: Changes) {
+        this.show(changes);
+        this.persist(changes);
+    }
+
+    private show(changes: Changes) {
         const replace = <T extends { id: string }>(list: T[], changed: T[] = []) => {
             const ids = new Set(changed.map((r) => r.id));
             return ids.size ? [...list.filter((r) => !ids.has(r.id)), ...changed] : list;
         };
         this.sessions = replace(this.sessions, changes.sessions);
         this.solves = replace(this.solves, changes.solves);
-        this.persist(changes);
     }
 
     setPrefs(patch: Partial<Prefs>) {
         this.prefs = { ...this.prefs, ...patch };
         this.prefStorage.write($state.snapshot(this.prefs));
-    }
-
-    setWindow(window: RecentWindow) {
-        this.setPrefs({ window });
     }
 
     setTheme(theme: Theme) {
@@ -163,6 +171,32 @@ export class TimerStore {
         const solve = this.solves.find((s) => s.id === id && s.deletedAt !== null);
         if (!solve || !this.liveSessions.some((s) => s.id === solve.sessionId)) return;
         this.apply({ solves: [restoreRecord(solve, this.now())] });
+    }
+
+    get liveCount(): number {
+        return this.memo("count", [this.solves], () => this.solves.reduce((n, s) => n + (s.deletedAt === null ? 1 : 0), 0));
+    }
+
+    async importRecords(incoming: Pick<Incoming, "sessions" | "solves">, onprogress: (saved: number, total: number) => void = () => {}): Promise<ImportResult> {
+        const now = this.now();
+        const sessions = takeIncoming(this.sessions, incoming.sessions, now);
+        const solves = takeIncoming(this.solves, incoming.solves, now);
+        await this.repo.save({ sessions: sessions.taken });
+        for (let from = 0; from < solves.taken.length; from += IMPORT_BATCH) {
+            onprogress(from, solves.taken.length);
+            await this.repo.save({ solves: solves.taken.slice(from, from + IMPORT_BATCH) });
+        }
+        const settledSessions = settleIncoming(this.sessions, sessions.taken);
+        const settledSolves = settleIncoming(this.solves, solves.taken);
+        const spare = this.liveSessions.find((s) => s.name === DEFAULT_SESSION_NAME && s.id === this.current?.id && this.currentSolves.length === 0);
+        this.show({ sessions: settledSessions.fresh, solves: settledSolves.fresh });
+        if (settledSessions.edited.length + settledSolves.edited.length) this.persist({ sessions: settledSessions.edited, solves: settledSolves.edited });
+        if (spare && solves.added && this.currentSolves.length === 0) {
+            const newest = incoming.solves.reduce((a, b) => (b.createdAt > a.createdAt ? b : a));
+            this.selectSession(newest.sessionId);
+            this.apply({ sessions: [deleteRecord(spare, now)] });
+        }
+        return { added: solves.added, known: new Set(incoming.solves.map((s) => s.id)).size - solves.added };
     }
 
     selectSession(id: string) {

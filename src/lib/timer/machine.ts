@@ -21,7 +21,7 @@ export interface Step {
 export const REST: Phase = { name: "rest" };
 
 export function step(phase: Phase, input: Input): Step {
-    if (input.type === "cancel") return phase.name === "holding" || phase.name === "ready" ? { phase: REST } : { phase };
+    if (input.type === "cancel") return { phase: phase.name === "running" ? phase : REST };
     switch (phase.name) {
         case "rest":
             return input.type === "press" ? { phase: { name: "holding", since: input.at } } : { phase };

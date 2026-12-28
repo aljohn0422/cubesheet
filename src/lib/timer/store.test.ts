@@ -122,12 +122,12 @@ describe("TimerStore", () => {
             ],
         });
         repo.solves.set("bad", { id: "bad", timeMs: -1 });
-        const prefs = memoryPrefs({ ...DEFAULT_PREFS, sessionId: "gone", window: "ao12", theme: "dark" });
+        const prefs = memoryPrefs({ ...DEFAULT_PREFS, sessionId: "gone", theme: "dark" });
         const store = new TimerStore(repo, prefs, clock());
         await store.load();
         expect(store.rejected).toBe(1);
         expect(store.current?.id).toBe(session.id);
-        expect(prefs.value).toEqual({ sessionId: session.id, window: "ao12", theme: "dark" });
+        expect(prefs.value).toEqual({ sessionId: session.id, theme: "dark" });
         expect(store.currentSolves.map((s) => s.scramble)).toEqual(["A", "B"]);
     });
 
