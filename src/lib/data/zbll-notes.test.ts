@@ -4,7 +4,7 @@ import { invertAlg, stickersAfter } from "$lib/cube/cube-state";
 import { FACES } from "$lib/cube/orientation";
 import { isCase } from "./util";
 import { zbllSubsets } from "./zbll";
-import { asInNote, edgesSeen, RIGHT_SIDE, zbllNotes } from "./zbll-notes";
+import { asInNote, edgesSeen, noteOf, RIGHT_SIDE, zbllNotes } from "./zbll-notes";
 
 const AUFS = ["", "U", "U2", "U'"];
 const LAST_TURNS = ["", ...FACES.flatMap((face) => [face, `${face}2`, `${face}'`])];
@@ -88,16 +88,27 @@ describe.each(Object.entries(zbllNotes))("the note for %s", (header, note) => {
     const related = cases.flatMap((c) => (c.from ? [[`${c.name} ${c.from.relation} ${c.from.name}`, c, c.from] as const] : []));
 
     it.each(related)("%s, move by move", (_, c, from) => {
-        const first = named(from.name);
+        const source = noteOf(from.name)!;
+        const first = source.note.rows.flatMap((row) => row.cases).find((other) => other.name === from.name && !other.otherSide)!;
+        if (source.note !== note) expect(first.from, "a case from another group follows from one to memorise").toBeUndefined();
         const expected = from.relation === "反手" ? opposite(turns(first.alg)) : turns(invertAlg(first.alg));
         expect(turns(c.alg)).toEqual(expected);
     });
 
     it("links every neighbour in a chain", () => {
         for (const chain of note.chains) {
-            expect(chain.filter((name) => !named(name).from)).toHaveLength(1);
+            expect(chain.filter((name) => !note.chains.flat().includes(named(name).from?.name ?? ""))).toHaveLength(1);
             for (const [i, name] of chain.slice(1).entries()) {
                 expect([named(name).from?.name === chain[i], named(chain[i]).from?.name === name]).toContain(true);
+            }
+        }
+    });
+
+    it("gives a chain the letter it has in the group it follows from", () => {
+        for (const [i, chain] of note.chains.entries()) {
+            for (const name of chain) {
+                const from = named(name).from?.name;
+                if (from) expect(noteOf(from)!.note.chains.findIndex((names) => names.includes(from)), name).toBe(i);
             }
         }
     });

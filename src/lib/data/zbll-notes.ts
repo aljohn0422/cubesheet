@@ -54,6 +54,155 @@ const noteCase = (name: string, alg: string, from?: NoteCase["from"]): NoteCase 
 const otherSide = (name: string, alg: string): NoteCase => ({ ...noteCase(name, alg), otherSide: true });
 
 export const zbllNotes: Record<string, GroupNote> = {
+    U4: {
+        rows: [
+            {
+                right: "R",
+                says: "後面兩格同色",
+                cases: [
+                    noteCase("U 38", "R U2 R' U' R U' R D' R U2 R' D R U2 R"),
+                    noteCase("U 41", "y x' R2 D2 R' U2 R D2 R' U2 R' x"),
+                    noteCase("U 46", "R U' R' U' R U' R' U R' D' R U R' D R2 U R'"),
+                ],
+            },
+            {
+                right: "L",
+                says: "前面兩格同色",
+                cases: [
+                    noteCase("U 40", "R' U2 R U R' U R' D R' U2 R D' R' U2 R'", {
+                        name: "U 38",
+                        relation: "反手",
+                    }),
+                    noteCase("U 42", "y' x R2 D2 R U2 R' D2 R U2 R x'", {
+                        name: "U 41",
+                        relation: "反手",
+                    }),
+                    noteCase("U 45", "R' U R U R' U R U' R D R' U' R D' R2 U' R", {
+                        name: "U 46",
+                        relation: "反手",
+                    }),
+                ],
+            },
+            {
+                right: "B",
+                says: "中間是藍色",
+                cases: [
+                    noteCase("U 48", "y' R U2 R' U' R U' R D R' U R D' R' U' R'"),
+                    noteCase("U 47", "y R' U2 R U R' U R' D' R U' R' D R U R", {
+                        name: "U 48",
+                        relation: "反手",
+                    }),
+                    noteCase("U 43", "y F R U' R' U R U R' U R U' R' F'"),
+                ],
+            },
+            {
+                right: "F",
+                says: "中間是綠色",
+                cases: [
+                    noteCase("U 37", "y' R U R' U R U R' U2 R U' R2 D' R U' R' D R"),
+                    noteCase("U 39", "y R' U' R U' R' U' R U2 R' U R2 D R' U R D' R'", {
+                        name: "U 37",
+                        relation: "反手",
+                    }),
+                    noteCase("U 44", "y' R U' R2 F R U R U' R2 F' R U' F' U F"),
+                ],
+            },
+        ],
+        chains: [
+            ["U 38", "U 40"],
+            ["U 41", "U 42"],
+            ["U 46", "U 45"],
+            ["U 48", "U 47"],
+            ["U 43"],
+            ["U 37", "U 39"],
+            ["U 44"],
+        ],
+    },
+    T4: {
+        rows: [
+            {
+                right: "R",
+                says: "後面兩格同色",
+                cases: [
+                    noteCase("T 38", "y R' U2 R' D' R U2 R' D R' U R' U R U2 R'", {
+                        name: "U 38",
+                        relation: "倒轉",
+                    }),
+                    noteCase("T 41", "x R' U2 R' D2 R U2 R' D2 R2 x'", {
+                        name: "T 42",
+                        relation: "反手",
+                    }),
+                    noteCase("T 46", "y2 R U R D R' U' R D' R' U R' U R U2 R'", {
+                        name: "U 48",
+                        relation: "倒轉",
+                    }),
+                ],
+            },
+            {
+                right: "L",
+                says: "前面兩格同色",
+                cases: [
+                    noteCase("T 40", "y' R U2 R D R' U2 R D' R U' R U' R' U2 R", {
+                        name: "T 38",
+                        relation: "反手",
+                    }),
+                    noteCase("T 42", "x' R U2 R D2 R' U2 R D2 R2 x", {
+                        name: "U 41",
+                        relation: "倒轉",
+                    }),
+                    noteCase("T 45", "y2 R' U' R' D' R U R' D R U' R U' R' U2 R", {
+                        name: "T 46",
+                        relation: "反手",
+                    }),
+                ],
+            },
+            {
+                right: "B",
+                says: "中間是藍色",
+                cases: [
+                    noteCase("T 48", "y' R U' R2 D' R U' R' D R U' R U R' U R U R'", {
+                        name: "U 46",
+                        relation: "倒轉",
+                    }),
+                    noteCase("T 47", "y R' U R2 D R' U R D' R' U R' U' R U' R' U' R", {
+                        name: "T 48",
+                        relation: "反手",
+                    }),
+                    noteCase("T 43", "y' F R U R' U' R U' R' U' R U R' F'", {
+                        name: "U 43",
+                        relation: "倒轉",
+                    }),
+                ],
+            },
+            {
+                right: "F",
+                says: "中間是綠色",
+                cases: [
+                    noteCase("T 37", "y R' D' R U R' D R2 U R' U2 R U' R' U' R U' R'", {
+                        name: "U 37",
+                        relation: "倒轉",
+                    }),
+                    noteCase("T 39", "y' R D R' U' R D' R2 U' R U2 R' U R U R' U R", {
+                        name: "T 37",
+                        relation: "反手",
+                    }),
+                    noteCase("T 44", "y F' U' F U R' F R2 U R' U' R' F' R2 U R'", {
+                        name: "U 44",
+                        relation: "倒轉",
+                    }),
+                ],
+            },
+        ],
+        chains: [
+            ["T 38", "T 40"],
+            ["T 42", "T 41"],
+            ["T 48", "T 47"],
+            ["T 46", "T 45"],
+            ["T 43"],
+            ["T 37", "T 39"],
+            ["T 44"],
+        ],
+    },
     U3: {
         rows: [
             {
@@ -697,6 +846,11 @@ export const zbllNotes: Record<string, GroupNote> = {
 };
 
 const moves = (alg: string) => algTokens(alg).filter((move) => !/^[xyz]/.test(move)).join(" ").replaceAll("2'", "2");
+
+export function noteOf(name: string): { group: string; note: GroupNote } | undefined {
+    const found = Object.entries(zbllNotes).find(([, { chains }]) => chains.flat().includes(name));
+    return found && { group: found[0], note: found[1] };
+}
 
 function solves(setup: string, alg: string): boolean {
     return LAST_TURNS.some((last) => {
