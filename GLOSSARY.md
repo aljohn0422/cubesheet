@@ -9,7 +9,7 @@ Domain terms used in code, ADRs and reviews. Page text uses the Chinese names.
 - **Case presentation**: what a case card shows, worked out from a case: each line's start state (`setup`, with `x2` in front), bracket groups and move count. `$lib/case-presentation.ts`.
 - **Stage**: how much of the cube a diagram or player shows: `f2l` and `oll` grey out the rest, `ll` shows the whole last layer.
 - **Note**: how to recognise and memorise one ZBLL subgroup, such as Pi 5. `$lib/data/zbll-notes.ts`, ADR 0020.
-- **Chain**: cases in a note whose algorithms follow from one another by 倒轉 (the inverse) or 反手 (every turn the other way, in the same order: a front-back mirror) or 倒著唸 (the same turns from last to first, which is both of them together). One of them is memorised. Labelled A, B, C on the page, by the user's choice.
+- **Chain**: cases in a note whose algorithms follow from one another by 倒轉 (the inverse) or 反手 (every turn the other way, in the same order: a front-back mirror) or 倒序 (the same turns from last to first, which is both of them together). One of them is memorised. Labelled A, B, C on the page, by the user's choice.
 - **Hold rotation**: the rotation that turns a scrambled cube yellow side up (`z2` in the cross trainer, `x2` for cases). Only the module that owns a view knows its hold rotation.
 - **Hold**: how the player holds a smart cube, named by the colours on top and in front, such as 黃上藍前. One of 24. See ADR 0017.
 - **Practice step**: one thing the player does while practising an algorithm with a smart cube: a move with any cube rotation before it, or two moves on opposite faces that can be done in either order. `$lib/cube/alg-steps.ts`.

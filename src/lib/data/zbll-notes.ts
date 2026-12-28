@@ -4,7 +4,7 @@ import { FACES, type Face } from "$lib/cube/orientation";
 import type { AlgCase, AlgSection } from "./types";
 import { isCase } from "./util";
 
-export type Relation = "倒轉" | "反手" | "倒著唸";
+export type Relation = "倒轉" | "反手" | "倒序";
 
 export interface NoteCase extends AlgCase {
     from?: { name: string; relation: Relation };
@@ -62,12 +62,12 @@ export const zbllNotes: Record<string, GroupNote> = {
                 cases: [
                     noteCase("S 15", "y' R2 D' R U2 R' D R U R U' R' U R U' R' U2 R", {
                         name: "S 16",
-                        relation: "倒著唸",
+                        relation: "倒序",
                     }),
                     noteCase("S 17", "y F R' U R U F' R' U F U F' R"),
                     noteCase("S 24", "R2 D' R U' R' D R U' R U R' U R", {
                         name: "S 23",
-                        relation: "倒著唸",
+                        relation: "倒序",
                     }),
                 ],
             },
@@ -78,7 +78,7 @@ export const zbllNotes: Record<string, GroupNote> = {
                     noteCase("S 16", "R U2 R' U' R U R' U' R U R D R' U2 R D' R2"),
                     noteCase("S 14", "y' R D R' U2 R D' R2 U R U2 R' U' R U' R' U' R", {
                         name: "S 13",
-                        relation: "倒著唸",
+                        relation: "倒序",
                     }),
                     noteCase("S 20", "y2 R U' R' U' R U R D R' U2 R D' R2 U R U2 R'"),
                 ],
@@ -99,7 +99,7 @@ export const zbllNotes: Record<string, GroupNote> = {
                     noteCase("S 22", "R U R' U R U' R D R' U R D' R' U2 R'"),
                     noteCase("S 21", "y R' U2 R' D' R U R' D R U' R U R' U R", {
                         name: "S 22",
-                        relation: "倒著唸",
+                        relation: "倒序",
                     }),
                     noteCase("S 19", "y R U R' U R U' R D R' U R r' U2 r D' R2"),
                 ],

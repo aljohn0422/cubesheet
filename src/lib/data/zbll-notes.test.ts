@@ -97,7 +97,7 @@ describe.each(Object.entries(zbllNotes))("the note for %s", (header, note) => {
         const expected = {
             反手: opposite(turns(first.alg)),
             倒轉: turns(invertAlg(first.alg)),
-            倒著唸: turns(first.alg).reverse(),
+            倒序: turns(first.alg).reverse(),
         };
         expect(turns(c.alg)).toEqual(expected[from.relation]);
     });
