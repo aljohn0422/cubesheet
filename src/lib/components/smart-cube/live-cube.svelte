@@ -6,6 +6,8 @@
 
     let { facelets, label }: { facelets: string; label: string } = $props();
 
+    const MAX_RATIO = 2;
+
     let canvas: HTMLCanvasElement;
     let renderer: CubeRenderer | null = null;
     let failed = $state(false);
@@ -35,7 +37,7 @@
         const restore = () => cube.setUp();
         canvas.addEventListener("webglcontextlost", keepContext);
         canvas.addEventListener("webglcontextrestored", restore);
-        const observer = new ResizeObserver(() => cube.resize(canvas.clientWidth, devicePixelRatio));
+        const observer = new ResizeObserver(() => cube.resize(canvas.clientWidth, Math.min(devicePixelRatio, MAX_RATIO)));
         observer.observe(canvas);
         let request = requestAnimationFrame(function draw(now) {
             cube.frame(now);

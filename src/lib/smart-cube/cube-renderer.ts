@@ -1,9 +1,10 @@
 import { FACELET_FACES, pieceMesh, PIECES, roundedCube, type Piece } from "./cube-geometry";
 import type { Part } from "./alg-steps";
-import { FRAGMENT_SHADER, VERTEX_SHADER } from "./cube-shaders";
+import { FRAGMENT_SHADER, GROUND_FRAGMENT_SHADER, GROUND_VERTEX_SHADER, VERTEX_SHADER } from "./cube-shaders";
 import {
     angleBetween,
     blend,
+    conjugate,
     FACE_NORMALS,
     fromAxisAngle,
     IDENTITY,
@@ -13,6 +14,24 @@ import {
     type Vec3,
 } from "./orientation";
 import { parseMove } from "./scramble-tracker";
+
+interface Shape {
+    axis: Vec3;
+    layers: number[];
+    angle: number;
+}
+
+interface Demo {
+    rotations: Quat[];
+    shape: Shape;
+}
+
+interface Program {
+    program: WebGLProgram;
+    uniform: (name: string) => WebGLUniformLocation | null;
+}
+
+const WHOLE: Shape = { axis: [1, 0, 0], layers: [], angle: 0 };
 
 interface Turn {
     axis: number;
@@ -32,7 +51,8 @@ const PLASTIC: Record<string, Vec3> = {
 const CORE_COLOR: Vec3 = [0.13, 0.13, 0.15];
 
 const CAMERA_DISTANCE = 11;
-const ZOOM = 3.6;
+const ZOOM = 3.4;
+const GROUND_GAP = 0.02;
 const VIEW = multiply(fromAxisAngle([1, 0, 0], 0.737), fromAxisAngle([0, 1, 0], -0.52));
 const CORE_SIZE = 1.32;
 const TURN_MS = 180;
@@ -50,15 +70,23 @@ function compile(gl: WebGL2RenderingContext, type: number, source: string): WebG
     return shader;
 }
 
-function link(gl: WebGL2RenderingContext): WebGLProgram {
+function link(gl: WebGL2RenderingContext, vertex: string, fragment: string): Program {
     const program = gl.createProgram();
-    gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, VERTEX_SHADER));
-    gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER));
+    gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, vertex));
+    gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, fragment));
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) {
         throw new Error(gl.getProgramInfoLog(program) ?? "Shader failed");
     }
-    return program;
+    const locations = new Map<string, WebGLUniformLocation | null>();
+    const uniform = (name: string) => {
+        if (!locations.has(name)) locations.set(name, gl.getUniformLocation(program, name));
+        return locations.get(name)!;
+    };
+    gl.useProgram(program);
+    gl.uniform1f(uniform("cameraDistance"), CAMERA_DISTANCE);
+    gl.uniform1f(uniform("zoom"), ZOOM);
+    return { program, uniform };
 }
 
 function addMesh(gl: WebGL2RenderingContext, program: WebGLProgram, mesh: Float32Array) {
@@ -74,13 +102,26 @@ function addMesh(gl: WebGL2RenderingContext, program: WebGLProgram, mesh: Float3
     return { array, count: mesh.length / 6 };
 }
 
+function addGround(gl: WebGL2RenderingContext, program: WebGLProgram) {
+    const array = gl.createVertexArray();
+    gl.bindVertexArray(array);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, 1, 1, 1, -1, -1, 1, -1]), gl.STATIC_DRAW);
+    const location = gl.getAttribLocation(program, "corner");
+    gl.enableVertexAttribArray(location);
+    gl.vertexAttribPointer(location, 2, gl.FLOAT, false, 0, 0);
+    return array;
+}
+
 const axisVector = (axis: number): Vec3 => [0, 1, 2].map((i) => (i === axis ? 1 : 0)) as Vec3;
 
 export class CubeRenderer {
     #gl: WebGL2RenderingContext;
     #pieces!: ReturnType<typeof addMesh>[];
     #core!: ReturnType<typeof addMesh>;
-    #uniform!: (name: string) => WebGLUniformLocation | null;
+    #cube!: Program;
+    #ground!: Program;
+    #groundArray!: WebGLVertexArrayObject;
     #facelets: string;
     #target: Quat = IDENTITY;
     #shown: Quat = IDENTITY;
@@ -99,19 +140,15 @@ export class CubeRenderer {
 
     setUp() {
         const gl = this.#gl;
-        const program = link(gl);
-        const locations = new Map<string, WebGLUniformLocation | null>();
-        this.#uniform = (name) => {
-            if (!locations.has(name)) locations.set(name, gl.getUniformLocation(program, name));
-            return locations.get(name)!;
-        };
-        gl.useProgram(program);
+        this.#ground = link(gl, GROUND_VERTEX_SHADER, GROUND_FRAGMENT_SHADER);
+        this.#groundArray = addGround(gl, this.#ground.program);
+        gl.uniform4fv(this.#ground.uniform("room"), VIEW);
+        this.#cube = link(gl, VERTEX_SHADER, FRAGMENT_SHADER);
+        const { program } = this.#cube;
         this.#pieces = PIECES.map((piece) => addMesh(gl, program, pieceMesh(piece.position)));
         this.#core = addMesh(gl, program, roundedCube(1, 0.999, 12));
         gl.enable(gl.DEPTH_TEST);
         gl.enable(gl.CULL_FACE);
-        gl.uniform1f(this.#uniform("cameraDistance"), CAMERA_DISTANCE);
-        gl.uniform1f(this.#uniform("zoom"), ZOOM);
         gl.uniform3fv(this.#uniform("core"), CORE_COLOR);
         gl.uniform3fv(
             this.#uniform("faceNormals"),
@@ -152,7 +189,7 @@ export class CubeRenderer {
         this.#dirty = true;
     }
 
-    #demoRotations(now: number): { rotations: Quat[]; open: number } | null {
+    #demoRotations(now: number): Demo | null {
         if (!this.#demo || now < this.#demo.start) return null;
         const { parts, start, speed } = this.#demo;
         const elapsed = (now - start) * speed;
@@ -166,7 +203,13 @@ export class CubeRenderer {
             left -= lengths[i];
             return share * share * (3 - 2 * share);
         });
-        const open = Math.max(...parts.map((part, i) => Math.abs(Math.sin(progress[i] * part.quarters * Math.PI))));
+        const moving = Math.max(0, progress.findIndex((share) => share < 1));
+        const { axis, layers, quarters } = parts[moving];
+        const shape = {
+            axis: axis.map(Math.round) as Vec3,
+            layers,
+            angle: ((progress[moving] % 1) * quarters * Math.PI) / 2,
+        };
         const rotations = PIECES.map((piece) =>
             parts.reduce<Quat>((rotation, { axis, layers, quarters }, i) => {
                 const layer = Math.round(rotate(rotation, piece.position).reduce((sum, n, k) => sum + n * axis[k], 0));
@@ -174,7 +217,7 @@ export class CubeRenderer {
                 return multiply(fromAxisAngle(axis, (progress[i] * quarters * Math.PI) / 2), rotation);
             }, IDENTITY),
         );
-        return { rotations, open };
+        return { rotations, shape };
     }
 
     #angle(now: number): number {
@@ -204,14 +247,18 @@ export class CubeRenderer {
         const gl = this.#gl;
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         const view = multiply(VIEW, this.#shown);
+        const turn = this.#turn;
+        const demo = turn ? null : this.#demoRotations(now);
+        const turned = turn && { axis: axisVector(turn.axis), layers: [turn.layer], angle: this.#angle(now) };
+        const shape = turned ?? demo?.shape ?? WHOLE;
+
+        this.#drawGround(view, shape);
+        gl.useProgram(this.#cube.program);
+        this.#setShape(this.#cube, view, shape);
         this.#drawCore(view);
 
-        const turn = this.#turn;
-        const turning = turn ? multiply(view, fromAxisAngle(axisVector(turn.axis), this.#angle(now))) : view;
+        const turning = turned ? multiply(view, fromAxisAngle(turned.axis, turned.angle)) : view;
         gl.uniform1f(this.#uniform("size"), 1);
-        const demo = turn ? null : this.#demoRotations(now);
-        const open = turn ? Math.abs(Math.sin(this.#angle(now) * 2)) : (demo?.open ?? 0);
-        gl.uniform1f(this.#uniform("closed"), 1 - open);
         for (const [i, piece] of PIECES.entries()) {
             if (demo) {
                 this.#drawPiece(i, piece, multiply(view, demo.rotations[i]));
@@ -220,6 +267,31 @@ export class CubeRenderer {
             const moves = turn !== null && piece.position[turn.axis] === turn.layer;
             this.#drawPiece(i, piece, moves ? turning : view);
         }
+    }
+
+    #uniform(name: string) {
+        return this.#cube.uniform(name);
+    }
+
+    #setShape({ uniform }: Program, view: Quat, { axis, layers, angle }: Shape) {
+        const gl = this.#gl;
+        gl.uniform4fv(uniform("body"), view);
+        gl.uniform3fv(uniform("turnAxis"), axis);
+        gl.uniform1f(uniform("turnAngle"), angle);
+        gl.uniform3fv(uniform("turnLayers"), [-1, 0, 1].map((layer) => (layers.includes(layer) ? 1 : 0)));
+    }
+
+    #drawGround(view: Quat, shape: Shape) {
+        const gl = this.#gl;
+        const up = rotate(conjugate(this.#shown), FACE_NORMALS.U);
+        const reach = up.reduce((sum, part) => sum + Math.abs(part) * 1.5, 0);
+        gl.useProgram(this.#ground.program);
+        this.#setShape(this.#ground, view, shape);
+        gl.uniform1f(this.#ground.uniform("height"), reach + GROUND_GAP);
+        gl.bindVertexArray(this.#groundArray);
+        gl.disable(gl.DEPTH_TEST);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        gl.enable(gl.DEPTH_TEST);
     }
 
     #drawCore(view: Quat) {
