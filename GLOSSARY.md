@@ -4,7 +4,7 @@ Domain terms used in code, ADRs and reviews. Page text uses the Chinese names.
 
 - **Case**: one situation an algorithm solves, such as OLL21 or ZBLL U 9. Stored as an `AlgCase`: a name, the main algorithm, optional alternatives, and for ZBLL a `setup` state.
 - **Alg set**: the cases of one chapter, grouped into sections (`AlgSection`), such as F2L, OLL, PLL, 進階 F2L or ZBLL. The chapter's 收錄 count is the number of cases in its alg set.
-- **Line**: one algorithm shown on a case card: the main line or an alternative (或). Each shows a move count (步) that leaves out whole-cube rotations.
+- **Line**: one algorithm shown on a case card: the main line or an alternative (或). Each shows a move count, written `(13)`, that leaves out whole-cube rotations.
 - **Diagram**: the 2D picture of a case, drawn from the start state of its main line. `$lib/cube/diagram.ts`, ADR 0019.
 - **Case presentation**: what a case card shows, worked out from a case: each line's start state (`setup`, with `x2` in front), bracket groups and move count. `$lib/case-presentation.ts`.
 - **Stage**: how much of the cube a diagram or player shows: `f2l` and `oll` grey out the rest, `ll` shows the whole last layer.

@@ -72,9 +72,10 @@
                             >
                                 <CaseDiagram setup={line.setup} stage="ll" size={80} />
                                 <span class="min-w-0">
-                                    <span class="block text-xs font-medium leading-5 {c.from ? 'text-fg-2' : 'text-brand-deep'}"
-                                        ><span class="mr-1.5 text-sm font-bold">{at.letter}</span>{c.name}</span
-                                    >
+                                    <span class="mb-0.5 flex items-center gap-2 text-sm font-semibold text-fg md:justify-center">
+                                        <span class="min-w-6 rounded px-1.5 text-center font-bold {c.from ? 'bg-mute' : 'bg-brand'}">{at.letter}</span>
+                                        {c.name}
+                                    </span>
                                     <span class="block text-base leading-[1.625rem] md:text-sm md:leading-6">
                                         {#each c.lines as text, i}
                                             <span class="block"><AlgText alg={i ? text : `${c.turn} ${text}`} /></span>

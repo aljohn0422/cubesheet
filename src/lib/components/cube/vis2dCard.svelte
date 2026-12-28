@@ -1,5 +1,6 @@
 <script lang="ts">
     import * as Dialog from "$lib/components/ui/dialog/index.js";
+    import MoveCount from "$lib/components/move-count.svelte";
     import { presentCase, type CaseLine } from "$lib/case-presentation";
     import type { AlgCase, Stage } from "$lib/data/types";
     import AlgText from "./alg-text.svelte";
@@ -18,7 +19,7 @@
 </script>
 
 {#snippet count(line: CaseLine)}
-    <span class="shrink-0 text-xs font-normal tabular-nums text-fg-2">{line.moves} 步</span>
+    <span class="shrink-0 text-xs font-normal tabular-nums text-fg-2"><MoveCount moves={line.moves} /></span>
 {/snippet}
 
 <div
