@@ -76,11 +76,13 @@
             onpointerdown={loadPlayer}
             class="flex w-full flex-1 items-start gap-4 p-4 text-left transition-colors hover:bg-soft active:bg-mute"
         >
-            <CubeImage alg={view.diagram} {stage} pzl={cubeSize} size={88} {...image} />
+            <CubeImage alg={view.diagram} {stage} pzl={cubeSize} size={80} {...image} />
             <div class="min-w-0 flex-1">
-                <p class="text-sm font-semibold text-fg">{name}</p>
-                <p class="mt-1 text-balance">{@render algText(view.main)}</p>
-                <p class="mt-1.5 text-xs tabular-nums text-fg-2">{view.main.moves} 步</p>
+                <p class="flex items-baseline justify-between gap-3 text-sm font-semibold text-fg">
+                    {name}
+                    <span class="shrink-0 text-xs font-normal tabular-nums text-fg-2">{view.main.moves} 步</span>
+                </p>
+                <p class="mt-1 text-balance text-alg">{@render algText(view.main)}</p>
             </div>
         </Dialog.Trigger>
         {@render playerDialog(name, view.main.alg)}
@@ -92,7 +94,7 @@
                 class="flex min-h-11 w-full items-baseline gap-3 border-t border-divider px-4 py-2.5 text-left transition-colors hover:bg-soft active:bg-mute"
             >
                 <span class="shrink-0 text-xs text-fg-2">或</span>
-                <span class="min-w-0 flex-1 text-balance">{@render algText(alternative, "text-sm")}</span>
+                <span class="min-w-0 flex-1 text-balance text-sm">{@render algText(alternative, "text-sm")}</span>
                 <span class="shrink-0 text-xs tabular-nums text-fg-2">{alternative.moves} 步</span>
             </Dialog.Trigger>
             {@render playerDialog(`${name}（替代公式）`, alternative.alg)}

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { BODY, restyleDiagram } from "./restyle-diagram";
 
     let {
         alg,
@@ -9,7 +10,6 @@
         arrow = undefined as string | undefined,
         rotation = "",
         fc = undefined as string | undefined,
-        cc = "black",
     }: {
         alg: string;
         size?: number;
@@ -19,7 +19,6 @@
         arrow?: string;
         rotation?: string;
         fc?: string;
-        cc?: string;
     } = $props();
 
     let container: HTMLDivElement;
@@ -40,7 +39,7 @@
                       .join(",")
                 : undefined,
             fc,
-            cc,
+            cc: BODY,
         };
         return Object.entries(params)
             .filter(([, value]) => value !== undefined)
@@ -69,6 +68,7 @@
                 }
                 container.replaceChildren();
                 cubeSVG(container, options);
+                restyleDiagram(container.querySelector("svg")!);
                 status = "ready";
             })
             .catch((err) => {

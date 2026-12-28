@@ -25,9 +25,9 @@
     {onclick}
 >
     {#if alg}
-        <CubeImage {alg} {stage} size={52} />
+        <CubeImage {alg} {stage} size={48} />
     {:else}
-        <svg viewBox="0 0 52 52" class="size-[52px]" aria-hidden="true">
+        <svg viewBox="0 0 52 52" class="size-12" aria-hidden="true">
             {#each [0, 1, 2] as row}
                 {#each [0, 1, 2] as col}
                     <rect

@@ -287,7 +287,7 @@ Soft, consistent corners in three steps plus the pill. 12px for framed panels (r
 - **Badge:** Soft Panel pill, 12px medium Secondary Grey, tabular numerals; counts and 未收錄.
 
 ### Cards / Containers
-- **Case cell (Vis2dCard):** a cell in a ruled 12px grid, 16px padding, an 88px cube diagram beside the case name, the formula and a move count. Hover Soft Panel, pressed Pressed Panel; the whole cell opens the player dialog. Alternatives are extra 44px rows under a hairline, prefixed 或, and rows align across a section with subgrid. Group breaks inside a grid are an 8px Soft Panel strip.
+- **Case cell (Vis2dCard):** a cell in a ruled 12px grid, 16px padding, an 80px cube diagram (rounded stickers in the site's cube colours, no outer margin) beside one line with the case name and, at the right edge, the move count, then the formula. Alternatives keep their count at the same right edge. Hover Soft Panel, pressed Pressed Panel; the whole cell opens the player dialog. Alternatives are extra 44px rows under a hairline, prefixed 或, and rows align across a section with subgrid. Group breaks inside a grid are an 8px Soft Panel strip.
 - **Tip:** full Yellow Tint, 8px corners, 12px by 16px padding, 14px semibold Deep Amber title over body text.
 - **Figure:** a ruled 12px frame of two cells with a 14px Secondary Grey caption below.
 - **Pager card:** 8px hairline card, 12px caption over a 14px semibold Amber Ink title; the border turns Amber Ink on hover. Previous left, next right-aligned, two columns from 640px.
@@ -316,7 +316,7 @@ Soft, consistent corners in three steps plus the pill. 12px for framed panels (r
 A 384px white dialog with 12px corners and the Float shadow. Under 640px it fills the screen width less 16px, the cube fills the dialog as far as the height allows, and formulas grow to 18 and 20px, since the phone often stands beside the cube. The case name heads it over a hairline; a 224px 3D twisty player sits above one control row (restart, step back, yellow play, step forward), the code-chip alg viewer with the current move shown in greyscale, and the speed picker (0.5× to 2×). The player module lazy-loads on idle.
 
 ### Case Tile Picker
-72px-wide tiles with a 52px diagram over a 12px semibold label, 8px hairline corners. Hover Strong Hairline border on Soft Panel; selected Amber Ink border on Yellow Tint with a Deep Amber label. 「全部」 is an authored blank 3x3 drawing.
+72px-wide tiles with a 48px diagram over a 12px semibold label, 8px hairline corners. Hover Strong Hairline border on Soft Panel; selected Amber Ink border on Yellow Tint with a Deep Amber label. 「全部」 is an authored blank 3x3 drawing.
 
 ### Timer (full-screen tool)
 `fullscreen: true` in `navGroups` drops the top bar, sidebar and pager. The page uses the One Half editor theme. It follows the system setting until the sun/moon button beside 首頁 is pressed; from then on this device remembers light or dark. Each colour is written once as `light-dark(light, dark)`, and the button only sets `color-scheme` on the page:
