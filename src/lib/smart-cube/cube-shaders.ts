@@ -7,6 +7,7 @@ uniform float size;
 uniform float cameraDistance;
 uniform float zoom;
 out vec3 local;
+out vec3 coatNormal;
 out vec3 worldNormal;
 out vec3 world;
 
@@ -18,6 +19,7 @@ void main() {
     local = position;
     world = turn(rotation, position * size + offset);
     worldNormal = turn(rotation, normal);
+    coatNormal = turn(rotation, normal + position * 0.16);
     float depth = cameraDistance - world.z;
     float near = cameraDistance - 4.0;
     float far = cameraDistance + 4.0;
@@ -28,6 +30,7 @@ void main() {
 export const FRAGMENT_SHADER = `#version 300 es
 precision highp float;
 in vec3 local;
+in vec3 coatNormal;
 in vec3 worldNormal;
 in vec3 world;
 uniform vec3 faceNormals[6];
@@ -35,6 +38,20 @@ uniform vec4 plastics[6];
 uniform vec3 core;
 uniform float cameraDistance;
 out vec4 color;
+
+float lamp(vec3 ray, vec3 direction, vec3 across, vec2 halfSize, float blur) {
+    vec3 along = cross(direction, across);
+    vec2 at = abs(vec2(dot(ray, across), dot(ray, along))) - halfSize;
+    vec2 inside = 1.0 - smoothstep(vec2(-blur), vec2(blur), at);
+    return inside.x * inside.y * step(0.0, dot(ray, direction));
+}
+
+float studio(vec3 ray) {
+    float room = 0.10 + 0.22 * smoothstep(-0.2, 1.0, ray.y);
+    float above = lamp(ray, normalize(vec3(-0.25, 0.93, -0.28)), vec3(0.966, 0.259, 0.0), vec2(0.30, 0.17), 0.035);
+    float side = lamp(ray, normalize(vec3(-0.75, -0.25, 0.6)), vec3(0.625, 0.0, 0.781), vec2(0.07, 0.42), 0.03);
+    return room + 2.6 * above + 1.3 * side;
+}
 
 void main() {
     vec3 plastic = core;
@@ -66,9 +83,11 @@ void main() {
     vec3 base = pow(plastic, vec3(2.2));
     float light = 0.58 + 0.06 * n.y + 0.24 * max(dot(n, sun), 0.0) + 0.34 * max(dot(n, fill), 0.0);
     vec3 lit = base * light * (1.0 - 0.4 * groove) * (1.0 - 0.45 * groove * smoothstep(0.36, 0.47, nearest)) * (1.0 - 0.3 * joint);
-    float shine = pow(max(dot(n, normalize(sun + eye)), 0.0), 48.0) * 0.16;
-    float rim = pow(1.0 - max(dot(n, eye), 0.0), 3.0);
-    lit = lit * (1.0 - 0.35 * rim) + shine * (1.0 - groove);
+    vec3 coat = normalize(coatNormal);
+    float facing = max(dot(coat, eye), 0.0);
+    float mirror = 0.045 + 0.5 * pow(1.0 - facing, 5.0);
+    float shine = mirror * studio(reflect(-eye, coat)) * (1.0 - groove);
+    lit = lit * (1.0 - 0.3 * pow(1.0 - facing, 3.0)) + shine;
     color = vec4(pow(min(lit, vec3(1.0)), vec3(1.0 / 2.2)), 1.0);
 }
 `;

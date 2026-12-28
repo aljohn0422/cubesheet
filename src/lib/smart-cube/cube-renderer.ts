@@ -31,9 +31,9 @@ const CORE_COLOR: Vec3 = [0.13, 0.13, 0.15];
 
 const CAMERA_DISTANCE = 11;
 const ZOOM = 3.6;
-const VIEW = multiply(fromAxisAngle([1, 0, 0], 0.65), fromAxisAngle([0, 1, 0], -0.52));
+const VIEW = multiply(fromAxisAngle([1, 0, 0], 0.737), fromAxisAngle([0, 1, 0], -0.52));
 const PIECE_HALF = 0.497;
-const PIECE_RADIUS = 0.105;
+const PIECE_RADIUS = 0.14;
 const ROUND_STEPS = 5;
 const CORE_SIZE = 1.4;
 const TURN_MS = 180;
