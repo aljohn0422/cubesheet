@@ -50,6 +50,138 @@ export function edgesSeen(c: AlgCase): { right: Face; front: Face } {
 const noteCase = (name: string, alg: string, from?: NoteCase["from"]): NoteCase => ({ name, alg, from, setup: sameColors(invertAlg(alg)) });
 
 export const zbllNotes: Record<string, GroupNote> = {
+    T3: {
+        rows: [
+            {
+                right: "L",
+                says: "三格同色",
+                cases: [
+                    noteCase("T 26", "y2 R U R D R' U' R D' R' U2 R' U' R U' R'"),
+                    noteCase("T 28", "y2 R' U' R' D' R U R' D R U2 R U R' U R", {
+                        name: "T 26",
+                        relation: "反手",
+                    }),
+                    noteCase("T 32", "y R' U' R2 U R' F' R U R' U' R' F R2 U' R' U' R' U R"),
+                ],
+            },
+            {
+                right: "R",
+                says: "中間是對面色",
+                cases: [
+                    noteCase("T 34", "y' R U R' U R U' R' U' L' U2 R U2 R' U2 L"),
+                    noteCase("T 33", "y R' U' R U' R' U R U L U2 R' U2 R U2 L'", {
+                        name: "T 34",
+                        relation: "反手",
+                    }),
+                    noteCase("T 31", "y r U' r U2 R' F R U2 r2 F"),
+                ],
+            },
+            {
+                right: "F",
+                says: "中間和前角同色",
+                cases: [
+                    noteCase("T 36", "L' U2 R U2 R' U2 L U R U R' U' R U' R'", {
+                        name: "T 34",
+                        relation: "倒轉",
+                    }),
+                    noteCase("T 27", "y R U' R' U2 L R U' R' U L'"),
+                    noteCase("T 29", "y' F R U' R' U' R U2 R' U' F' R' U' R U' R' U2 R"),
+                ],
+            },
+            {
+                right: "B",
+                says: "中間是前角對面色",
+                cases: [
+                    noteCase("T 35", "L U2 R' U2 R U2 L' U' R' U' R U R' U R", {
+                        name: "T 36",
+                        relation: "反手",
+                    }),
+                    noteCase("T 25", "y' R' U R U2 L' R' U R U' L", {
+                        name: "T 27",
+                        relation: "反手",
+                    }),
+                    noteCase("T 30", "y' R' U2 R U R' U R F U R U2 R' U R U R' F'", {
+                        name: "T 29",
+                        relation: "倒轉",
+                    }),
+                ],
+            },
+        ],
+        chains: [
+            ["T 26", "T 28"],
+            ["T 32"],
+            ["T 33", "T 34", "T 36", "T 35"],
+            ["T 31"],
+            ["T 27", "T 25"],
+            ["T 29", "T 30"],
+        ],
+    },
+    T5: {
+        rows: [
+            {
+                right: "L",
+                says: "三格同色",
+                cases: [
+                    noteCase("T 60", "R U R' U R U R2 D' r U2 r' D R2 U R'"),
+                    noteCase("T 51", "R' U' R U' R' U' R2 D r' U2 r D' R2 U' R", {
+                        name: "T 60",
+                        relation: "反手",
+                    }),
+                    noteCase("T 53", "y r2 U R' U' r' F R F' U R' U' r' F R F'"),
+                ],
+            },
+            {
+                right: "R",
+                says: "中間和前角同色",
+                cases: [
+                    noteCase("T 59", "y R U R' U' R2 D R' U2 R D' R2 U2 R U2 R'"),
+                    noteCase("T 49", "y' R' U' R U R2 D' R U2 R' D R2 U2 R' U2 R", {
+                        name: "T 59",
+                        relation: "反手",
+                    }),
+                    noteCase("T 54", "y R2 F R U R' U' R' F' R' U' R2 U2 R U2 R"),
+                ],
+            },
+            {
+                right: "B",
+                says: "中間是藍色",
+                cases: [
+                    noteCase("T 52", "y R U2 R' U2 R2 D R' U2 R D' R2 U R U' R'", {
+                        name: "T 59",
+                        relation: "倒轉",
+                    }),
+                    noteCase("T 50", "y' F U' R2 U R' U R U2 R2 U' R U2 R' F'"),
+                    noteCase("T 56", "y' R' U R2 D r' U2 r D' R2 U' R", {
+                        name: "T 55",
+                        relation: "反手",
+                    }),
+                ],
+            },
+            {
+                right: "F",
+                says: "中間是綠色",
+                cases: [
+                    noteCase("T 57", "y' R' U2 R U2 R2 D' R U2 R' D R2 U' R' U R", {
+                        name: "T 52",
+                        relation: "反手",
+                    }),
+                    noteCase("T 58", "y' F R U2 R' U R2 U2 R' U' R U' R2 U F'", {
+                        name: "T 50",
+                        relation: "倒轉",
+                    }),
+                    noteCase("T 55", "y R U' R2 D' r U2 r' D R2 U R'"),
+                ],
+            },
+        ],
+        chains: [
+            ["T 60", "T 51"],
+            ["T 53"],
+            ["T 49", "T 59", "T 52", "T 57"],
+            ["T 54"],
+            ["T 50", "T 58"],
+            ["T 55", "T 56"],
+        ],
+    },
     "Pi 5": {
         rows: [
             {
@@ -186,13 +318,26 @@ export const zbllNotes: Record<string, GroupNote> = {
 
 const moves = (alg: string) => algTokens(alg).filter((move) => !/^[xyz]/.test(move)).join(" ").replaceAll("2'", "2");
 
+function solves(setup: string, alg: string): boolean {
+    return ["", "U", "U2", "U'"].some((auf) => {
+        const colors = colorsAfter(`${setup} ${alg} ${auf}`);
+        return colors.every((color, i) => color === colors[i - (i % 9)]);
+    });
+}
+
+function fromSetup(setup: string, alg: string): string {
+    const bare = alg.replace(/^y[2']? /, "");
+    return [alg, ...TURNS.map((turn) => `${turn} ${bare}`.trim())].find((turned) => solves(setup, turned)) ?? alg;
+}
+
 export function asInNote(section: AlgSection): AlgSection {
     const noted = zbllNotes[section.header]?.rows.flatMap((row) => row.cases) ?? [];
     const algorithms = section.algorithms.map((c) => {
         const same = isCase(c) && noted.find(({ name }) => name === c.name);
         if (!same) return c;
         const others = [c.alg, ...(c.alternatives ?? [])].filter((alg) => moves(alg) !== moves(same.alg));
-        return { ...c, alg: same.alg, setup: same.setup, alternatives: others };
+        const setup = same.setup ?? invertAlg(same.alg);
+        return { ...c, alg: same.alg, setup, alternatives: others.map((alg) => fromSetup(setup, alg)) };
     });
     return { ...section, algorithms };
 }
