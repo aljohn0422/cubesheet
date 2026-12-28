@@ -797,7 +797,10 @@ export const zbllNotes: Record<string, GroupNote> = {
                 cases: [
                     noteCase("Pi 63", "y' R U2 R' U2 R U' R' U2 R U' R' U2 R U R'"),
                     noteCase("Pi 62", "y' R' U2 R U R' U R2 U R' U R U2 R'"),
-                    noteCase("Pi 70", "R U R' U' R' U2 R U R' U R2 U2 R'"),
+                    noteCase("Pi 70", "R' U' R U' R' U2 R U R' U' R U' R' U2 R", {
+                        name: "Pi 69",
+                        relation: "反手",
+                    }),
                 ],
             },
             {
@@ -812,10 +815,7 @@ export const zbllNotes: Record<string, GroupNote> = {
                         name: "Pi 62",
                         relation: "反手",
                     }),
-                    noteCase("Pi 69", "R' U' R U R U2 R' U' R U' R2 U2 R", {
-                        name: "Pi 70",
-                        relation: "反手",
-                    }),
+                    noteCase("Pi 69", "R U R' U R U2 R' U' R U R' U R U2 R'"),
                 ],
             },
             {
