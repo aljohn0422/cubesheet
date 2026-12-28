@@ -1,16 +1,17 @@
 <script lang="ts">
     import { onMount } from "svelte";
-    import { Check, ChevronDown, ChevronUp, House, Moon, RotateCw, Sun } from "lucide-svelte";
+    import { ChevronDown, ChevronUp, House, Moon, RotateCw, Sun } from "lucide-svelte";
+    import RecentSolves from "$lib/components/timer/recent-solves.svelte";
+    import SessionMenu from "$lib/components/timer/session-menu.svelte";
+    import StatGrid from "$lib/components/timer/stat-grid.svelte";
     import { tap } from "$lib/timer/haptics";
     import { elapsed, HOLD_MS, REST, step, type Input, type Phase } from "$lib/timer/machine";
-    import { localPrefs, type RecentWindow, type Theme } from "$lib/timer/prefs";
+    import { DEFAULT_PREFS, localPrefs, type Theme } from "$lib/timer/prefs";
     import { IndexedDbRepository } from "$lib/timer/repository";
-    import { ScrambleQueue } from "$lib/timer/scrambles";
-    import { MAX_NAME_LENGTH, type EventId } from "$lib/timer/schema";
-    import { formatMs, formatResult, formatSolve, result, trimmedIndexes } from "$lib/timer/stats";
+    import { ScrambleQueue } from "$lib/scrambles";
+    import { formatMs, formatResult, formatSolve } from "$lib/timer/stats";
     import { openTimerStore, type TimerStore } from "$lib/timer/store.svelte";
 
-    const EVENT_LABEL: Record<EventId, string> = { "333": "3×3" };
     const PLACEHOLDER_SCRAMBLE = "R2 U' F2 D B2 L2 U2 R' F' U2 L F2 R U' B D2 R' F2 U2 L";
 
     let store = $state<TimerStore>();
@@ -24,10 +25,8 @@
     let scrambleFailed = $state(false);
     const queue = new ScrambleQueue();
 
+    let menu = $state<SessionMenu>();
     let menuOpen = $state(false);
-    let menuMode = $state<"list" | "new" | "rename">("list");
-    let draft = $state("");
-    let menuBox = $state<HTMLElement>();
 
     let copied = $state(false);
     let copiedTimer: ReturnType<typeof setTimeout> | undefined;
@@ -117,6 +116,7 @@
         loop();
     }
 
+    const recentWindow = $derived(store?.prefs.window ?? DEFAULT_PREFS.window);
     const shown = $derived(store && shownId ? store.currentSolves.find((s) => s.id === shownId) : undefined);
     const running = $derived(phase.name === "running" || phase.name === "stopping");
     const display = $derived(
@@ -131,17 +131,6 @@
     const plusTwo = $derived(phase.name !== "running" && shown?.penalty === "+2");
     const timerTone = $derived(phase.name === "holding" ? "hold" : phase.name === "ready" ? "ready" : "");
 
-    const recentWindow = $derived<RecentWindow>(store?.prefs.window ?? "ao5");
-    const recent = $derived.by(() => {
-        if (!store || recentWindow === "none") return [];
-        const n = recentWindow === "ao5" ? 5 : 12;
-        const solves = store.currentSolves.slice(-n);
-        const trimmed = solves.length === n ? trimmedIndexes(solves.map(result)) : new Set<number>();
-        return solves.map((s, i) => ({ id: s.id, text: formatSolve(s), trimmed: trimmed.has(i) }));
-    });
-
-    const stats = $derived(store?.stats);
-
     function isTyping(e: Event) {
         return e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable]") !== null;
     }
@@ -153,9 +142,7 @@
     function onkeydown(e: KeyboardEvent) {
         if (sheetOpen) return;
         if (menuOpen) {
-            if (e.key !== "Escape") return;
-            if (menuMode !== "list") menuMode = "list";
-            else closeMenu(true);
+            if (e.key === "Escape") menu?.back();
             return;
         }
         if (isTyping(e)) return;
@@ -193,7 +180,6 @@
     }
 
     function windowDown(e: PointerEvent) {
-        if (menuOpen && menuBox && !menuBox.contains(e.target as Node)) closeMenu();
         if (phase.name === "running") feed({ type: "press", at: e.timeStamp });
     }
 
@@ -222,58 +208,6 @@
         clearTimeout(undoTimer);
     }
 
-    function toggleWindow(w: "ao5" | "ao12") {
-        store?.setWindow(recentWindow === w ? "none" : w);
-    }
-
-    function openMenu() {
-        menuMode = "list";
-        menuOpen = !menuOpen;
-    }
-
-    let menuButton = $state<HTMLButtonElement>();
-
-    function closeMenu(refocus = false) {
-        menuOpen = false;
-        menuMode = "list";
-        if (refocus) menuButton?.focus();
-    }
-
-    function leaveMenu(e: FocusEvent) {
-        const next = e.relatedTarget as Node | null;
-        if (menuOpen && next && !menuBox?.contains(next)) closeMenu();
-    }
-
-    function startDraft(mode: "new" | "rename") {
-        menuMode = mode;
-        draft = mode === "rename" ? (store?.current?.name ?? "") : "";
-    }
-
-    function submitDraft(e: SubmitEvent) {
-        e.preventDefault();
-        if (!store || !draft.trim()) return;
-        if (menuMode === "new") store.createSession(draft);
-        else if (store.current) store.renameSession(store.current.id, draft);
-        shownId = null;
-        closeMenu();
-    }
-
-    function pickSession(id: string) {
-        store?.selectSession(id);
-        shownId = null;
-        closeMenu();
-    }
-
-    function deleteSession() {
-        const current = store?.current;
-        if (!store || !current) return;
-        const count = store.currentSolves.length;
-        if (!confirm(`刪除「${current.name}」和裡面的 ${count} 次成績？`)) return;
-        store.deleteSession(current.id);
-        shownId = null;
-        closeMenu();
-    }
-
     let sheet = $state<HTMLDialogElement>();
     let sheetOpen = $state(false);
 
@@ -300,17 +234,7 @@
         return () => wide.removeEventListener("change", closeSheet);
     });
 
-    function focusOnMount(node: HTMLInputElement) {
-        node.focus();
-        node.select();
-    }
-
-    const statCells = $derived([
-        { key: "ao5" as const, label: "ao5", value: formatResult(stats?.ao5 ?? null) },
-        { key: "ao12" as const, label: "ao12", value: formatResult(stats?.ao12 ?? null) },
-        { key: null, label: "最佳", value: formatResult(stats?.best ?? null) },
-        { key: null, label: "次數", value: String(stats?.count ?? 0) },
-    ]);
+    const strip = $derived({ ao5: formatResult(store?.stats.ao5 ?? null), ao12: formatResult(store?.stats.ao12 ?? null) });
 </script>
 
 <svelte:head>
@@ -349,50 +273,6 @@
     {/if}
 {/snippet}
 
-{#snippet recentSolves()}
-    {#if recent.length}
-        <ol class="recent" aria-label="最近 {recent.length} 次成績">
-            {#each recent as r (r.id)}
-                <li class:muted={r.trimmed}>{r.trimmed ? `(${r.text})` : r.text}</li>
-            {/each}
-        </ol>
-    {/if}
-{/snippet}
-
-{#snippet statGrid()}
-    <section class="stats" aria-label="統計">
-        {#each statCells as cell (cell.label)}
-            <div class="stat">
-                <span class="stat-label">
-                    {cell.label}
-                    {#if cell.key}
-                        {@const on = recentWindow === cell.key}
-                        <button
-                            type="button"
-                            class="eye"
-                            class:on
-                            aria-pressed={on}
-                            aria-label="{on ? '隱藏' : '顯示'}計入 {cell.label} 的成績"
-                            onclick={() => toggleWindow(cell.key!)}
-                        >
-                            {#if on}
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-                                    ><path d="M2.5 12C5 7.8 8.2 5.8 12 5.8s7 2 9.5 6.2C19 16.2 15.8 18.2 12 18.2S5 16.2 2.5 12z" /><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none" /></svg
-                                >
-                            {:else}
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-                                    ><path d="M3 10.5c2.5 3.2 5.5 4.8 9 4.8s6.5-1.6 9-4.8" /><path d="M6.6 14.2 5.3 16.4M12 15.4v2.6M17.4 14.2l1.3 2.2" /></svg
-                                >
-                            {/if}
-                        </button>
-                    {/if}
-                </span>
-                <span class="stat-value">{cell.value}</span>
-            </div>
-        {/each}
-    </section>
-{/snippet}
-
 <div
     class="timer-page"
     class:is-running={running}
@@ -403,52 +283,7 @@
     ondragstart={(e) => e.preventDefault()}
 >
     <header class="top">
-        <div class="session" bind:this={menuBox} onfocusout={leaveMenu}>
-            <button
-                type="button"
-                class="session-button"
-                bind:this={menuButton}
-                aria-expanded={menuOpen}
-                aria-controls="session-menu"
-                onclick={openMenu}
-                disabled={!store}
-            >
-                <span class="muted">{EVENT_LABEL[store?.current?.event ?? "333"]}</span>
-                <span class="session-name">{store?.current?.name ?? ""}</span>
-                <span class="muted"><ChevronDown class="size-4" aria-hidden="true" /></span>
-            </button>
-
-            {#if menuOpen && store}
-                <div id="session-menu" class="menu">
-                    {#if menuMode === "list"}
-                        <ul>
-                            {#each store.liveSessions as s (s.id)}
-                                <li>
-                                    <button type="button" class="menu-item" aria-current={s.id === store.current?.id} onclick={() => pickSession(s.id)}>
-                                        <span class="truncate">{s.name}</span>
-                                        {#if s.id === store.current?.id}<Check class="size-4" aria-hidden="true" />{/if}
-                                    </button>
-                                </li>
-                            {/each}
-                        </ul>
-                        <div class="menu-actions">
-                            <button type="button" class="menu-item" onclick={() => startDraft("new")}>新增</button>
-                            <button type="button" class="menu-item" onclick={() => startDraft("rename")}>重新命名</button>
-                            <button type="button" class="menu-item danger" onclick={deleteSession}>刪除</button>
-                        </div>
-                    {:else}
-                        <form class="menu-form" onsubmit={submitDraft}>
-                            <label class="sr-only" for="session-draft">{menuMode === "new" ? "新 session 名稱" : "session 名稱"}</label>
-                            <input id="session-draft" bind:value={draft} maxlength={MAX_NAME_LENGTH} autocomplete="off" use:focusOnMount />
-                            <div class="menu-form-actions">
-                                <button type="button" class="text-button" onclick={() => (menuMode = "list")}>取消</button>
-                                <button type="submit" class="text-button strong" disabled={!draft.trim()}>{menuMode === "new" ? "新增" : "儲存"}</button>
-                            </div>
-                        </form>
-                    {/if}
-                </div>
-            {/if}
-        </div>
+        <SessionMenu {store} bind:this={menu} bind:open={menuOpen} onchange={() => (shownId = null)} />
 
         <div class="top-tools">
             <button type="button" class="tool-button" aria-label={dark ? "切換成淺色" : "切換成深色"} onclick={toggleTheme} disabled={!store}>
@@ -493,14 +328,13 @@
     <div class="actions">{@render solveActions()}</div>
 
     <div class="bottom">
-        {@render recentSolves()}
-        {@render statGrid()}
+        <RecentSolves solves={store?.currentSolves ?? []} window={recentWindow} />
+        <StatGrid stats={store?.stats} window={recentWindow} onselect={(w) => store?.setWindow(w)} />
     </div>
 
-    <button type="button" class="strip" aria-haspopup="dialog" aria-label="成績：ao5 {statCells[0].value}，ao12 {statCells[1].value}" onclick={openSheet} disabled={!store}>
-        {#each statCells.slice(0, 2) as cell (cell.label)}
-            <span><span class="strip-label">{cell.label}</span> {cell.value}</span>
-        {/each}
+    <button type="button" class="strip" aria-haspopup="dialog" aria-label="成績：ao5 {strip.ao5}，ao12 {strip.ao12}" onclick={openSheet} disabled={!store}>
+        <span><span class="strip-label">ao5</span> {strip.ao5}</span>
+        <span><span class="strip-label">ao12</span> {strip.ao12}</span>
         <span class="muted"><ChevronUp class="size-4" aria-hidden="true" /></span>
     </button>
 
@@ -509,8 +343,8 @@
             <button type="button" class="tool-button sheet-close" aria-label="收起成績" onclick={closeSheet}>
                 <ChevronDown class="size-5" aria-hidden="true" />
             </button>
-            {@render statGrid()}
-            {@render recentSolves()}
+            <StatGrid stats={store?.stats} window={recentWindow} onselect={(w) => store?.setWindow(w)} />
+            <RecentSolves solves={store?.currentSolves ?? []} window={recentWindow} />
             <div class="sheet-actions">{@render solveActions()}</div>
         </div>
     </dialog>
@@ -561,8 +395,7 @@
         color-scheme: dark;
     }
 
-
-    .muted {
+    :global(:where(.timer-page) .muted) {
         color: var(--muted);
     }
 
@@ -581,8 +414,7 @@
     .scramble button,
     .scramble a,
     .actions button,
-    .bottom,
-    .menu {
+    .bottom {
         pointer-events: auto;
     }
 
@@ -600,118 +432,7 @@
         margin-right: -12px;
     }
 
-    .session {
-        position: relative;
-        min-width: 0;
-        margin-left: -8px;
-    }
-
-    .session-button {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        min-height: 44px;
-        max-width: 100%;
-        padding: 0 8px;
-        border-radius: 8px;
-        font: 500 15px/1 var(--ui);
-    }
-
-    .session-name {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .menu {
-        position: absolute;
-        top: calc(100% + 4px);
-        left: 0;
-        z-index: 10;
-        width: min(280px, calc(100vw - 40px));
-        padding: 6px;
-        border: 1px solid var(--line);
-        border-radius: 12px;
-        background: var(--panel);
-        box-shadow: 0 12px 32px var(--shadow);
-        font-size: 15px;
-    }
-
-    .menu ul {
-        max-height: 50dvh;
-        overflow-y: auto;
-    }
-
-    .menu-item {
-        display: flex;
-        width: 100%;
-        min-height: 44px;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 0 10px;
-        border-radius: 8px;
-        text-align: left;
-    }
-
-    .menu-item:focus-visible {
-        outline-offset: -2px;
-    }
-
-    .menu-item:hover {
-        background: var(--hover);
-    }
-
-    .menu-item[aria-current="true"] {
-        font-weight: 600;
-    }
-
-    .menu-item.danger {
-        color: var(--danger);
-    }
-
-    .menu-actions {
-        margin-top: 6px;
-        padding-top: 6px;
-        border-top: 1px solid var(--line);
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-    }
-
-    .menu-actions .menu-item {
-        justify-content: center;
-        color: var(--muted);
-    }
-
-    .menu-actions .menu-item.danger {
-        color: var(--danger);
-    }
-
-    .menu-form {
-        display: grid;
-        gap: 6px;
-        padding: 4px;
-    }
-
-    .menu-form input {
-        user-select: text;
-        -webkit-user-select: text;
-        -webkit-touch-callout: default;
-        min-height: 44px;
-        padding: 0 12px;
-        border: 1px solid var(--line);
-        border-radius: 8px;
-        background: var(--bg);
-        color: var(--ink);
-        font: inherit;
-    }
-
-    .menu-form-actions {
-        display: flex;
-        justify-content: flex-end;
-    }
-
-    .tool-button {
+    :global(:where(.timer-page) .tool-button) {
         width: 44px;
         height: 44px;
         display: grid;
@@ -720,11 +441,11 @@
         color: var(--muted);
     }
 
-    .tool-button.on {
+    :global(:where(.timer-page) .tool-button.on) {
         color: var(--star);
     }
 
-    .text-button {
+    :global(:where(.timer-page) .text-button) {
         min-width: 44px;
         min-height: 44px;
         padding: 0 10px;
@@ -735,17 +456,17 @@
         text-underline-offset: 7px;
     }
 
-    .text-button.on,
-    .text-button.strong {
+    :global(:where(.timer-page) .text-button.on),
+    :global(:where(.timer-page) .text-button.strong) {
         color: var(--ink);
         font-weight: 600;
     }
 
-    .text-button.on {
+    :global(:where(.timer-page) .text-button.on) {
         text-decoration-line: underline;
     }
 
-    .text-button:disabled {
+    :global(:where(.timer-page) .text-button:disabled) {
         opacity: 0.4;
     }
 
@@ -858,82 +579,10 @@
         font-size: 15px;
     }
 
-    .recent {
-        max-width: 760px;
-        margin: 0 auto 20px;
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 4px 16px;
-        font: 500 clamp(13px, 1.2vw, 15px) / 1.6 var(--mono);
-        letter-spacing: -0.04em;
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
-    }
-
-    .stats {
-        max-width: 760px;
-        margin: 0 auto;
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 8px;
-    }
-
-    .stat {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 6px;
-        min-width: 0;
-        padding: 4px 0;
-    }
-
-    .stat-label {
-        position: relative;
-        display: inline-flex;
-        align-items: center;
-        gap: 2px;
-        height: 12px;
-        font-size: 12px;
-        font-weight: 500;
-        line-height: 1;
-        letter-spacing: 0.04em;
-        color: var(--muted);
-    }
-
-    .eye {
-        position: absolute;
-        top: 50%;
-        left: 100%;
-        z-index: 1;
-        width: 44px;
-        height: 44px;
-        transform: translate(-12px, -50%);
-        border-radius: 10px;
-        display: grid;
-        place-items: center;
-        color: var(--muted);
-    }
-
-    .eye:focus-visible {
-        outline-offset: -4px;
-    }
-
-    .eye.on {
-        color: var(--ink);
-    }
-
-    .stat-value {
-        font: 600 clamp(16px, 2vw, 26px) / 1.2 var(--mono);
-        font-variant-numeric: tabular-nums;
-        letter-spacing: -0.04em;
-        white-space: nowrap;
-    }
-
-    .is-running .top *,
+    .is-running .top :global(*),
     .is-running .scramble *,
     .is-running .bottom,
-    .is-running .bottom *,
+    .is-running .bottom :global(*),
     .is-running .strip {
         pointer-events: none;
     }
@@ -1023,11 +672,11 @@
             gap: 4px;
         }
 
-        .sheet .stats {
+        .sheet :global(.stats) {
             width: 100%;
         }
 
-        .sheet .recent {
+        .sheet :global(.recent) {
             max-width: 350px;
             margin: 0 auto;
             column-gap: 9px;

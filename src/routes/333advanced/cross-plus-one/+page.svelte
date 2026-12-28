@@ -2,7 +2,7 @@
     import { ArrowDown, ArrowUp, ArrowUpDown, Search, X } from "lucide-svelte";
     import Section from "$lib/components/section.svelte";
     import Segmented from "$lib/components/segmented.svelte";
-    import Watch from "$lib/components/cross1/watch.svelte";
+    import Watch from "$lib/components/cross/watch.svelte";
     import { crossExamples, type CrossExample } from "$lib/data/cross-plus-one";
 
     const groups = [

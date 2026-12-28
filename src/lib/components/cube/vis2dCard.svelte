@@ -1,82 +1,26 @@
-<script lang="ts" module>
-    let playerModule: Promise<typeof import("./playerCard.svelte")> | undefined;
-    const loadPlayer = () =>
-        (playerModule ??= import("./playerCard.svelte").catch((error) => {
-            playerModule = undefined;
-            throw error;
-        }));
-
-    let prefetchScheduled = false;
-    function schedulePrefetch() {
-        if (prefetchScheduled) return;
-        prefetchScheduled = true;
-        if ("requestIdleCallback" in window) requestIdleCallback(loadPlayer);
-        else setTimeout(loadPlayer, 2000);
-    }
-</script>
-
 <script lang="ts">
-    import { onMount, type ComponentProps } from "svelte";
     import * as Dialog from "$lib/components/ui/dialog/index.js";
-    import { presentCase, type CaseLine } from "$lib/case-presentation";
-    import CubeImage from "./cubeImage.svelte";
+    import { presentCase, stageStickers, type CaseLine } from "$lib/case-presentation";
+    import type { AlgCase, Stage } from "$lib/data/types";
+    import AlgText from "./alg-text.svelte";
+    import CaseDialogBody from "./case-dialog-body.svelte";
+    import CaseDiagram from "./case-diagram.svelte";
 
-    type ImageProps = Omit<ComponentProps<typeof CubeImage>, "alg" | "stage" | "size" | "pzl">;
+    let { name, stage, arrow, rows = 1, ...item }: AlgCase & { stage?: Stage; rows?: number } = $props();
 
-    let {
-        alg,
-        name,
-        algDisplay,
-        alternatives = [],
-        stage,
-        puzzle = "3x3x3",
-        rows = 1,
-        setup,
-        ...image
-    }: {
-        alg: string;
-        name: string;
-        algDisplay?: string;
-        alternatives?: string[];
-        stage?: string;
-        puzzle?: string;
-        rows?: number;
-        setup?: string;
-    } & ImageProps = $props();
-
-    const view = $derived(presentCase({ alg, algDisplay, alternatives, setup }, stage, puzzle));
-    const cubeSize = $derived(parseInt(puzzle) || 3);
-
-    onMount(schedulePrefetch);
+    const view = $derived(presentCase(item));
 </script>
 
-{#snippet algText(text: CaseLine, size = "text-alg")}
-    <span class="font-mono font-semibold text-fg {size}"
-        >{#each text.chunks as chunk, i}<span class="inline-block max-w-full">{chunk}</span
-            >{i < text.chunks.length - 1 ? " " : ""}{/each}</span
-    >
+{#snippet count(line: CaseLine)}
+    <span class="shrink-0 text-xs font-normal tabular-nums text-fg-2">{line.moves} 步</span>
 {/snippet}
 
-{#snippet playerDialog(title: string, playAlg: string)}
-    <Dialog.Content class="w-[calc(100vw-1.5rem)] max-w-sm gap-3 px-5 pb-5 pt-4">
-        <Dialog.Header class="border-b border-divider pb-3 pr-12 text-left">
+{#snippet playerDialog(title: string, line: CaseLine)}
+    <Dialog.Content class="w-[calc(100vw-1rem)] max-w-md gap-2 px-4 pb-3 pt-4 sm:px-6 sm:pb-4">
+        <Dialog.Header class="pr-24 text-left">
             <Dialog.Title class="text-xl font-semibold leading-8 tracking-[-0.01em] text-fg">{title}</Dialog.Title>
         </Dialog.Header>
-        {#await loadPlayer()}
-            <div class="h-[224px]" aria-hidden="true"></div>
-        {:then { default: PlayerCard }}
-            <PlayerCard
-                alg={playAlg}
-                {puzzle}
-                mask={view.player.mask}
-                setup={view.player.setup}
-                anchor={view.player.anchor}
-            />
-        {:catch}
-            <p class="py-10 text-center text-sm text-fg-2">
-                3D 動畫載入失敗。<button type="button" class="doc-link" onclick={() => location.reload()}>重新整理頁面</button>
-            </p>
-        {/await}
+        <CaseDialogBody {line} stickers={stageStickers(stage)} />
     </Dialog.Content>
 {/snippet}
 
@@ -86,29 +30,32 @@
 >
     <Dialog.Root>
         <Dialog.Trigger
-            onpointerdown={loadPlayer}
             class="flex w-full flex-1 items-start gap-4 p-4 text-left transition-colors hover:bg-soft active:bg-mute"
         >
-            <CubeImage alg={view.diagram} {stage} pzl={cubeSize} size={88} {...image} />
-            <div class="min-w-0 flex-1">
-                <p class="text-sm font-semibold text-fg">{name}</p>
-                <p class="mt-1 text-balance">{@render algText(view.main)}</p>
-                <p class="mt-1.5 text-xs tabular-nums text-fg-2">{view.main.moves} 步</p>
+            <CaseDiagram setup={view.main.setup} {stage} {arrow} size={80} />
+            <div class="flex min-h-20 min-w-0 flex-1 flex-col justify-center">
+                <p class="flex items-baseline justify-between gap-3 text-base font-semibold leading-6 text-fg">
+                    {name}
+                    {@render count(view.main)}
+                </p>
+                <p class="mt-0.5 text-balance text-base leading-[1.625rem]"><AlgText alg={view.main.alg} /></p>
             </div>
         </Dialog.Trigger>
-        {@render playerDialog(name, view.main.alg)}
+        {@render playerDialog(name, view.main)}
     </Dialog.Root>
 
     {#each view.alternatives as alternative}
         <Dialog.Root>
             <Dialog.Trigger
-                class="flex min-h-11 w-full items-baseline gap-3 border-t border-divider px-4 py-2.5 text-left transition-colors hover:bg-soft active:bg-mute"
+                class="flex w-full px-4 text-left transition-colors hover:bg-soft active:bg-mute"
+                aria-label="{name}的另一個公式：{alternative.alg}"
             >
-                <span class="shrink-0 text-xs text-fg-2">或</span>
-                <span class="min-w-0 flex-1 text-balance">{@render algText(alternative, "text-sm")}</span>
-                <span class="shrink-0 text-xs tabular-nums text-fg-2">{alternative.moves} 步</span>
+                <span class="flex min-h-11 flex-1 items-baseline gap-3 border-t border-divider py-2.5">
+                    <span class="min-w-0 flex-1 text-balance text-sm leading-6"><AlgText alg={alternative.alg} /></span>
+                    {@render count(alternative)}
+                </span>
             </Dialog.Trigger>
-            {@render playerDialog(`${name}（替代公式）`, alternative.alg)}
+            {@render playerDialog(`${name}（替代公式）`, alternative)}
         </Dialog.Root>
     {/each}
 </div>

@@ -28,9 +28,9 @@
     const tileRow =
         "flex gap-2 sm:flex-wrap max-sm:-mx-6 max-sm:snap-x max-sm:scroll-px-6 max-sm:overflow-x-auto max-sm:px-6 max-sm:pb-2 max-sm:[&>*]:snap-start";
 
-    function iconAlg(section: AlgSection) {
+    function iconSetup(section: AlgSection) {
         const first = section.algorithms.find(isCase);
-        return first && presentCase(first).diagram;
+        return first && presentCase(first).main.setup;
     }
 </script>
 
@@ -41,7 +41,7 @@
             <CaseTile
                 label={s.name}
                 selected={s.name === subset.name}
-                alg={iconAlg(s.sections[0])}
+                setup={iconSetup(s.sections[0])}
                 stage="oll"
                 onclick={() => select(s.name)}
             />
@@ -55,7 +55,7 @@
             <CaseTile
                 label={section.header}
                 selected={section === group}
-                alg={iconAlg(section)}
+                setup={iconSetup(section)}
                 stage="ll"
                 onclick={() => select(subset.name, section.header)}
             />

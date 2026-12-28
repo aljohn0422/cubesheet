@@ -1,12 +1,14 @@
 <script lang="ts">
     import { onMount, type Snippet } from "svelte";
     import type { Action } from "svelte/action";
-    import { Eye, EyeOff, Pause, Play, RotateCcw, Shuffle, SkipForward, StepBack, StepForward } from "lucide-svelte";
-    import CubeStage from "$lib/components/cross1/cube-stage.svelte";
-    import { Playback } from "$lib/components/cube/playback.svelte";
-    import PairCube from "$lib/components/cross1/pair-cube.svelte";
-    import PairSwatch from "$lib/components/cross1/pair-swatch.svelte";
-    import { PAIRS, crossMask, pairName } from "$lib/cross/pairs";
+    import { Eye, EyeOff, Shuffle } from "lucide-svelte";
+    import AlgCube from "$lib/components/cube/alg-cube.svelte";
+    import { Playback } from "$lib/cube/playback.svelte";
+    import AlgText from "$lib/components/cube/alg-text.svelte";
+    import PlaybackBar from "$lib/components/cube/playback-bar.svelte";
+    import LoadFailed from "$lib/components/load-failed.svelte";
+    import PairSwatch from "$lib/components/cross/pair-swatch.svelte";
+    import { PAIRS, crossStickers, pairName } from "$lib/cross/pairs";
     import {
         MIN_CROSS_STM,
         loadCrossSolver,
@@ -17,13 +19,13 @@
         type CrossSolutions,
         type XCross,
     } from "$lib/cross/solver";
+    import { randomScramble333 } from "$lib/scrambles";
 
-    const CAMERA_DISTANCE = 6.67;
     const MOSAIC = ["bg-soft", "bg-mute", "bg-divider/70", "bg-white"];
     const CELLS = PAIRS.map((pair) => ({
         pair,
         name: pairName(pair),
-        mask: crossMask([pair]),
+        stickers: crossStickers([pair]),
         mosaic: Array.from({ length: 36 }, (_, i) => MOSAIC[(pair.edge * 3 + i * 7 + Math.floor(i / 6) * 5) % MOSAIC.length]),
     }));
     const SCRAMBLE_PLACEHOLDER = "R2 U2 L U2 R' B2 L D2 R B2 D2 R2 F L R B D2 R' D L";
@@ -39,7 +41,7 @@
     let xcrossFailed = $state(false);
     let latest = 0;
 
-    const mask = $derived(crossMask(PAIRS.filter((p) => shown.includes(p.edge))));
+    const stickers = $derived(crossStickers(PAIRS.filter((p) => shown.includes(p.edge))));
     const start = $derived(startAlg(scramble));
     const alg = $derived(picked && solutionAlg(picked));
     const crossDone = $derived(alg && `${start} ${alg}`);
@@ -117,14 +119,14 @@
     async function newScramble() {
         const id = ++latest;
         try {
-            const [{ randomScrambleForEvent }, solve] = await Promise.all([import("cubing/scramble"), loadCrossSolver()]);
-            let next: string;
-            let found: CrossSolutions;
-            do {
-                next = (await randomScrambleForEvent("333")).toString();
+            let [next, solve] = await Promise.all([randomScramble333(), loadCrossSolver()]);
+            if (id !== latest) return;
+            let found = solve(next);
+            while (found.stm < MIN_CROSS_STM) {
+                next = await randomScramble333();
                 if (id !== latest) return;
                 found = solve(next);
-            } while (found.stm < MIN_CROSS_STM);
+            }
             scramble = next;
             solutions = found;
             xcross = undefined;
@@ -147,11 +149,10 @@
     onMount(newScramble);
 
     const playback = new Playback();
-    let viewport = $state(1024);
-    const stageSize = $derived(Math.min(320, viewport - 40));
+    playback.speed = 0.8;
 </script>
 
-<svelte:window bind:innerWidth={viewport} {onkeydown} />
+<svelte:window {onkeydown} />
 
 {#snippet pending(failed: boolean)}
     <p class="rounded-lg bg-soft px-4 py-3 text-sm text-fg-2">{failed ? "—" : "計算中…"}</p>
@@ -170,7 +171,7 @@
         >
             {@render lead(active)}
             <span class="alg {active ? '' : 'text-fg-2'}">{solution.rotation}</span>
-            <span class="alg min-w-0">{solution.moves}</span>
+            <span class="min-w-0 text-alg"><AlgText alg={solution.moves} /></span>
         </button>
     </li>
 {/snippet}
@@ -186,72 +187,22 @@
             </span>
         {/if}
     </p>
-    <button type="button" class="button-outline self-start" onclick={newScramble}>
-        <Shuffle class="size-4" aria-hidden="true" />
-        換一組
+    <button type="button" class="icon-button bg-white self-start" onclick={newScramble} aria-label="換一組" title="換一組">
+        <Shuffle class="size-5" aria-hidden="true" />
     </button>
 </div>
 {#if failed}
     <p class="mt-2 text-sm text-fg-2" role="status">
-        載入失敗。<button type="button" class="doc-link" onclick={() => location.reload()}>重新整理頁面</button>
+        <LoadFailed />
     </p>
 {/if}
 
 <div class="mt-8 grid gap-8 xl:grid-cols-[21rem_minmax(0,1fr)] xl:items-start">
     <div bind:this={stage} class="flex flex-col items-center gap-3">
-        <CubeStage
-            {playback}
-            setup={start}
-            {alg}
-            {mask}
-            size={stageSize}
-            distance={CAMERA_DISTANCE}
-        />
-        <div class="flex items-center gap-2" role="group" aria-label="播放控制">
-            <button type="button" class="icon-button" aria-label="回到打亂，視角也重置" onclick={() => playback.reset()}>
-                <RotateCcw class="size-5" aria-hidden="true" />
-            </button>
-            <button
-                type="button"
-                class="icon-button"
-                aria-label="退一步"
-                aria-disabled={playback.atStart}
-                onclick={() => playback.step(-1)}
-            >
-                <StepBack class="size-5" aria-hidden="true" />
-            </button>
-            <button
-                type="button"
-                class="icon-button-brand w-14"
-                aria-label={playback.playing ? "暫停" : "播放十字"}
-                onclick={() => playback.toggle()}
-            >
-                {#if playback.playing}
-                    <Pause class="size-5" fill="currentColor" aria-hidden="true" />
-                {:else}
-                    <Play class="size-5 translate-x-px" fill="currentColor" aria-hidden="true" />
-                {/if}
-            </button>
-            <button
-                type="button"
-                class="icon-button"
-                aria-label="進一步"
-                aria-disabled={playback.atEnd}
-                onclick={() => playback.step(1)}
-            >
-                <StepForward class="size-5" aria-hidden="true" />
-            </button>
-            <button
-                type="button"
-                class="icon-button"
-                aria-label="跳到十字完成"
-                title="跳到十字完成"
-                aria-disabled={playback.atEnd}
-                onclick={() => playback.finish()}
-            >
-                <SkipForward class="size-5" aria-hidden="true" />
-            </button>
+        <div class="w-full max-w-80">
+            <AlgCube {playback} setup={start} {alg} {stickers} />
         </div>
+        <PlaybackBar {playback} labels={{ reset: "回到打亂，視角也重置", play: "播放十字", finish: "跳到十字完成" }} />
         <div class="flex flex-wrap justify-center gap-1" role="group" aria-label="在方塊上亮出 F2L 的貼紙">
             {#each CELLS as { pair, name } (pair.edge)}
                 <label class="flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-2.5 transition-colors hover:bg-soft">
@@ -305,7 +256,7 @@
             <p class="mb-3 text-sm text-fg-2">先猜十字做完後四組各在哪，再點格子對答案。</p>
             <div class="ruled-frame">
                 <ul class="ruled-grid grid grid-cols-2 md:grid-cols-4">
-                    {#each CELLS as { pair, name, mask: pairMask, mosaic } (pair.edge)}
+                    {#each CELLS as { pair, name, stickers: pairStickers, mosaic } (pair.edge)}
                         {@const open = revealed.includes(pair.edge)}
                         {@const Icon = open ? EyeOff : Eye}
                         <li class="min-w-0">
@@ -322,7 +273,7 @@
                             </button>
                             <div class="relative aspect-square overflow-hidden">
                                 {#if mounted.includes(pair.edge) && crossDone}
-                                    <PairCube setup={crossDone} mask={pairMask} distance={CAMERA_DISTANCE} />
+                                    <AlgCube setup={crossDone} stickers={pairStickers} />
                                 {/if}
                                 {#if !open}
                                     <button
@@ -380,12 +331,13 @@
 
 <button
     type="button"
-    class="button-brand fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-30 shadow-float transition duration-200 ease-out motion-reduce:transition-none {scrambleInView
+    class="icon-button-brand size-14 fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-30 shadow-float transition duration-200 ease-out motion-reduce:transition-none {scrambleInView
         ? 'pointer-events-none translate-y-3 opacity-0'
         : ''}"
     inert={scrambleInView}
     onclick={nextFromBottom}
+    aria-label="換一組"
+    title="換一組"
 >
-    <Shuffle class="size-4" aria-hidden="true" />
-    換一組
+    <Shuffle class="size-6" aria-hidden="true" />
 </button>

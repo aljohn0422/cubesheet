@@ -1,18 +1,19 @@
 <script lang="ts">
-    import CubeImage from "./cube/cubeImage.svelte";
+    import type { Stage } from "$lib/data/types";
+    import CaseDiagram from "./cube/case-diagram.svelte";
 
     let {
         label,
         selected,
         onclick,
-        alg = undefined as string | undefined,
-        stage = undefined as string | undefined,
+        setup = undefined as string | undefined,
+        stage = undefined as Stage | undefined,
     }: {
         label: string;
         selected: boolean;
         onclick: () => void;
-        alg?: string;
-        stage?: string;
+        setup?: string;
+        stage?: Stage;
     } = $props();
 </script>
 
@@ -24,10 +25,10 @@
         : 'border-divider hover:border-line hover:bg-soft'}"
     {onclick}
 >
-    {#if alg}
-        <CubeImage {alg} {stage} size={52} />
+    {#if setup}
+        <CaseDiagram {setup} {stage} size={48} />
     {:else}
-        <svg viewBox="0 0 52 52" class="size-[52px]" aria-hidden="true">
+        <svg viewBox="0 0 52 52" class="size-12" aria-hidden="true">
             {#each [0, 1, 2] as row}
                 {#each [0, 1, 2] as col}
                     <rect

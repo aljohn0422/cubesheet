@@ -7,6 +7,8 @@
     import { doScramble } from "$lib/blindfold/cube";
     import { findCycle, findLetter, pieceLetterGroups } from "$lib/blindfold/cycles";
     import { randomRecognition, type RecogItem } from "$lib/blindfold/recognition";
+    import LoadFailed from "$lib/components/load-failed.svelte";
+    import { ScrambleQueue } from "$lib/scrambles";
 
     type Mode = "scramble" | "pair" | "recognition";
     type PieceType = "edge" | "corner";
@@ -28,11 +30,11 @@
 
     let scramble = $state("");
     let failed = $state(false);
+    const queue = new ScrambleQueue();
 
     async function newScramble() {
         try {
-            const { randomScrambleForEvent } = await import("cubing/scramble");
-            scramble = (await randomScrambleForEvent("333")).toString();
+            scramble = await queue.take();
             failed = false;
         } catch {
             failed = true;
@@ -133,16 +135,17 @@
             </p>
             <button
                 type="button"
-                class="button-outline self-start"
+                class="icon-button bg-white self-start"
                 onclick={newScramble}
+                aria-label="換一組"
+                title="換一組"
             >
-                <Shuffle class="size-4" aria-hidden="true" />
-                換一組
+                <Shuffle class="size-5" aria-hidden="true" />
             </button>
         </div>
         {#if failed}
             <p class="mt-2 text-sm text-fg-2" role="status">
-                載入失敗。<button type="button" class="doc-link" onclick={() => location.reload()}>重新整理頁面</button>
+                <LoadFailed />
             </p>
         {/if}
 

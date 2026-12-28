@@ -5,9 +5,9 @@ These record non-obvious decisions. Code comments are banned ([0001](0001-no-cod
 | # | Decision |
 | --- | --- |
 | [0001](0001-no-code-comments.md) | No comments in source code; enforced by `npm run lint:comments` with a ratchet |
-| [0002](0002-cube-orientation-and-case-setup.md) | Yellow-top orientation; how `setup`, `case` and the player anchor relate |
-| [0003](0003-cubingjs-twisty-player-integration.md) | How the 3D player is used: state, custom sticker masks, current-move styling |
-| [0004](0004-client-side-2d-diagrams.md) | 2D diagrams drawn in the browser by sr-visualizer with VisualCube parameters |
+| [0002](0002-cube-orientation-and-case-setup.md) | Yellow-top orientation; how `setup`, `case` and each line's start state relate |
+| [0003](0003-cubingjs-twisty-player-integration.md) | How the 3D player is used: state, custom sticker masks, current-move styling (superseded by 0019) |
+| [0004](0004-client-side-2d-diagrams.md) | 2D diagrams drawn in the browser by sr-visualizer with VisualCube parameters (superseded by 0019) |
 | [0005](0005-cross-plus-one-example-pipeline.md) | Cross +1 examples: fetching and analysing reco.nz, and playback |
 | [0006](0006-site-structure-and-shared-ui.md) | Anchors, site title, index navigation, subgrid case cells, dialog focus |
 | [0007](0007-blindfold-trainer-model.md) | Blindfold trainer: cube model, Speffz rules, recognition rotation |
@@ -19,6 +19,10 @@ These record non-obvious decisions. Code comments are banned ([0001](0001-no-cod
 | [0013](0013-test-runner-and-solver-tests.md) | vitest as the test runner; the cross solver and the alg sets tested in node |
 | [0014](0014-timer-data-model.md) | Timer: versioned records with UUIDs, tombstones and last-writer-wins, stored in IndexedDB |
 | [0015](0015-cross-trainer-phone-training-loop.md) | Cross trainer on a phone: pair checkboxes under the cube, floating 換一組, keyboard shortcuts |
+| [0016](0016-smart-cube-connection.md) | Smart cube: QiYi over Web Bluetooth, how the address is found, and the test page |
+| [0017](0017-smart-cube-view.md) | Smart cube view: gyro, finding the hold from a scramble, and the stickerless WebGL cube |
+| [0018](0018-smart-cube-alg-practice.md) | Practising an algorithm with a smart cube: checking each turn, undoing mistakes, one shared connection |
+| [0019](0019-own-diagrams-and-animations.md) | Our own case diagrams and 3D animations, from one model of the cube |
 
 ## Adding one
 

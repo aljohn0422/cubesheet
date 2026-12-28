@@ -43,10 +43,15 @@ The 計時器 page records solves. Today they stay on one device, but the record
 - Times come from the events' `timeStamp`, not from when the handler runs.
 - While running, any key or any press anywhere stops the clock.
 - When a hold that began with a touch turns ready, `tap()` (`haptics.ts`) gives a short vibration. Android has `navigator.vibrate`. iOS Safari has no vibration API, so on iOS 18 and later the page clicks a hidden `<input type="checkbox" switch>`, whose toggle plays the system haptic; older iOS gives nothing. Keyboard holds never vibrate: on a desktop browser without `vibrate` the hidden switch would be clicked for nothing.
-- Scrambles are WCA random-state from `cubing/scramble` ([0008](0008-browser-only-dependencies.md)). `ScrambleQueue` keeps the next one ready while you solve.
+- Scrambles are WCA random-state from `cubing/scramble` ([0008](0008-browser-only-dependencies.md)). `ScrambleQueue` (`$lib/scrambles.ts`) keeps the next one ready while you solve.
 
 ### Testing runes
 - `TimerStore` uses getters with a small cache instead of `$derived` fields. vitest compiles `.svelte.ts` for the server, where a `$derived` field is computed once and never updates, so a store built on `$derived` cannot be tested in node.
+
+### The page and its parts
+- The page owns the timing: the phase machine, the keyboard and touch input, the scramble and the shown solve. The session menu, the stat grid and the recent solves are components in `$lib/components/timer`. The last two are each drawn twice, at the bottom on a computer and in the sheet on a phone.
+- The page handles Escape and calls the menu's `back()`. With a key listener of its own in the menu, the two would depend on which one ran first.
+- `.muted`, `.tool-button` and `.text-button` are shared by the page and its components, so the page declares them as `:global(:where(.timer-page) …)`. `:where` keeps their specificity low, so a component's own rule still wins.
 
 ## Consequences
 
