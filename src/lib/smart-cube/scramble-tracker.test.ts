@@ -19,7 +19,7 @@ describe("scramble tracker", () => {
             const tracker = new ScrambleTracker(SCRAMBLE);
             play(tracker, "R2 L", hold);
             expect(tracker.progress.hold).toBeNull();
-            expect(play(tracker, "U'", hold)).toEqual([{ confirmed: true }]);
+            expect(play(tracker, "U'", hold)).toEqual([true]);
             expect(tracker.progress.hold).toBe(hold);
             play(tracker, "F2 D B' R U2 L' F D2 B", hold);
             expect(tracker.progress).toMatchObject({ finished: true, offTrack: false, hold });
@@ -37,7 +37,7 @@ describe("scramble tracker", () => {
         const hold = findHold("D", "B");
         const tracker = new ScrambleTracker(SCRAMBLE);
         play(tracker, "R2 L U'", hold);
-        expect(play(tracker, "R", hold)).toEqual([{ confirmed: false }]);
+        expect(play(tracker, "R", hold)).toEqual([false]);
         play(tracker, "F", hold);
         expect(tracker.progress).toMatchObject({ offTrack: true, undo: ["F'", "R'"], hold });
         play(tracker, "F' R'", hold);
@@ -90,9 +90,9 @@ describe("scramble tracker", () => {
     it("waits for three moves so a chance match does not change the view", () => {
         const tracker = new ScrambleTracker("R U F2 D");
         const hold = findHold("D", "B");
-        expect(play(tracker, "R U", hold).some((turn) => turn.confirmed)).toBe(false);
+        expect(play(tracker, "R U", hold).some(Boolean)).toBe(false);
         expect(tracker.progress.hold).toBeNull();
-        expect(play(tracker, "F2", hold).at(-1)).toEqual({ confirmed: true });
+        expect(play(tracker, "F2", hold).at(-1)).toEqual(true);
         expect(tracker.progress.hold).toBe(hold);
     });
 
@@ -108,7 +108,7 @@ describe("scramble tracker", () => {
     it("ignores turns after it is finished", () => {
         const tracker = new ScrambleTracker("R U");
         play(tracker, "R U", HOLDS[0]);
-        expect(tracker.turn("F")).toEqual({ confirmed: false });
+        expect(tracker.turn("F")).toEqual(false);
         expect(tracker.progress.finished).toBe(true);
     });
 });

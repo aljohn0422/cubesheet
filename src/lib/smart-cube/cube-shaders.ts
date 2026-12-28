@@ -4,6 +4,19 @@ vec3 turn(vec4 q, vec3 v) {
 }
 `;
 
+const CAMERA = `
+const float cameraDistance = 11.0;
+const float zoom = 3.35;
+const float lift = 0.04;
+
+vec4 project(vec3 world) {
+    float depth = cameraDistance - world.z;
+    float near = cameraDistance - 4.0;
+    float far = cameraDistance + 4.0;
+    return vec4(world.x * zoom, world.y * zoom + lift * depth, (depth * (far + near) - 2.0 * far * near) / (far - near), depth);
+}
+`;
+
 const SHAPE = `
 const vec3 SUN = vec3(-0.348, 0.735, 0.581);
 uniform vec4 body;
@@ -46,25 +59,20 @@ in vec3 normal;
 uniform vec4 rotation;
 uniform vec3 offset;
 uniform float size;
-uniform float cameraDistance;
-uniform float zoom;
-uniform float lift;
 out vec3 local;
 out vec3 coatNormal;
 out vec3 worldNormal;
 out vec3 world;
 flat out vec3 grainStart;
 ${TURN}
+${CAMERA}
 void main() {
     local = position;
     grainStart = offset * 7.3 + 20.0;
     world = turn(rotation, position * size + offset);
     worldNormal = turn(rotation, normal);
     coatNormal = turn(rotation, normal + position * 0.16);
-    float depth = cameraDistance - world.z;
-    float near = cameraDistance - 4.0;
-    float far = cameraDistance + 4.0;
-    gl_Position = vec4(world.x * zoom, world.y * zoom + lift * depth, (depth * (far + near) - 2.0 * far * near) / (far - near), depth);
+    gl_Position = project(world);
 }
 `;
 
@@ -78,9 +86,9 @@ flat in vec3 grainStart;
 uniform vec3 faceNormals[6];
 uniform vec4 plastics[6];
 uniform vec3 core;
-uniform float cameraDistance;
 out vec4 color;
 ${TURN}
+${CAMERA}
 ${SHAPE}
 
 float hash(vec3 p) {
@@ -171,15 +179,13 @@ export const GROUND_VERTEX_SHADER = `#version 300 es
 in vec2 corner;
 uniform vec4 room;
 uniform float height;
-uniform float cameraDistance;
-uniform float zoom;
-uniform float lift;
 out vec3 world;
 ${TURN}
+${CAMERA}
 void main() {
     world = turn(room, vec3(corner.x * 5.0, -height, corner.y * 5.0));
-    float depth = cameraDistance - world.z;
-    gl_Position = vec4(world.x * zoom, world.y * zoom + lift * depth, 0.0, depth);
+    gl_Position = project(world);
+    gl_Position.z = 0.0;
 }
 `;
 
@@ -187,12 +193,10 @@ export const GROUND_FRAGMENT_SHADER = `#version 300 es
 precision highp float;
 in vec3 world;
 uniform vec4 room;
-uniform float cameraDistance;
-uniform float zoom;
-uniform float lift;
 uniform float strength;
 out vec4 color;
 ${TURN}
+${CAMERA}
 ${SHAPE}
 void main() {
     vec3 at = toBody(world);
@@ -221,11 +225,9 @@ uniform vec3 toFace;
 uniform float layer;
 uniform float scale;
 uniform float reach;
-uniform float cameraDistance;
-uniform float zoom;
-uniform float lift;
 out vec2 at;
 ${TURN}
+${CAMERA}
 const float SURFACE = 1.53;
 const float BEND = 0.12;
 
@@ -241,10 +243,7 @@ void main() {
     float across = corner.y * 0.6 * scale;
     vec3 world = turn(body, alongSurface(along) + axis * (layer + across));
     at = vec2(along, across) / scale;
-    float depth = cameraDistance - world.z;
-    float near = cameraDistance - 4.0;
-    float far = cameraDistance + 4.0;
-    gl_Position = vec4(world.x * zoom, world.y * zoom + lift * depth, (depth * (far + near) - 2.0 * far * near) / (far - near), depth);
+    gl_Position = project(world);
 }
 `;
 

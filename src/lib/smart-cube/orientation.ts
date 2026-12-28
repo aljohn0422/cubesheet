@@ -43,7 +43,9 @@ export function rotate(q: Quat, [x, y, z]: Vec3): Vec3 {
     return [rx, ry, rz];
 }
 
-const dot = (a: Quat, b: Quat) => a.reduce((sum, part, i) => sum + part * b[i], 0);
+export const degrees = (n: number) => (n * Math.PI) / 180;
+export const smoothstep = (n: number) => n * n * (3 - 2 * n);
+export const dot = (a: number[], b: number[]) => a.reduce((sum, part, i) => sum + part * b[i], 0);
 
 export function angleBetween(a: Quat, b: Quat): number {
     return 2 * Math.acos(Math.min(1, Math.abs(dot(a, b))));
@@ -55,10 +57,7 @@ export function blend(from: Quat, to: Quat, amount: number): Quat {
 }
 
 export function faceAt(v: Vec3): Face {
-    return FACES.reduce((best, face) => {
-        const score = (f: Face) => FACE_NORMALS[f].reduce((sum, part, i) => sum + part * v[i], 0);
-        return score(face) > score(best) ? face : best;
-    });
+    return FACES.reduce((best, face) => (dot(FACE_NORMALS[face], v) > dot(FACE_NORMALS[best], v) ? face : best));
 }
 
 export interface Hold {
@@ -117,15 +116,10 @@ export interface Mount {
 
 export const DEFAULT_MOUNT: Mount = { inverse: false, up: "U", front: "F" };
 
-export function parseMount(text: string | null): Mount | null {
-    try {
-        const value = JSON.parse(text ?? "null");
-        if (typeof value?.inverse !== "boolean") return null;
-        findHold(value.up, value.front);
-        return { inverse: value.inverse, up: value.up, front: value.front };
-    } catch {
-        return null;
-    }
+export function parseMount(value: Partial<Mount> | null | undefined): Mount | null {
+    const hold = HOLDS.find((h) => h.up === value?.up && h.front === value.front);
+    if (!hold || typeof value?.inverse !== "boolean") return null;
+    return { inverse: value.inverse, up: hold.up, front: hold.front };
 }
 
 function poseOf(raw: Quat, mount: Mount): Quat {
@@ -134,8 +128,8 @@ function poseOf(raw: Quat, mount: Mount): Quat {
 
 export const MOUNT_POSES: Hold[] = [findHold("U", "F"), findHold("U", "R"), findHold("R", "D"), findHold("R", "B")];
 
-const CLEAR_FIT = (12 * Math.PI) / 180;
-const WORST_FIT = (30 * Math.PI) / 180;
+const CLEAR_FIT = degrees(12);
+const WORST_FIT = degrees(30);
 
 export function solveMount(samples: Quat[]): Mount | null {
     const pairs = samples.flatMap((_, i) => samples.slice(i + 1).map((_, j) => [i, i + 1 + j]));
@@ -156,7 +150,6 @@ export function solveMount(samples: Quat[]): Mount | null {
     return best.error < WORST_FIT ? best.mount : null;
 }
 
-const degrees = (n: number) => (n * Math.PI) / 180;
 const UP = FACE_NORMALS.U;
 const SETTLE = 0.25;
 const NUDGE = 0.1;
@@ -173,15 +166,13 @@ const LIFT_START = degrees(3);
 const LIFT_END = degrees(15);
 
 function angleOf(a: Vec3, b: Vec3): number {
-    return Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
+    return Math.acos(Math.max(-1, Math.min(1, dot(a, b))));
 }
 
 function arc(from: Vec3, to: Vec3): Quat {
     const [x, y, z, w] = multiply([...to, 0], [-from[0], -from[1], -from[2], 0]);
     return w > -0.9999 ? normalize([x, y, z, w + 1]) : fromAxisAngle(FACE_NORMALS.R, Math.PI);
 }
-
-const smoothstep = (n: number) => n * n * (3 - 2 * n);
 
 export class ViewTracker {
     #mount: Mount;

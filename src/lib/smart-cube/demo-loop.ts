@@ -1,7 +1,7 @@
 import type { Part } from "./alg-steps";
 import { PIECES } from "./cube-geometry";
 import type { Shape } from "./cube-motion";
-import { fromAxisAngle, IDENTITY, multiply, rotate, type Quat, type Vec3 } from "./orientation";
+import { dot, fromAxisAngle, IDENTITY, multiply, rotate, smoothstep, type Quat, type Vec3 } from "./orientation";
 
 export interface DemoFrame {
     key: string;
@@ -19,19 +19,18 @@ const HOLD = 450;
 const FADE = 400;
 const REST = 2600;
 
-const smoothstep = (n: number) => n * n * (3 - 2 * n);
-const roundedAxis = (axis: Vec3) => axis.map(Math.round) as Vec3;
+const lineOf = ({ axis }: Part) => axis.map(Math.abs).join();
 
 function turnedBy(parts: Part[], progress: number[], moving: number) {
     const { axis, layers, quarters } = parts[moving];
     const angle = ((progress[moving] % 1) * quarters * Math.PI) / 2;
     const shape = {
-        axis: roundedAxis(axis),
+        axis,
         angles: [-1, 0, 1].map((layer) => (layers.includes(layer) ? angle : 0)) as Vec3,
     };
     const rotations = PIECES.map((piece) =>
         parts.reduce<Quat>((rotation, part, i) => {
-            const layer = Math.round(rotate(rotation, piece.position).reduce((sum, n, k) => sum + n * part.axis[k], 0));
+            const layer = Math.round(dot(rotate(rotation, piece.position), part.axis));
             if (progress[i] === 0 || !part.layers.includes(layer)) return rotation;
             return multiply(fromAxisAngle(part.axis, (progress[i] * part.quarters * Math.PI) / 2), rotation);
         }, IDENTITY),
@@ -40,10 +39,7 @@ function turnedBy(parts: Part[], progress: number[], moving: number) {
 }
 
 export function demoFrame(parts: Part[], elapsed: number, once: boolean): DemoFrame {
-    const arrowsBeside = (moving: number) => {
-        const axis = roundedAxis(parts[moving].axis).map(Math.abs).join();
-        return parts.filter((part) => roundedAxis(part.axis).map(Math.abs).join() === axis);
-    };
+    const arrowsBeside = (moving: number) => parts.filter((part) => lineOf(part) === lineOf(parts[moving]));
     const startArrows = arrowsBeside(0);
     const resting = { key: "rest", turned: null, fade: 0, arrows: startArrows, startArrows };
     const lengths = parts.map((part) => (Math.abs(part.quarters) === 2 ? HALF : QUARTER) + GAP);

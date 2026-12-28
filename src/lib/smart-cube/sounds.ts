@@ -5,6 +5,10 @@ export function allowSound() {
     context.resume().catch(() => {});
 }
 
+export function restSound() {
+    context?.suspend().catch(() => {});
+}
+
 function note(frequency: number, at: number, length: number, volume: number, type: OscillatorType = "sine") {
     if (!context || context.state !== "running") return;
     const start = context.currentTime + at;

@@ -11,6 +11,7 @@ import {
     type Quat,
     type Vec3,
 } from "./orientation";
+import { signedQuarters } from "./moves";
 
 export interface Part {
     axis: Vec3;
@@ -24,7 +25,6 @@ export interface Step {
     needs: Map<Face, number>;
     startHold: Quat;
     turnHold: Quat;
-    endHold: Quat;
 }
 
 interface Motion {
@@ -60,11 +60,11 @@ export function readToken(token: string): { base: string; quarters: number } {
     const match = /^([URFDLBurfdlbMESxyz])(w?)(\d?)('?)$/.exec(token.replace(/[()]/g, ""));
     if (!match) throw new Error(`Unknown move "${token}"`);
     const [, letter, wide, count, prime] = match;
-    const signed = ((Number(count || 1) * (prime ? -1 : 1)) % 4 + 4) % 4;
-    return { base: wide ? letter.toLowerCase() : letter, quarters: signed === 3 ? -1 : signed };
+    return { base: wide ? letter.toLowerCase() : letter, quarters: signedQuarters(Number(count || 1) * (prime ? -1 : 1)) };
 }
 
 const scale = (v: Vec3, by: number) => v.map((part) => part * by) as Vec3;
+const bodyAxis = (hold: Quat, axis: number) => rotate(conjugate(hold), AXES[axis]).map(Math.round) as Vec3;
 const quarterTurn = (axis: Vec3, quarters: number) => fromAxisAngle(axis, (quarters * Math.PI) / 2);
 
 export function facePart(face: Face, clockwise: number): Part {
@@ -100,11 +100,10 @@ export function algSteps(alg: string, hold: Quat): Step[] {
             !rotates &&
             previous?.needs.size === 1 &&
             previous.turnHold === turnHold &&
-            previous.endHold === turnHold &&
             previous.parts.at(-1)!.layers[0] === -layers[0] &&
-            readsAxis(previous.parts.at(-1)!.axis, rotate(conjugate(turnHold), AXES[axis]));
+            previous.parts.at(-1)!.axis.every((part, i) => part === bodyAxis(turnHold, axis)[i]);
         const part = {
-            axis: rotate(conjugate(joins ? previous.startHold : start), AXES[axis]),
+            axis: bodyAxis(joins ? previous.startHold : start, axis),
             layers,
             quarters: angle,
         };
@@ -117,16 +116,12 @@ export function algSteps(alg: string, hold: Quat): Step[] {
         tokens.push(index);
         parts.push(part);
         if (needs.size === 0) return;
-        steps.push({ tokens, parts, needs, startHold: start, turnHold, endHold: current });
+        steps.push({ tokens, parts, needs, startHold: start, turnHold });
         tokens = [];
         parts = [];
         start = current;
     });
     return steps;
-}
-
-function readsAxis(a: Vec3, b: Vec3): boolean {
-    return a.every((part, i) => Math.abs(part - b[i]) < 0.01);
 }
 
 const WORDS: Record<string, [string, string, string]> = {

@@ -118,7 +118,7 @@
     function followScramble(move: string) {
         if (!tracker) return;
         const known = progress?.hold ?? null;
-        const { confirmed } = tracker.turn(move);
+        const confirmed = tracker.turn(move);
         progress = tracker.progress;
         const hold = progress.hold;
         if (!confirmed || !hold) {
@@ -185,8 +185,8 @@
 
     function receive(message: CubeMessage, before: string) {
         if (message.moves.length > 0 && !progress?.started) startedUnsolved = before !== SOLVED;
-        cube.show(message.facelets, message.moves.map(({ move }) => move));
-        for (const { move } of message.moves) followScramble(move);
+        cube.show(message.facelets, message.moves);
+        for (const move of message.moves) followScramble(move);
         if (message.facelets === SOLVED) prepareScramble();
     }
 
@@ -265,7 +265,7 @@
 <p class="mt-2 min-h-6 text-sm leading-6 text-fg-2" role="status" data-testid="guidance">{guidance}</p>
 
 <div class="mt-4">
-    <LiveCube bind:this={cube} facelets={smartCube.facelets} label="目前的魔方，{seenName}" />
+    <LiveCube bind:this={cube} initialFacelets={smartCube.facelets} label="目前的魔方，{seenName}" />
     {#if smartCube.status === "connected"}
         <p class="text-center text-xl font-semibold leading-7" data-testid="hold">{seenName}</p>
         {#if smartCube.battery !== null && smartCube.battery <= LOW_BATTERY}

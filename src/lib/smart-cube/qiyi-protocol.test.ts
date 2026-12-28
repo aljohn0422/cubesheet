@@ -57,14 +57,14 @@ describe("messages", () => {
 
     it("reads the hello reply", () => {
         const message = parse([2, ...uint32(0xf0000001), ...packFacelets(SOLVED), 0, 77], 0);
-        expect(message).toMatchObject({ kind: "hello", timestamp: 0xf0000001, facelets: SOLVED, battery: 77, moves: [] });
+        expect(message).toMatchObject({ timestamp: 0xf0000001, facelets: SOLVED, battery: 77, moves: [] });
         expect(message.ack).toEqual([2, 0xf0, 0, 0, 1]);
     });
 
     it("reads a turn and recovers missed ones in order", () => {
         const message = parse(stateContent(300, AFTER_R, 4, [[200, 7], [150, 9], [100, 1]]), 100);
         expect(message.facelets).toBe(AFTER_R);
-        expect(message.moves.map((m) => m.move)).toEqual(["F'", "U'", "R"]);
+        expect(message.moves).toEqual(["F'", "U'", "R"]);
     });
 
     it("does not repeat the turn when a packet is resent", () => {

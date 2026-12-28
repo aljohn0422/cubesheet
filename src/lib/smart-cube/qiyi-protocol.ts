@@ -21,15 +21,13 @@ const HISTORY_AT = 36;
 const HISTORY_END = 91;
 const HISTORY_ENTRY = 5;
 
-const COLOR_CODES = "LRDUFB";
-const MOVE_FACES = "LRDUFB";
+const FACE_CODES = "LRDUFB";
 
 export interface CubeMessage {
-    kind: "hello" | "state";
     timestamp: number;
     facelets: string;
     battery: number;
-    moves: { move: string; timestamp: number }[];
+    moves: string[];
     ack: number[];
 }
 
@@ -70,7 +68,7 @@ function readUint32(frame: Uint8Array, at: number): number {
 }
 
 function decodeMove(code: number): string | null {
-    const face = MOVE_FACES[(code - 1) >> 1];
+    const face = FACE_CODES[(code - 1) >> 1];
     if (!face) return null;
     return code % 2 === 1 ? `${face}'` : face;
 }
@@ -79,25 +77,21 @@ function decodeFacelets(frame: Uint8Array): string {
     let facelets = "";
     for (let i = 0; i < FACELET_BYTES * 2; i++) {
         const byte = frame[FACELETS_AT + (i >> 1)];
-        facelets += COLOR_CODES[i % 2 === 0 ? byte & 0xf : byte >> 4] ?? "?";
+        facelets += FACE_CODES[i % 2 === 0 ? byte & 0xf : byte >> 4] ?? "?";
     }
     return facelets;
 }
 
 function decodeMoves(frame: Uint8Array, timestamp: number, since: number) {
     if (timestamp === since) return [];
-    const entries = [{ code: frame[MOVE_AT], timestamp }];
+    const codes = [frame[MOVE_AT]];
     if (frame.length >= HISTORY_END) {
         for (let at = HISTORY_END - HISTORY_ENTRY; at >= HISTORY_AT; at -= HISTORY_ENTRY) {
-            const past = readUint32(frame, at);
-            if (past <= since) break;
-            entries.push({ code: frame[at + 4], timestamp: past });
+            if (readUint32(frame, at) <= since) break;
+            codes.push(frame[at + 4]);
         }
     }
-    return entries.reverse().flatMap((entry) => {
-        const move = decodeMove(entry.code);
-        return move ? [{ move, timestamp: entry.timestamp }] : [];
-    });
+    return codes.reverse().map(decodeMove).filter((move) => move !== null);
 }
 
 export function parseGyro(frame: Uint8Array): [number, number, number, number] | null {
@@ -115,7 +109,6 @@ export function parseMessage(frame: Uint8Array, since: number): CubeMessage | nu
     if ((op !== OP_HELLO && op !== OP_STATE) || frame.length <= BATTERY_AT) return null;
     const timestamp = readUint32(frame, 3);
     return {
-        kind: op === OP_HELLO ? "hello" : "state",
         timestamp,
         facelets: decodeFacelets(frame),
         battery: frame[BATTERY_AT],

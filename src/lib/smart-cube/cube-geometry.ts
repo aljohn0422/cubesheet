@@ -1,6 +1,4 @@
-import { FACE_NORMALS, type Face, type Vec3 } from "./orientation";
-
-export const FACELET_FACES: Face[] = ["U", "R", "F", "D", "L", "B"];
+import { FACE_NORMALS, FACES, type Face, type Vec3 } from "./orientation";
 
 const FACE_FRAMES: Record<Face, { right: Vec3; down: Vec3 }> = {
     U: { right: [1, 0, 0], down: [0, 0, 1] },
@@ -25,11 +23,11 @@ function facePosition(face: Face, index: number): Vec3 {
 
 export const PIECES: Piece[] = (() => {
     const pieces = new Map<string, Piece>();
-    FACELET_FACES.forEach((face, f) => {
+    FACES.forEach((face, f) => {
         for (let i = 0; i < 9; i++) {
             const position = facePosition(face, i);
             const key = position.join();
-            const piece = pieces.get(key) ?? { position, facelets: FACELET_FACES.map(() => null) };
+            const piece = pieces.get(key) ?? { position, facelets: FACES.map(() => null) };
             piece.facelets[f] = f * 9 + i;
             pieces.set(key, piece);
         }
@@ -153,4 +151,13 @@ export function pieceMesh(position: Vec3): Float32Array {
         });
     }
     return new Float32Array(data);
+}
+
+let meshes: { pieces: Float32Array[]; core: Float32Array } | undefined;
+
+export function cubeMeshes() {
+    return (meshes ??= {
+        pieces: PIECES.map((piece) => pieceMesh(piece.position)),
+        core: roundedCube(1, 0.999, 12),
+    });
 }

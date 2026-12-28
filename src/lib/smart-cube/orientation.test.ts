@@ -196,8 +196,8 @@ describe("sensor mount", () => {
 
     it("ignores broken saved settings", () => {
         expect(parseMount(null)).toBeNull();
-        expect(parseMount("{")).toBeNull();
-        expect(parseMount('{"inverse":false,"up":"U","front":"D"}')).toBeNull();
-        expect(parseMount(JSON.stringify(DEFAULT_MOUNT))).toEqual(DEFAULT_MOUNT);
+        expect(parseMount({})).toBeNull();
+        expect(parseMount({ inverse: false, up: "U", front: "D" })).toBeNull();
+        expect(parseMount({ ...DEFAULT_MOUNT })).toEqual(DEFAULT_MOUNT);
     });
 });

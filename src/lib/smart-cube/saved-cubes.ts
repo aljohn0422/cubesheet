@@ -26,7 +26,7 @@ export function parseCubes(text: string | null): SavedCube[] {
                     name: item.name,
                     label: typeof item.label === "string" && item.label ? item.label : item.name,
                     mac,
-                    mount: parseMount(JSON.stringify(item.mount ?? null)),
+                    mount: parseMount(item.mount),
                     lastUsed: Number.isFinite(item.lastUsed) ? item.lastUsed : 0,
                 },
             ];

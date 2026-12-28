@@ -4,7 +4,7 @@
     import type { Part } from "$lib/smart-cube/alg-steps";
     import type { Quat } from "$lib/smart-cube/orientation";
 
-    let { facelets, label }: { facelets: string; label: string } = $props();
+    let { initialFacelets, label }: { initialFacelets: string; label: string } = $props();
 
     const MAX_RATIO = 2;
 
@@ -16,16 +16,12 @@
         renderer?.aim(quat, performance.now());
     }
 
-    export function place(quat: Quat) {
-        renderer?.place(quat);
-    }
-
     export function show(next: string, moves: string[]) {
         renderer?.show(next, moves, performance.now());
     }
 
-    export function demonstrate(parts: Part[], speed: number) {
-        renderer?.demonstrate(parts, speed, performance.now());
+    export function demonstrate(facelets: string, hold: Quat, parts: Part[], speed: number) {
+        renderer?.demonstrate(facelets, hold, parts, speed, performance.now());
     }
 
     onMount(() => {
@@ -35,7 +31,7 @@
             failed = true;
             return;
         }
-        const cube = new CubeRenderer(gl, facelets, calm);
+        const cube = new CubeRenderer(gl, initialFacelets, calm);
         renderer = cube;
         const keepContext = (event: Event) => event.preventDefault();
         const restore = () => cube.setUp();

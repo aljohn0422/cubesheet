@@ -1,4 +1,4 @@
-import { FACELET_FACES, pieceMesh, PIECES, roundedCube, type Piece } from "./cube-geometry";
+import { cubeMeshes, PIECES, type Piece } from "./cube-geometry";
 import type { Part } from "./alg-steps";
 import {
     ARROW_FRAGMENT_SHADER,
@@ -12,7 +12,7 @@ import {
 } from "./cube-shaders";
 import { DEMO_WAIT, demoFrame, type DemoFrame } from "./demo-loop";
 import { CubeMotion, TURN_MS, type Shape } from "./cube-motion";
-import { conjugate, FACE_NORMALS, fromAxisAngle, multiply, rotate, type Quat, type Vec3 } from "./orientation";
+import { conjugate, dot, FACE_NORMALS, FACES, fromAxisAngle, multiply, rotate, smoothstep, type Quat, type Vec3 } from "./orientation";
 
 interface Program {
     program: WebGLProgram;
@@ -29,9 +29,6 @@ const PLASTIC: Record<string, Vec3> = {
 };
 const CORE_COLOR: Vec3 = [0.13, 0.13, 0.15];
 
-const CAMERA_DISTANCE = 11;
-const ZOOM = 3.35;
-const LIFT = 0.04;
 const FLAT = 0.9;
 const ARROW_REACH = 2.1;
 const HALF_ARROW_REACH = 2.45;
@@ -63,37 +60,30 @@ function link(gl: WebGL2RenderingContext, vertex: string, fragment: string): Pro
         return locations.get(name)!;
     };
     gl.useProgram(program);
-    gl.uniform1f(uniform("cameraDistance"), CAMERA_DISTANCE);
-    gl.uniform1f(uniform("zoom"), ZOOM);
-    gl.uniform1f(uniform("lift"), LIFT);
     return { program, uniform };
 }
 
-function addMesh(gl: WebGL2RenderingContext, program: WebGLProgram, mesh: Float32Array) {
+function addMesh(
+    gl: WebGL2RenderingContext,
+    program: WebGLProgram,
+    data: Float32Array,
+    attributes: [name: string, size: number][],
+) {
     const array = gl.createVertexArray();
     gl.bindVertexArray(array);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.STATIC_DRAW);
-    ["position", "normal"].forEach((name, i) => {
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    const numbers = attributes.reduce((sum, [, size]) => sum + size, 0);
+    let offset = 0;
+    for (const [name, size] of attributes) {
         const location = gl.getAttribLocation(program, name);
         gl.enableVertexAttribArray(location);
-        gl.vertexAttribPointer(location, 3, gl.FLOAT, false, 24, i * 12);
-    });
-    return { array, count: mesh.length / 6 };
+        gl.vertexAttribPointer(location, size, gl.FLOAT, false, numbers * 4, offset * 4);
+        offset += size;
+    }
+    return { array, count: data.length / numbers };
 }
 
-function addFlat(gl: WebGL2RenderingContext, program: WebGLProgram, points: number[]) {
-    const array = gl.createVertexArray();
-    gl.bindVertexArray(array);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(points), gl.STATIC_DRAW);
-    const location = gl.getAttribLocation(program, "corner");
-    gl.enableVertexAttribArray(location);
-    gl.vertexAttribPointer(location, 2, gl.FLOAT, false, 0, 0);
-    return { array, count: points.length / 2 };
-}
-
-const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: Vec3, b: Vec3): Vec3 => [
     a[1] * b[2] - a[2] * b[1],
     a[2] * b[0] - a[0] * b[2],
@@ -106,9 +96,9 @@ export class CubeRenderer {
     #core!: ReturnType<typeof addMesh>;
     #cube!: Program;
     #ground!: Program;
-    #groundMesh!: ReturnType<typeof addFlat>;
+    #groundMesh!: ReturnType<typeof addMesh>;
     #arrow!: Program;
-    #arrowMesh!: ReturnType<typeof addFlat>;
+    #arrowMesh!: ReturnType<typeof addMesh>;
     #fade!: Program;
     #before!: WebGLTexture;
     #hasBefore = false;
@@ -130,11 +120,11 @@ export class CubeRenderer {
     setUp() {
         const gl = this.#gl;
         this.#ground = link(gl, GROUND_VERTEX_SHADER, GROUND_FRAGMENT_SHADER);
-        this.#groundMesh = addFlat(gl, this.#ground.program, [-1, 1, 1, 1, -1, -1, 1, -1]);
+        this.#groundMesh = addMesh(gl, this.#ground.program, new Float32Array([-1, 1, 1, 1, -1, -1, 1, -1]), [["corner", 2]]);
         gl.uniform4fv(this.#ground.uniform("room"), VIEW);
         this.#arrow = link(gl, ARROW_VERTEX_SHADER, ARROW_FRAGMENT_SHADER);
         const strip = Array.from({ length: ARROW_STEPS + 1 }, (_, i) => (i / ARROW_STEPS) * 2 - 1);
-        this.#arrowMesh = addFlat(gl, this.#arrow.program, strip.flatMap((n) => [n, -1, n, 1]));
+        this.#arrowMesh = addMesh(gl, this.#arrow.program, new Float32Array(strip.flatMap((n) => [n, -1, n, 1])), [["corner", 2]]);
         this.#fade = link(gl, FADE_VERTEX_SHADER, FADE_FRAGMENT_SHADER);
         this.#before = gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D, this.#before);
@@ -142,14 +132,16 @@ export class CubeRenderer {
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
         this.#cube = link(gl, VERTEX_SHADER, FRAGMENT_SHADER);
         const { program } = this.#cube;
-        this.#pieces = PIECES.map((piece) => addMesh(gl, program, pieceMesh(piece.position)));
-        this.#core = addMesh(gl, program, roundedCube(1, 0.999, 12));
+        const { pieces, core } = cubeMeshes();
+        const solid: [string, number][] = [["position", 3], ["normal", 3]];
+        this.#pieces = pieces.map((mesh) => addMesh(gl, program, mesh, solid));
+        this.#core = addMesh(gl, program, core, solid);
         gl.enable(gl.DEPTH_TEST);
         gl.enable(gl.CULL_FACE);
         gl.uniform3fv(this.#uniform("core"), CORE_COLOR);
         gl.uniform3fv(
             this.#uniform("faceNormals"),
-            FACELET_FACES.flatMap((face) => FACE_NORMALS[face]),
+            FACES.flatMap((face) => FACE_NORMALS[face]),
         );
         this.#dirty = true;
     }
@@ -169,11 +161,6 @@ export class CubeRenderer {
         this.#motion.aim(quat, now);
     }
 
-    place(quat: Quat) {
-        this.#motion.place(quat);
-        this.#dirty = true;
-    }
-
     show(facelets: string, moves: string[], now: number) {
         this.#facelets = facelets;
         this.#dirty = true;
@@ -181,7 +168,9 @@ export class CubeRenderer {
         else for (const move of moves) this.#motion.turn(move, now);
     }
 
-    demonstrate(parts: Part[], speed: number, now: number) {
+    demonstrate(facelets: string, hold: Quat, parts: Part[], speed: number, now: number) {
+        this.#facelets = facelets;
+        this.#motion.place(hold);
         this.#demo = parts.length > 0 ? { parts, start: now + DEMO_WAIT / speed, speed } : null;
         this.#hasBefore = false;
         this.#dirty = true;
@@ -276,7 +265,6 @@ export class CubeRenderer {
         this.#drawGround(view, shape);
         gl.useProgram(this.#cube.program);
         this.#setShape(this.#cube, view, shape);
-        this.#drawCore(view);
 
         const layers = shape.angles.map((angle) => (angle === 0 ? view : multiply(view, fromAxisAngle(shape.axis, angle))));
         const axis = shape.axis.findIndex((part) => part !== 0);
@@ -284,6 +272,7 @@ export class CubeRenderer {
         for (const [i, piece] of PIECES.entries()) {
             this.#drawPiece(i, piece, rotations ? multiply(view, rotations[i]) : layers[piece.position[axis] + 1]);
         }
+        this.#drawCore(view);
     }
 
     #uniform(name: string) {
@@ -304,7 +293,7 @@ export class CubeRenderer {
         const flat = Math.max(0, (Math.max(...up.map(Math.abs)) - FLAT) / (1 - FLAT));
         if (flat === 0) return;
         gl.useProgram(this.#ground.program);
-        gl.uniform1f(this.#ground.uniform("strength"), flat * flat * (3 - 2 * flat));
+        gl.uniform1f(this.#ground.uniform("strength"), smoothstep(flat));
         this.#setShape(this.#ground, view, shape);
         gl.uniform1f(this.#ground.uniform("height"), reach + GROUND_GAP);
         gl.bindVertexArray(this.#groundMesh.array);

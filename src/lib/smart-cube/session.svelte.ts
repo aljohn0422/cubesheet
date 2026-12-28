@@ -1,5 +1,5 @@
 import { canReadAdvertisements, QiyiConnection, requestQiyiCube, revokeCube } from "./qiyi-connection";
-import { parseMount, type Face, type Mount, type Quat } from "./orientation";
+import type { Face, Quat } from "./orientation";
 import { normalizeMac, type CubeMessage } from "./qiyi-protocol";
 import { changeCube, forgetCube, loadCubes, rememberCube, storeCubes, type SavedCube } from "./saved-cubes";
 
@@ -13,19 +13,10 @@ export interface SessionListener {
 }
 
 const MAX_LOG = 500;
-const OLD_MOUNT_KEY = "smart-cube-mount";
 
 export const SOLVED = [..."URFDLB"].map((face) => face.repeat(9)).join("");
 export const COLOR_NAMES: Record<Face, string> = { U: "白", R: "紅", F: "綠", D: "黃", L: "橘", B: "藍" };
 export const holdName = (up: Face, front: Face) => `${COLOR_NAMES[up]}上${COLOR_NAMES[front]}前`;
-
-function oldMount(): Mount | null {
-    try {
-        return parseMount(localStorage.getItem(OLD_MOUNT_KEY));
-    } catch {
-        return null;
-    }
-}
 
 class SmartCubeSession {
     supported = $state<boolean | null>(null);
@@ -142,7 +133,7 @@ class SmartCubeSession {
         const before = this.facelets;
         this.battery = message.battery;
         this.facelets = message.facelets;
-        if (message.moves.length > 0) this.write(`轉動：${message.moves.map((m) => m.move).join(" ")}`);
+        if (message.moves.length > 0) this.write(`轉動：${message.moves.join(" ")}`);
         for (const listener of this.#listeners) listener.onturn?.(message, before);
     }
 
@@ -154,9 +145,7 @@ class SmartCubeSession {
         }
         this.mac = found;
         this.write(`交握成功，MAC ${found}`);
-        const isNew = !this.current;
-        const remembered = rememberCube(this.cubes, this.name, found, Date.now());
-        this.#keep(isNew ? changeCube(remembered, this.name, { mount: oldMount() }) : remembered);
+        this.#keep(rememberCube(this.cubes, this.name, found, Date.now()));
         this.status = "connected";
         for (const listener of this.#listeners) listener.onconnect?.();
     }

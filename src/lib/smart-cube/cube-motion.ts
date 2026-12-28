@@ -1,5 +1,5 @@
-import { angleBetween, blend, conjugate, FACE_NORMALS, fromAxisAngle, IDENTITY, multiply, type Quat, type Vec3 } from "./orientation";
-import { parseMove } from "./scramble-tracker";
+import { angleBetween, blend, conjugate, degrees, FACE_NORMALS, fromAxisAngle, IDENTITY, multiply, type Quat, type Vec3 } from "./orientation";
+import { parseMove, signedQuarters } from "./moves";
 
 export interface Shape {
     axis: Vec3;
@@ -25,7 +25,6 @@ interface Slice {
 
 const WHOLE: Shape = { axis: [1, 0, 0], angles: [0, 0, 0] };
 
-const degrees = (n: number) => (n * Math.PI) / 180;
 const FOLLOW_MS = 45;
 export const TURN_MS = 180;
 const STILL = 0.0005;
@@ -106,7 +105,7 @@ export class CubeMotion {
         const normal = FACE_NORMALS[face];
         const axis = normal.findIndex((part) => part !== 0);
         const layer = normal[axis];
-        const from = (layer * (quarters === 3 ? -1 : quarters) * Math.PI) / 2;
+        const from = (layer * signedQuarters(quarters) * Math.PI) / 2;
 
         if (this.#slice?.axis === axis) {
             this.#slice.reported[layer] += from;
