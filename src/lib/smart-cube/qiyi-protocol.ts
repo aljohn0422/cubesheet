@@ -1,0 +1,136 @@
+import { ecb } from "@noble/ciphers/aes.js";
+
+const KEY = Uint8Array.from([
+    0x57, 0xb1, 0xf9, 0xab, 0xcd, 0x5a, 0xe8, 0xa7, 0x9c, 0xb9, 0x8c, 0xe7, 0x57, 0x8c, 0x51, 0x08,
+]);
+const BLOCK = 16;
+const FRAME_START = 0xfe;
+const HELLO_PREFIX = [0x00, 0x6b, 0x01, 0x00, 0x00, 0x22, 0x06, 0x00, 0x02, 0x08, 0x00];
+
+const OP_HELLO = 0x02;
+const OP_STATE = 0x03;
+
+const FACELETS_AT = 7;
+const FACELET_BYTES = 27;
+const MOVE_AT = 34;
+const BATTERY_AT = 35;
+const HISTORY_AT = 36;
+const HISTORY_END = 91;
+const HISTORY_ENTRY = 5;
+
+const COLOR_CODES = "LRDUFB";
+const MOVE_FACES = "LRDUFB";
+const WIRE_FACES = "URFDLB";
+const NET_FACES = "ULFRBD";
+const FACE_STICKERS = 9;
+
+export interface CubeMessage {
+    kind: "hello" | "state";
+    timestamp: number;
+    facelets: string;
+    battery: number;
+    moves: { move: string; timestamp: number }[];
+    ack: number[];
+}
+
+export function crc16Modbus(data: ArrayLike<number>): number {
+    let crc = 0xffff;
+    for (let i = 0; i < data.length; i++) {
+        crc ^= data[i];
+        for (let bit = 0; bit < 8; bit++) crc = crc & 1 ? (crc >> 1) ^ 0xa001 : crc >> 1;
+    }
+    return crc;
+}
+
+export function encodeFrame(content: number[]): Uint8Array<ArrayBuffer> {
+    const frame = [FRAME_START, content.length + 4, ...content];
+    const crc = crc16Modbus(frame);
+    frame.push(crc & 0xff, crc >> 8);
+    const padded = new Uint8Array(Math.ceil(frame.length / BLOCK) * BLOCK);
+    padded.set(frame);
+    return new Uint8Array(ecb(KEY, { disablePadding: true }).encrypt(padded));
+}
+
+export function decodeFrame(encrypted: Uint8Array): Uint8Array | null {
+    if (encrypted.length === 0 || encrypted.length % BLOCK !== 0) return null;
+    const plain = ecb(KEY, { disablePadding: true }).decrypt(encrypted);
+    const length = plain[1];
+    if (plain[0] !== FRAME_START || length < 5 || length > plain.length) return null;
+    const frame = plain.slice(0, length);
+    return crc16Modbus(frame) === 0 ? frame : null;
+}
+
+export function helloContent(mac: string): number[] {
+    const bytes = mac.split(":").map((byte) => parseInt(byte, 16));
+    return [...HELLO_PREFIX, ...bytes.reverse()];
+}
+
+function readUint32(frame: Uint8Array, at: number): number {
+    return ((frame[at] << 24) | (frame[at + 1] << 16) | (frame[at + 2] << 8) | frame[at + 3]) >>> 0;
+}
+
+function decodeMove(code: number): string | null {
+    const face = MOVE_FACES[(code - 1) >> 1];
+    if (!face) return null;
+    return code % 2 === 1 ? `${face}'` : face;
+}
+
+function decodeFacelets(frame: Uint8Array): string {
+    let facelets = "";
+    for (let i = 0; i < FACELET_BYTES * 2; i++) {
+        const byte = frame[FACELETS_AT + (i >> 1)];
+        facelets += COLOR_CODES[i % 2 === 0 ? byte & 0xf : byte >> 4] ?? "?";
+    }
+    return facelets;
+}
+
+function decodeMoves(frame: Uint8Array, timestamp: number, since: number) {
+    if (timestamp === since) return [];
+    const entries = [{ code: frame[MOVE_AT], timestamp }];
+    if (frame.length >= HISTORY_END) {
+        for (let at = HISTORY_END - HISTORY_ENTRY; at >= HISTORY_AT; at -= HISTORY_ENTRY) {
+            const past = readUint32(frame, at);
+            if (past <= since) break;
+            entries.push({ code: frame[at + 4], timestamp: past });
+        }
+    }
+    return entries.reverse().flatMap((entry) => {
+        const move = decodeMove(entry.code);
+        return move ? [{ move, timestamp: entry.timestamp }] : [];
+    });
+}
+
+export function parseMessage(frame: Uint8Array, since: number): CubeMessage | null {
+    const op = frame[2];
+    if ((op !== OP_HELLO && op !== OP_STATE) || frame.length <= BATTERY_AT) return null;
+    const timestamp = readUint32(frame, 3);
+    return {
+        kind: op === OP_HELLO ? "hello" : "state",
+        timestamp,
+        facelets: decodeFacelets(frame),
+        battery: frame[BATTERY_AT],
+        moves: op === OP_STATE ? decodeMoves(frame, timestamp, since) : [],
+        ack: [...frame.slice(2, 7)],
+    };
+}
+
+export function faceletsToNet(facelets: string): number[][][] {
+    return [...NET_FACES].map((face) => {
+        const start = WIRE_FACES.indexOf(face) * FACE_STICKERS;
+        return [0, 3, 6].map((row) =>
+            [0, 1, 2].map((column) => NET_FACES.indexOf(facelets[start + row + column])),
+        );
+    });
+}
+
+export function normalizeMac(text: string): string | null {
+    const digits = text.replace(/[\s:-]/g, "").toUpperCase();
+    return /^[0-9A-F]{12}$/.test(digits) ? digits.match(/../g)!.join(":") : null;
+}
+
+export function guessMacs(name: string): string[] {
+    const tail = /-([0-9A-F]{2})([0-9A-F]{2})$/i.exec(name.replace(/\0/g, "").trim());
+    if (!tail) return [];
+    const variants = [3, ...Array.from({ length: 16 }, (_, i) => i).filter((i) => i !== 3)];
+    return variants.map((n) => `CC:A${n.toString(16)}:00:00:${tail[1]}:${tail[2]}`.toUpperCase());
+}

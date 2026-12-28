@@ -99,6 +99,11 @@ export const navGroups: NavGroup[] = [
                 summary: "按住空白鍵或螢幕，放開開始計時。",
                 fullscreen: true,
             },
+            {
+                title: "智能魔方",
+                url: "/smart-cube",
+                summary: "連線測試：用藍牙連上奇藝智能魔方，看轉動有沒有同步。",
+            },
         ],
     },
 ];

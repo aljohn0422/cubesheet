@@ -1,0 +1,160 @@
+import {
+    decodeFrame,
+    encodeFrame,
+    guessMacs,
+    helloContent,
+    parseMessage,
+    type CubeMessage,
+} from "./qiyi-protocol";
+
+const SERVICE = "0000fff0-0000-1000-8000-00805f9b34fb";
+const CHARACTERISTIC = "0000fff6-0000-1000-8000-00805f9b34fb";
+const COMPANY_ID = 0x0504;
+const ADVERTISEMENT_TIMEOUT = 5000;
+const REPLY_TIMEOUT = 2000;
+
+export interface QiyiEvents {
+    onmessage(message: CubeMessage): void;
+    ondisconnect(): void;
+    onlog(line: string): void;
+}
+
+export function requestQiyiCube(): Promise<BluetoothDevice> {
+    return navigator.bluetooth.requestDevice({
+        filters: [{ namePrefix: "QY-" }, { namePrefix: "XMD-" }],
+        optionalServices: [SERVICE],
+        optionalManufacturerData: [COMPANY_ID],
+    });
+}
+
+function toHex(bytes: Uint8Array): string {
+    return [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join(" ");
+}
+
+function viewBytes(view: DataView): Uint8Array {
+    return new Uint8Array(view.buffer, view.byteOffset, view.byteLength).slice();
+}
+
+function macFromManufacturerData(data: BluetoothManufacturerData | DataView): string | null {
+    const isBluefy = data instanceof DataView;
+    const view = isBluefy ? data : data.get(COMPANY_ID);
+    if (!view) return null;
+    const bytes = viewBytes(view).slice(isBluefy ? 2 : 0);
+    if (bytes.length < 6) return null;
+    return toHex(bytes.slice(0, 6).reverse()).replaceAll(" ", ":").toUpperCase();
+}
+
+function readAdvertisedMac(device: BluetoothDevice): Promise<string | null> {
+    if (typeof device.watchAdvertisements !== "function") return Promise.resolve(null);
+    const abort = new AbortController();
+    return new Promise((resolve) => {
+        const finish = (mac: string | null) => {
+            clearTimeout(timer);
+            device.removeEventListener("advertisementreceived", onAdvertisement);
+            abort.abort();
+            resolve(mac);
+        };
+        const onAdvertisement = (event: BluetoothAdvertisingEvent) => {
+            const mac = event.manufacturerData && macFromManufacturerData(event.manufacturerData);
+            if (mac) finish(mac);
+        };
+        const timer = setTimeout(() => finish(null), ADVERTISEMENT_TIMEOUT);
+        device.addEventListener("advertisementreceived", onAdvertisement);
+        device.watchAdvertisements({ signal: abort.signal }).catch(() => finish(null));
+    });
+}
+
+export class QiyiConnection {
+    #device: BluetoothDevice;
+    #events: QiyiEvents;
+    #characteristic: BluetoothRemoteGATTCharacteristic | null = null;
+    #writes: Promise<void> = Promise.resolve();
+    #lastTimestamp = 0;
+    #replied = false;
+    #settleReply: (() => void) | null = null;
+
+    constructor(device: BluetoothDevice, events: QiyiEvents) {
+        this.#device = device;
+        this.#events = events;
+    }
+
+    async open(): Promise<string | null> {
+        const name = this.#device.name ?? "";
+        this.#events.onlog(`裝置：${name}`);
+        const advertised = await readAdvertisedMac(this.#device);
+        this.#events.onlog(advertised ? `廣播裡的 MAC：${advertised}` : "讀不到廣播裡的 MAC，改用名稱推算");
+
+        this.#device.addEventListener("gattserverdisconnected", this.#onDisconnected);
+        const server = await this.#device.gatt!.connect();
+        this.#events.onlog("GATT 已連上");
+        const service = await server.getPrimaryService(SERVICE);
+        const characteristic = await service.getCharacteristic(CHARACTERISTIC);
+        characteristic.addEventListener("characteristicvaluechanged", this.#onValue);
+        await characteristic.startNotifications();
+        this.#characteristic = characteristic;
+        this.#events.onlog("已訂閱 fff6 通知");
+
+        return this.handshake([...new Set([...(advertised ? [advertised] : []), ...guessMacs(name)])]);
+    }
+
+    async handshake(macs: string[]): Promise<string | null> {
+        for (const mac of macs) {
+            if (!this.#device.gatt?.connected) throw new Error("魔方在交握途中斷線");
+            this.#events.onlog(`送出 hello，MAC ${mac}`);
+            const reply = this.#waitForReply();
+            await this.#send(helloContent(mac));
+            await reply;
+            if (this.#replied) return mac;
+        }
+        return null;
+    }
+
+    close() {
+        this.#characteristic?.removeEventListener("characteristicvaluechanged", this.#onValue);
+        this.#characteristic = null;
+        this.#device.removeEventListener("gattserverdisconnected", this.#onDisconnected);
+        this.#device.gatt?.disconnect();
+        this.#settleReply?.();
+    }
+
+    #waitForReply(): Promise<void> {
+        return new Promise((resolve) => {
+            const timer = setTimeout(resolve, REPLY_TIMEOUT);
+            this.#settleReply = () => {
+                clearTimeout(timer);
+                resolve();
+            };
+        });
+    }
+
+    #send(content: number[]): Promise<void> {
+        const write = this.#writes.then(() => this.#characteristic?.writeValue(encodeFrame(content)));
+        this.#writes = write.catch(() => undefined);
+        return write;
+    }
+
+    #onValue = (event: Event) => {
+        const value = (event.target as BluetoothRemoteGATTCharacteristic).value;
+        if (!value) return;
+        const encrypted = viewBytes(value);
+        const frame = decodeFrame(encrypted);
+        if (!frame) {
+            this.#events.onlog(`解不開的封包：${toHex(encrypted)}`);
+            return;
+        }
+        this.#events.onlog(`收到：${toHex(frame)}`);
+        const message = parseMessage(frame, this.#lastTimestamp);
+        if (!message) return;
+        this.#lastTimestamp = message.timestamp;
+        this.#replied = true;
+        this.#settleReply?.();
+        this.#send(message.ack).catch((error) => this.#events.onlog(`ACK 失敗：${error}`));
+        this.#events.onmessage(message);
+    };
+
+    #onDisconnected = () => {
+        this.#events.onlog("魔方斷線");
+        this.close();
+        this.#events.ondisconnect();
+    };
+}
