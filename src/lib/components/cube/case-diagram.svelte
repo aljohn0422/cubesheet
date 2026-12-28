@@ -1,10 +1,11 @@
 <script lang="ts">
-    import { stickersAfter } from "$lib/cube/cube-state";
+    import { HIDDEN, stickersAfter } from "$lib/cube/cube-state";
     import { diagramArrows, diagramLayout } from "$lib/cube/diagram";
     import { stageStickers } from "$lib/case-presentation";
     import { CUBE_COLORS } from "$lib/cube-colors";
 
-    const BODY = "#2c2f36";
+    const WHITE_EDGE = "#6b7078";
+    const UNUSED = "#d5d8de";
     const PAINT: Record<string, string> = {
         U: CUBE_COLORS.white,
         R: CUBE_COLORS.red,
@@ -12,7 +13,7 @@
         D: CUBE_COLORS.yellow,
         L: CUBE_COLORS.orange,
         B: CUBE_COLORS.blue,
-        X: "#8a8f9a",
+        [HIDDEN]: "#8a8f9a",
     };
 
     let { setup, stage, arrow = "", size }: { setup: string; stage?: string; arrow?: string; size: number } = $props();
@@ -31,11 +32,13 @@
 </script>
 
 <svg viewBox={layout.box} width={size} height={size} class="shrink-0" aria-hidden="true">
-    {#if layout.body}
-        <path d={layout.body} fill={BODY} stroke={BODY} stroke-width="0.1" stroke-linejoin="round" />
-    {/if}
     {#each colors as [color, path] (color)}
-        <path d={path} fill={PAINT[color]} />
+        <path
+            d={path}
+            fill={stage === "f2l" && color === HIDDEN ? UNUSED : PAINT[color]}
+            stroke={color === "U" ? WHITE_EDGE : undefined}
+            stroke-width="0.05"
+        />
     {/each}
     {#if arrow}
         <path d={arrows.lines} stroke="#000" stroke-width="0.12" stroke-linecap="round" />

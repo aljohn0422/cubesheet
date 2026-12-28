@@ -6,16 +6,15 @@ type Point = [number, number];
 
 const DISTANCE = 15;
 const RIM = 0.6;
-const STICKER = 0.92;
+const GAP = 0.09;
 const ROUNDING = 0.14;
-const MARGIN = 0.09;
 const ARROW_LENGTH = 0.8;
 const HEAD_LENGTH = 0.3;
 const HEAD_WIDTH = 0.17;
 
 const VIEWS: Record<DiagramView, Quat> = {
     top: fromAxisAngle([1, 0, 0], degrees(90)),
-    corner: multiply(fromAxisAngle([1, 0, 0], degrees(30)), fromAxisAngle([0, 1, 0], degrees(-35))),
+    corner: multiply(fromAxisAngle([1, 0, 0], degrees(34)), fromAxisAngle([0, 1, 0], degrees(-42))),
 };
 const RIM_FACES: Face[] = ["R", "F", "L", "B"];
 
@@ -29,12 +28,18 @@ function project(view: Quat, corner: Vec3): Point {
     return [x * near, -y * near];
 }
 
+const towards = ([ax, ay]: Point, [bx, by]: Point): Point => {
+    const length = Math.hypot(bx - ax, by - ay);
+    return [(bx - ax) / length, (by - ay) / length];
+};
+
 function sticker(corners: Point[]): string {
-    const middle = between(between(corners[0], corners[1], 0.5), between(corners[2], corners[3], 0.5), 0.5);
-    const shrunk = corners.map((corner) => between(middle, corner, STICKER));
-    const path = shrunk.map((corner, i) => {
-        const [before, after] = [shrunk[(i + 3) % 4], shrunk[(i + 1) % 4]];
-        return `${i ? "L" : "M"}${at(between(corner, before, ROUNDING))}Q${at(corner)} ${at(between(corner, after, ROUNDING))}`;
+    const path = corners.map((corner, i) => {
+        const [back, on] = [towards(corner, corners[(i + 3) % 4]), towards(corner, corners[(i + 1) % 4])];
+        const inset = GAP / 2 / Math.abs(back[0] * on[1] - back[1] * on[0]);
+        const tip: Point = [corner[0] + (back[0] + on[0]) * inset, corner[1] + (back[1] + on[1]) * inset];
+        const along = ([x, y]: Point): Point => [tip[0] + x * ROUNDING, tip[1] + y * ROUNDING];
+        return `${i ? "L" : "M"}${at(along(back))}Q${at(tip)} ${at(along(on))}`;
     });
     return `${path.join("")}Z`;
 }
@@ -57,20 +62,12 @@ function layOut(name: DiagramView) {
         if (name === "corner" || !RIM_FACES.includes(face) || facelet % 9 > 2) return [];
         return [{ facelet, corners: rimCorners(view, face, corners) }];
     });
-    const bodyFaces = name === "corner" ? facing : [];
-    const body = bodyFaces
-        .map((face) => {
-            const first = FACES.indexOf(face) * 9;
-            const outer = [0, 2, 8, 6].map((i, corner) => project(view, faceletCorners(first + i)[corner]));
-            return `M${outer.map(at).join("L")}Z`;
-        })
-        .join("");
     const points = drawn.flatMap(({ corners }) => corners);
     const [xs, ys] = [0, 1].map((axis) => points.map((point) => point[axis]));
     const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    const side = Math.max(right - left, bottom - top) + MARGIN * 2;
+    const side = Math.max(right - left, bottom - top);
     const box = [(left + right - side) / 2, (top + bottom - side) / 2, side, side].map(number).join(" ");
-    return { box, body, stickers: drawn.map(({ facelet, corners }) => ({ facelet, path: sticker(corners) })) };
+    return { box, stickers: drawn.map(({ facelet, corners }) => ({ facelet, path: sticker(corners) })) };
 }
 
 const layouts: Partial<Record<DiagramView, ReturnType<typeof layOut>>> = {};
