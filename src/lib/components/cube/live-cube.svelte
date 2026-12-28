@@ -36,11 +36,15 @@
     onMount(() => {
         const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
         const gl = canvas.getContext("webgl2", { antialias: true, alpha: true });
-        if (!gl) {
+        let cube: CubeRenderer;
+        try {
+            if (!gl) throw new Error("No WebGL2");
+            cube = new CubeRenderer(gl, initialFacelets, calm);
+        } catch (error) {
+            console.error(error);
             failed = true;
             return;
         }
-        const cube = new CubeRenderer(gl, initialFacelets, calm);
         renderer = cube;
         const keepContext = (event: Event) => event.preventDefault();
         const restore = () => cube.setUp();
@@ -75,5 +79,5 @@
     </div>
 </div>
 {#if failed}
-    <p class="text-center text-sm text-fg-2">這個瀏覽器沒有開啟 WebGL，無法顯示立體方塊。</p>
+    <p class="text-center text-sm text-fg-2">這個瀏覽器無法顯示立體方塊。</p>
 {/if}

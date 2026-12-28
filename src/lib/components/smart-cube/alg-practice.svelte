@@ -95,7 +95,7 @@
     });
 </script>
 
-<svelte:window onpointerdown={wakeSound} />
+<svelte:window onpointerup={wakeSound} />
 
 {#if !connected}
     <CubeConnector />

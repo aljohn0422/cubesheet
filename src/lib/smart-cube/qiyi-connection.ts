@@ -107,7 +107,7 @@ export class QiyiConnection {
         if (this.#closed) return null;
 
         this.#device.addEventListener("gattserverdisconnected", this.#onDisconnected);
-        const server = await this.#device.gatt!.connect();
+        const server = await this.#connectGatt();
         this.#events.onlog("GATT 已連上");
         const service = await server.getPrimaryService(SERVICE);
         const characteristic = await service.getCharacteristic(CHARACTERISTIC);
@@ -118,6 +118,18 @@ export class QiyiConnection {
 
         const answered = known && (await this.handshake([known], KNOWN_REPLY_TIMEOUT));
         return answered || this.handshake(guessMacs(name).filter((mac) => mac !== known));
+    }
+
+    async #connectGatt(): Promise<BluetoothRemoteGATTServer> {
+        try {
+            return await this.#device.gatt!.connect();
+        } catch (error) {
+            if (this.#closed || typeof this.#device.watchAdvertisements !== "function") throw error;
+            this.#events.onlog(`連不上，等魔方出現再試一次：${error}`);
+            await readAdvertisedMac(this.#device);
+            if (this.#closed) throw error;
+            return this.#device.gatt!.connect();
+        }
     }
 
     async #readMac(): Promise<string | null> {
