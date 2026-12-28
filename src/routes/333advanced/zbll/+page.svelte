@@ -10,11 +10,11 @@
     import { isCase } from "$lib/data/util";
     import type { AlgSection } from "$lib/data/types";
 
-    const subsets = zbllSubsets.map((s) => ({ ...s, sections: s.sections.map(asInNote) }));
-
-    const subset = $derived(
-        subsets.find((s) => s.name === page.url.searchParams.get("set")) ?? subsets[0],
-    );
+    const set = $derived(page.url.searchParams.get("set"));
+    const subset = $derived.by(() => {
+        const { name, sections } = zbllSubsets.find((s) => s.name === set) ?? zbllSubsets[0];
+        return { name, sections: sections.map(asInNote) };
+    });
     const group = $derived(
         subset.sections.find((s) => s.header === page.url.searchParams.get("group")),
     );
@@ -42,7 +42,7 @@
 <div class="mb-12 grid gap-x-4 gap-y-3 sm:grid-cols-[3rem_minmax(0,1fr)]">
     <p class="pt-1 text-sm font-semibold text-fg">形狀</p>
     <div class="{tileRow}" role="group" aria-label="形狀">
-        {#each subsets as s (s.name)}
+        {#each zbllSubsets as s (s.name)}
             <CaseTile
                 label={s.name}
                 selected={s.name === subset.name}

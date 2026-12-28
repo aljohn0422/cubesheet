@@ -9,10 +9,13 @@ ZBLL has 472 cases in 40 subgroups, listed as plain algorithms. The user had dra
 
 ## Decision
 
-- **A subgroup can have a note**, written by hand in `$lib/data/zbll-notes.ts` and shown above its cases. So far T3, T5, Pi 5 and Pi 6.
+- **A subgroup can have a note**, written by hand in `$lib/data/zbll-notes.ts` and shown above its cases. All 10 subgroups that are closed have one: U3, U5, L5, L6, T3, T5, H3, H4, Pi 5 and Pi 6.
 - **One chart does both jobs.** The row is the right edge and the cell is the front edge, the two faces a solver sees. The rows and cells are ordered so that every related pair of cases is next to each other, and a pill on the line between them says 倒轉 or 反手. Six cells are tinted: those are memorised, the rest follow from a neighbour.
 - **Pi 6 fits the same chart.** Its start position has the two right corners in opposite colours, where Pi 5 has them in the same colour. All its algorithms were already on the site; the ones chosen are those whose 倒轉 and 反手 are also listed. Where an algorithm is a palindrome, so that both relations give the same one, the pill says 反手, the easier of the two to do.
 - **T3 and T5 fit it too**, held like Pi 5 with the two right corners in the same colour. A case on its own keeps the formula the site already listed first.
+- **H3 and H4 show four cases twice.** These subgroups have 8 cases, and H looks the same after half a turn, so four of them can be met from either side. Both views have a cell, which fills all 12, with the same letter and the same moves after another `y`.
+- **L5 and L6 have two relations each that no order can put side by side** (every order of rows and cells was tried). On a wide screen the pill then stands beside the name and says which case it follows from, such as `L 54 倒轉`. On a phone the related cases are always next to each other.
+- **Five formulas are new** (U 27, U 55, L 53, L 55, L 59): the site had none that match their partner, so they are the 倒轉 or 反手 of a listed one. The listed formulas stay on the cards below. F moves have no 反手 here, because the mirror of `F` is `B'`, so those pairs use 倒轉.
 - **Chains are lettered A, B, C** in the order of the chart, by the user's choice (not 甲乙丙). The letters are in the text face and formulas in the mono face, so `B`, `D` and `F` do not read as moves.
 - **One start position.** Every diagram has the same corners in the same colours. `sameColors` picks the `y` that puts those colours in place. The `y` in front of an algorithm is counted from that position. The cards below the chart are drawn from it too, so where the site drew a group from another side (T3 and T5), the `y` in front of every other formula on the card is worked out again.
 - **Algorithms are chosen to follow from each other**, not to be the shortest. Pi 49 uses the inverse of Pi 59; the one with `F` stays in the list below.
@@ -26,9 +29,8 @@ ZBLL has 472 cases in 40 subgroups, listed as plain algorithms. The user had dra
 
 ## Checks
 
-`zbll-notes.test.ts` checks that a note covers its subgroup once, that each algorithm solves the case it names, that rows and cells are told apart by the two edges, that each 倒轉 and 反手 is one, move by move, and that related cases are neighbours in the chart.
+`zbll-notes.test.ts` checks that a note covers its subgroup once, that each algorithm solves the case it names, that the 12 cells are told apart by the two edges, that each 倒轉 and 反手 is one, move by move, and that related cases follow each other in a chain.
 
 ## Consequences
 
-- The relations can be computed for other subgroups, but the order of the chart has to be found for each one, and another subgroup may not have one where every related pair is adjacent.
 - A chain that spans subgroups needs one note for all of them. That is not built.

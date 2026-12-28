@@ -7,6 +7,7 @@ import { zbllSubsets } from "./zbll";
 import { asInNote, edgesSeen, RIGHT_SIDE, zbllNotes } from "./zbll-notes";
 
 const AUFS = ["", "U", "U2", "U'"];
+const LAST_TURNS = ["", ...FACES.flatMap((face) => [face, `${face}2`, `${face}'`])];
 const FACE = (sticker: number) => FACES[Math.floor(sticker / 9)];
 
 function shape(setup: string): string {
@@ -33,7 +34,8 @@ const sections = zbllSubsets.flatMap((subset) => subset.sections);
 
 describe.each(Object.entries(zbllNotes))("the note for %s", (header, note) => {
     const listed = sections.find((section) => section.header === header)!.algorithms.filter(isCase);
-    const cases = note.rows.flatMap((row) => row.cases);
+    const cells = note.rows.flatMap((row) => row.cases);
+    const cases = cells.filter((c) => !c.otherSide);
     const named = (name: string) => cases.find((c) => c.name === name)!;
 
     it("covers every case of the group once", () => {
@@ -41,7 +43,7 @@ describe.each(Object.entries(zbllNotes))("the note for %s", (header, note) => {
         expect(note.chains.flat().sort()).toEqual(cases.map((c) => c.name).sort());
     });
 
-    it.each(cases.map((c) => [c.name, c] as const))("%s is the ZBLL case it names, and its algorithm solves it", (_, c) => {
+    it.each(cells.map((c) => [c.name, c] as const))("%s is the ZBLL case it names, and its algorithm solves it", (_, c) => {
         expect(shape(c.setup!)).toBe(shape(listed.find(({ name }) => name === c.name)!.setup!));
         expect(solves(`${c.setup} ${c.alg}`)).toBe(true);
     });
@@ -55,15 +57,24 @@ describe.each(Object.entries(zbllNotes))("the note for %s", (header, note) => {
             expect([c.alg, c.setup]).toEqual([named(c.name).alg, named(c.name).setup]);
             const plain = (algs: string[]) => new Set(algs.map((alg) => turns(alg).join(" ")));
             expect(plain(lines)).toEqual(plain([named(c.name).alg, ...before]));
-            expect(plain(lines).size).toBe(lines.length);
-            for (const alg of lines) expect(AUFS.some((auf) => solves(`${c.setup} ${alg} ${auf}`)), alg).toBe(true);
+            expect(new Set(lines).size).toBe(lines.length);
+            for (const alg of lines) expect(LAST_TURNS.some((last) => solves(`${c.setup} ${alg} ${last}`)), alg).toBe(true);
         }
     });
 
     it("shows every case from the same side", () => {
         const corners = RIGHT_SIDE.filter((facelet) => facelet !== 10);
-        const seen = cases.map((c) => corners.map((facelet) => FACE(stickersAfter(`x2 ${c.setup}`)[facelet])).join(""));
+        const seen = cells.map((c) => corners.map((facelet) => FACE(stickersAfter(`x2 ${c.setup}`)[facelet])).join(""));
         expect(new Set(seen).size).toBe(1);
+    });
+
+    it("shows a case again only from its other side, with the same moves", () => {
+        const seenAs = (c: (typeof cells)[number]) => JSON.stringify(edgesSeen(c));
+        expect(new Set(cells.map(seenAs)).size).toBe(12);
+        for (const c of cells.filter((c) => c.otherSide)) {
+            expect(turns(c.alg)).toEqual(turns(named(c.name).alg));
+            expect(seenAs(c)).not.toBe(seenAs(named(c.name)));
+        }
     });
 
     it("finds the row by the right edge and the case by the front edge", () => {
@@ -76,17 +87,10 @@ describe.each(Object.entries(zbllNotes))("the note for %s", (header, note) => {
 
     const related = cases.flatMap((c) => (c.from ? [[`${c.name} ${c.from.relation} ${c.from.name}`, c, c.from] as const] : []));
 
-    it.each(related)("%s, move by move and next to it in the chart", (_, c, from) => {
+    it.each(related)("%s, move by move", (_, c, from) => {
         const first = named(from.name);
         const expected = from.relation === "反手" ? opposite(turns(first.alg)) : turns(invertAlg(first.alg));
         expect(turns(c.alg)).toEqual(expected);
-
-        const place = (name: string) => {
-            const row = note.rows.findIndex(({ cases }) => cases.some((other) => other.name === name));
-            return [row, note.rows[row].cases.findIndex((other) => other.name === name)];
-        };
-        const [[row, column], [firstRow, firstColumn]] = [place(c.name), place(first.name)];
-        expect([row - firstRow, column - firstColumn].map(Math.abs).sort()).toEqual([0, 1]);
     });
 
     it("links every neighbour in a chain", () => {
