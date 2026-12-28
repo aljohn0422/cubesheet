@@ -5,7 +5,7 @@
 
 ## Context
 
-The 計時器 page records solves. Today they stay on one device, but the records should later sync to a server without a data migration. The results page (成績單) is not built yet; the records must already hold what it will need: the scramble, the raw time, penalties and favourites.
+The 計時器 page records solves. Today they stay on one device, but the records should later sync to a server without a data migration. The records must hold what the results page (成績) needs: the scramble, the raw time, penalties and favourites.
 
 ## Decision
 
@@ -36,6 +36,9 @@ The 計時器 page records solves. Today they stay on one device, but the record
 ### Stats
 - `result` is the raw time plus 2 s for +2, or DNF. ao5 and ao12 drop 5% from each end, rounded up (one each), as csTimer and the WCA do; a DNF counts as the worst. A DNF left after trimming makes the average DNF.
 - Singles are shown truncated to hundredths, averages are rounded to the nearest hundredth, as the WCA does.
+- The results page derives everything from the solves on each change (`$lib/timer/history.ts`): rolling averages, filters, days, bins, the share under a goal and the warm-up curve. Nothing derived is stored, so a penalty or a delete can never leave a stale average.
+- The timer and the results page share one open store (`sharedTimerStore`), so a solve whose save is still pending is on both.
+- Standard deviation is the sample one (n − 1) over the finished solves.
 
 ### Timer
 - `step(phase, input)` (`machine.ts`) is a pure state machine: rest → holding → ready (after 500 ms, `HOLD_MS`; 300 ms felt too quick) → running → stopping → rest. The stopping state waits for the key or finger that stopped the clock to lift, so that release cannot start a new hold.
@@ -49,9 +52,9 @@ The 計時器 page records solves. Today they stay on one device, but the record
 - `TimerStore` uses getters with a small cache instead of `$derived` fields. vitest compiles `.svelte.ts` for the server, where a `$derived` field is computed once and never updates, so a store built on `$derived` cannot be tested in node.
 
 ### The page and its parts
-- The page owns the timing: the phase machine, the keyboard and touch input, the scramble and the shown solve. The session menu, the stat grid and the recent solves are components in `$lib/components/timer`. The last two are each drawn twice, at the bottom on a computer and in the sheet on a phone.
+- The page owns the timing: the phase machine, the keyboard and touch input, the scramble and the shown solve. The session menu, the stat grid and the recent solves are components in `$lib/components/timer`. The last two are for wide screens; the sheet on a phone has its own table. The results page (`/timer/results`) uses the same session menu and solve buttons.
 - The page handles Escape and calls the menu's `back()`. With a key listener of its own in the menu, the two would depend on which one ran first.
-- `.muted`, `.tool-button` and `.text-button` are shared by the page and its components, so the page declares them as `:global(:where(.timer-page) …)`. `:where` keeps their specificity low, so a component's own rule still wins.
+- `.muted`, `.tool-button` and `.text-button` are shared by the page and its components, so `$lib/timer/theme.css` declares them, with the colours, as `:where(.timer-theme) …`. `:where` keeps their specificity low, so a component's own rule still wins.
 
 ## Consequences
 

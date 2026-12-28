@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { ChevronRight } from "lucide-svelte";
     import type { RecentWindow } from "$lib/timer/prefs";
     import { formatResult, type SessionStats } from "$lib/timer/stats";
 
@@ -16,7 +17,7 @@
         { key: "ao5" as const, label: "ao5", value: formatResult(stats?.ao5 ?? null) },
         { key: "ao12" as const, label: "ao12", value: formatResult(stats?.ao12 ?? null) },
         { key: null, label: "最佳", value: formatResult(stats?.best ?? null) },
-        { key: null, label: "次數", value: String(stats?.count ?? 0) },
+        { key: null, label: "次數", value: String(stats?.count ?? 0), href: "/timer/results" },
     ]);
 </script>
 
@@ -24,7 +25,11 @@
     {#each cells as cell (cell.label)}
         <div class="stat">
             <span class="stat-label">
-                {cell.label}
+                {#if cell.href}
+                    <a href={cell.href} class="stat-link" aria-label="看全部 {cell.value} 次成績">{cell.label}<ChevronRight class="size-3.5" aria-hidden="true" /></a>
+                {:else}
+                    {cell.label}
+                {/if}
                 {#if cell.key}
                     {@const on = window === cell.key}
                     <button
@@ -81,6 +86,24 @@
         line-height: 1;
         letter-spacing: 0.04em;
         color: var(--muted);
+    }
+
+    .stat-link {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+    }
+
+    .stat-link::after {
+        content: "";
+        position: absolute;
+        inset: -14px -16px -36px;
+        border-radius: 10px;
+    }
+
+    .stat-link:hover {
+        color: var(--ink);
     }
 
     .eye {

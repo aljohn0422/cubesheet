@@ -1,15 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
     average,
+    averageTarget,
+    bestAverage,
     bestSingle,
     currentAverage,
     formatMs,
     formatResult,
     formatSolve,
+    formatTarget,
     result,
     sessionStats,
+    singleTarget,
     trimCount,
     trimmedIndexes,
+    type Result,
 } from "./stats";
 import { newSolve, type Penalty, type Solve } from "./schema";
 
@@ -75,6 +80,59 @@ describe("sessionStats", () => {
     it("has no best when every solve is DNF", () => {
         expect(bestSingle(["DNF", "DNF"])).toBeNull();
         expect(sessionStats([]).ao5).toBeNull();
+    });
+});
+
+describe("bestAverage", () => {
+    it("finds the fastest window and skips DNF averages", () => {
+        const results: Result[] = ["DNF", "DNF", 12000, 11000, 10000, 13000, 12000, 20000];
+        expect(bestAverage(results, 5)).toEqual({ average: 11670, start: 2, end: 7 });
+        expect(bestAverage(["DNF", "DNF", 1000, 1000, 1000], 5)).toBeNull();
+        expect(bestAverage([1000, 2000], 5)).toBeNull();
+    });
+});
+
+describe("target", () => {
+    it("counts the solves still missing", () => {
+        expect(averageTarget([10000, 11000, 12000], 5, null)).toEqual({ kind: "more", count: 2 });
+        expect(singleTarget(null)).toEqual({ kind: "more", count: 1 });
+    });
+
+    it("asks for a shown time that always beats the best single", () => {
+        expect(singleTarget(11870)).toEqual({ kind: "within", ms: 11860 });
+        expect(singleTarget(11875)).toEqual({ kind: "within", ms: 11860 });
+        expect(singleTarget(5)).toEqual({ kind: "never" });
+    });
+
+    it("says when any time or no time will do", () => {
+        expect(averageTarget([30000, 10000, 10000, 10000, 10000], 5, 15000)).toEqual({ kind: "any" });
+        expect(averageTarget([10000, 20000, 20000, 20000, 20000], 5, 15000)).toEqual({ kind: "never" });
+        expect(averageTarget([10000, "DNF", "DNF", 10000, 10000], 5, 15000)).toEqual({ kind: "never" });
+        expect(averageTarget([10000, "DNF", "DNF", 10000, 10000], 5, null)).toEqual({ kind: "never" });
+        expect(averageTarget(["DNF", "DNF", 10000, 10000, 10000, 10000], 5, null)).toEqual({ kind: "any" });
+    });
+
+    it("is the slowest shown time that still beats the best average", () => {
+        let seed = 7;
+        const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+        let checked = 0;
+        for (let round = 0; round < 400; round++) {
+            const n = round % 2 ? 5 : 12;
+            const results: Result[] = Array.from({ length: n + (round % 7) }, () => (random() < 0.05 ? "DNF" : 10000 + Math.floor(random() * 4000)));
+            const best = bestAverage(results, n)?.average ?? null;
+            const target = averageTarget(results, n, best);
+            if (best === null || target.kind !== "within") continue;
+            const next = (time: number) => average([...results.slice(-(n - 1)), time]);
+            expect(next(target.ms + 9)).toBeLessThan(best);
+            const slower = next(target.ms + 19);
+            expect(slower === "DNF" || (slower as number) >= best).toBe(true);
+            checked++;
+        }
+        expect(checked).toBeGreaterThan(100);
+    });
+
+    it("formats each kind", () => {
+        expect([{ kind: "more", count: 2 } as const, { kind: "any" } as const, { kind: "never" } as const, { kind: "within", ms: 12050 } as const].map(formatTarget)).toEqual(["再 2 次", "都可以", "—", "12.05"]);
     });
 });
 

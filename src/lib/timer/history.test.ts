@@ -1,0 +1,195 @@
+import { describe, expect, it } from "vitest";
+import {
+    arrange,
+    axisLabel,
+    clockLabel,
+    dateLabel,
+    dayLabel,
+    daySums,
+    deviation,
+    goals,
+    groupByDay,
+    histogram,
+    history,
+    mean,
+    periodLabel,
+    periods,
+    rollingAverage,
+    shareUnder,
+    shortDate,
+    signedSeconds,
+    ticks,
+    warmUp,
+} from "./history";
+import { newSolve, type Solve } from "./schema";
+
+const at = (month: number, day: number, hour = 12, year = 2026) => new Date(year, month - 1, day, hour).getTime();
+
+function solve(timeMs: number, when: number, extra: Partial<Solve> = {}): Solve {
+    return { ...newSolve({ sessionId: "s", event: "333", scramble: "R", timeMs }, when), ...extra };
+}
+
+describe("history", () => {
+    it("gives every solve its number and the averages that end on it", () => {
+        const rows = history([10, 11, 12, 13, 14, 9].map((s, i) => solve(s * 1000, at(1, 1) + i)));
+        expect(rows.map((r) => r.number)).toEqual([1, 2, 3, 4, 5, 6]);
+        expect(rows.map((r) => r.ao5)).toEqual([null, null, null, null, 12000, 12000]);
+        expect(rows.every((r) => r.ao12 === null)).toBe(true);
+    });
+
+    it("keeps a DNF average as DNF", () => {
+        expect(rollingAverage(["DNF", "DNF", 1000, 1000, 1000, 1000], 5).slice(4)).toEqual(["DNF", 1000]);
+    });
+});
+
+describe("arrange", () => {
+    const rows = history([
+        solve(12000, at(1, 1), { id: "a" }),
+        solve(10000, at(1, 2), { id: "b", penalty: "+2" }),
+        solve(9000, at(1, 3), { id: "c", penalty: "DNF" }),
+        solve(11000, at(1, 4), { id: "d", favorite: true }),
+    ]);
+    const ids = (list: typeof rows) => list.map((r) => r.solve.id).join("");
+
+    it("puts the newest first and leaves its input alone", () => {
+        expect(ids(arrange(rows, "all", "newest"))).toBe("dcba");
+        expect(ids(rows)).toBe("abcd");
+    });
+
+    it("sorts by result, equal times newest first, DNF last", () => {
+        expect(ids(arrange(rows, "all", "fastest"))).toBe("dbac");
+    });
+
+    it("filters favourites and penalties", () => {
+        expect(ids(arrange(rows, "favorite", "newest"))).toBe("d");
+        expect(ids(arrange(rows, "penalty", "newest"))).toBe("cb");
+    });
+
+    it("holds the open solve in place while it is edited", () => {
+        expect(ids(arrange(rows, "penalty", "newest", { id: "a", result: 12000 }))).toBe("cba");
+        expect(ids(arrange(rows, "all", "fastest", { id: "c", result: 9000 }))).toBe("cdba");
+    });
+});
+
+describe("dates", () => {
+    const now = at(3, 2, 1);
+
+    it("names today and yesterday by calendar day", () => {
+        expect(dayLabel(at(3, 2, 0), now)).toBe("今天");
+        expect(dayLabel(at(3, 1, 23), now)).toBe("昨天");
+        expect(dayLabel(at(2, 28), now)).toBe("2 月 28 日");
+    });
+
+    it("adds the year only for other years", () => {
+        expect(dateLabel(at(12, 31, 12, 2025), now)).toBe("2025 年 12 月 31 日");
+        expect(shortDate(at(12, 31, 12, 2025), now)).toBe("2025/12/31");
+        expect(shortDate(at(1, 5), now)).toBe("1/5");
+    });
+
+    it("pads the minutes", () => {
+        expect(clockLabel(new Date(2026, 0, 1, 9, 5).getTime())).toBe("9:05");
+    });
+
+    it("groups neighbouring solves of one day", () => {
+        const rows = history([solve(1000, at(3, 1)), solve(1000, at(3, 2, 0)), solve(1000, at(3, 2, 1))]);
+        expect(groupByDay(arrange(rows, "all", "newest"), now).map((g) => [g.title, g.rows.length])).toEqual([
+            ["今天", 2],
+            ["昨天", 1],
+        ]);
+    });
+});
+
+describe("periods", () => {
+    it("counts a whole first day even when the range starts inside it", () => {
+        const rows = history([solve(10000, at(1, 1)), solve(12000, at(1, 1, 13)), solve(20000, at(1, 3))]);
+        const { unit, list } = periods(rows, 1, 100);
+        expect(unit).toBe("day");
+        expect(list.map((p) => [p.count, p.mean])).toEqual([[2, 11000], [1, 20000]]);
+        expect(list[1].slot - list[0].slot).toBe(2);
+        expect(periodLabel(list[0].start, unit, at(1, 3))).toBe("1 月 1 日");
+    });
+
+    it("moves to weeks from Monday, then to months, when days do not fit", () => {
+        const rows = history([solve(10000, at(1, 4)), solve(12000, at(1, 5)), solve(14000, at(1, 11)), solve(9000, at(4, 1))]);
+        const weeks = periods(rows, 0, 20);
+        expect(weeks.unit).toBe("week");
+        expect(weeks.list.map((p) => p.count)).toEqual([1, 2, 1]);
+        expect(periodLabel(weeks.list[1].start, "week", at(4, 1))).toBe("1 月 5 日那週");
+        const months = periods(rows, 0, 5);
+        expect(months.unit).toBe("month");
+        expect(months.list.map((p) => periodLabel(p.start, "month"))).toEqual(["2026 年 1 月", "2026 年 4 月"]);
+    });
+
+    it("leaves DNFs out of the mean but not out of the count", () => {
+        const rows = history([solve(10000, at(1, 1)), solve(1, at(1, 1), { penalty: "DNF" })]);
+        expect(periods(rows, 0, 9).list[0]).toMatchObject({ count: 2, mean: 10000 });
+        expect(mean(["DNF"])).toBeNull();
+        expect(periods([], 0, 9).list).toEqual([]);
+    });
+});
+
+describe("chart scales", () => {
+    it("picks round ticks", () => {
+        expect(ticks(11200, 22600, 5)).toEqual([15000, 20000]);
+        expect(ticks(12000, 12900, 5)).toEqual([12000, 12500]);
+    });
+
+    it("labels seconds and minutes", () => {
+        expect([500, 12500, 60000, 65000, 725000].map(axisLabel)).toEqual(["0.5", "12.5", "1:00", "1:05", "12:05"]);
+    });
+
+    it("bins every time once", () => {
+        const { step, bins } = histogram([9999, 10000, 10999, 13500], 11);
+        expect(step).toBe(1000);
+        expect(bins).toEqual([
+            { from: 9000, count: 1 },
+            { from: 10000, count: 2 },
+            { from: 11000, count: 0 },
+            { from: 12000, count: 0 },
+            { from: 13000, count: 1 },
+        ]);
+        expect(histogram([1000, 24 * 3600 * 1000], 11).bins.length).toBeLessThanOrEqual(12);
+        expect(histogram([], 11).bins).toEqual([]);
+    });
+
+    it("uses the sample standard deviation", () => {
+        expect(deviation([1000, 3000])).toBeCloseTo(1414.2, 1);
+        expect(deviation([1000])).toBeNull();
+    });
+});
+
+describe("practice", () => {
+    it("sums a whole day, DNFs in the count only", () => {
+        const now = at(3, 2, 13);
+        const sums = daySums(history([solve(9000, at(3, 1)), solve(10000, at(3, 2)), solve(1, at(3, 2), { penalty: "DNF" })]), now);
+        expect(sums.get("今天")).toEqual({ count: 2, mean: 10000 });
+        expect(sums.get("昨天")).toEqual({ count: 1, mean: 9000 });
+    });
+
+    it("rolls the share under a goal over 100 solves, a DNF counting as a miss", () => {
+        const rows = history(Array.from({ length: 150 }, (_, i) => solve(i < 100 ? 20000 : 10000, at(1, 1) + i, i === 149 ? { penalty: "DNF" } : {})));
+        const share = shareUnder(rows, 15000);
+        expect(share).toHaveLength(51);
+        expect([share[0], share[49], share[50]].map((p) => p.percent)).toEqual([0, 49, 49]);
+        expect(share[50].row.number).toBe(150);
+        expect(shareUnder(rows, 10000).at(-1)?.percent).toBe(0);
+        expect(shareUnder(rows.slice(0, 99), 15000)).toEqual([]);
+    });
+
+    it("offers whole seconds around the recent median, 5 s apart for slow solves", () => {
+        const of = (ms: number) => goals(history([solve(ms, at(1, 1))]));
+        expect(of(14620)).toEqual({ usual: 14000, choices: [12000, 13000, 14000, 15000, 16000] });
+        expect(of(67000).choices).toEqual([55000, 60000, 65000, 70000, 75000]);
+        expect(of(900)).toEqual({ usual: 1000, choices: [1000, 2000, 3000] });
+        expect(goals([]).usual).toBe(1000);
+    });
+
+    it("compares each five solves with their own sitting", () => {
+        const minute = 60 * 1000;
+        const sitting = (start: number, base: number, count: number) => Array.from({ length: count }, (_, i) => solve(base + (i < 5 ? 1000 : 0), start + i * minute));
+        const rows = history([...sitting(at(1, 1), 10000, 25), ...sitting(at(1, 1, 14), 20000, 30), ...sitting(at(1, 2), 5000, 24)]);
+        expect(warmUp(rows)).toEqual({ sittings: 2, offsets: [1000, 0, 0, 0, 0] });
+        expect(warmUp([])).toEqual({ sittings: 0, offsets: [0, 0, 0, 0, 0] });
+        expect([840, -360, 20].map(signedSeconds)).toEqual(["+0.8", "−0.4", "0.0"]);
+    });
+});
