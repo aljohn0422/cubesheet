@@ -76,11 +76,7 @@
                                         <span class="min-w-6 rounded px-1.5 text-center font-bold {c.from ? 'bg-mute' : 'bg-brand'}">{at.letter}</span>
                                         {c.name}
                                     </span>
-                                    <span class="block text-base leading-[1.625rem] md:text-sm md:leading-6">
-                                        {#each c.lines as text, i}
-                                            <span class="block"><AlgText alg={i ? text : `${c.turn} ${text}`} /></span>
-                                        {/each}
-                                    </span>
+                                    <span class="block text-balance text-base leading-[1.625rem] md:text-sm md:leading-6"><AlgText alg={c.alg} /></span>
                                 </span>
                             </Dialog.Trigger>
                             <CaseDialog title={c.name} {line} stage="ll" />

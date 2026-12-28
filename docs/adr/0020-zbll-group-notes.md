@@ -15,7 +15,7 @@ ZBLL has 472 cases in 40 subgroups, listed as plain algorithms. The user had dra
 - **Chains are lettered A, B, C** in the order of the chart, by the user's choice (not 甲乙丙). The letters are in the text face and formulas in the mono face, so `B`, `D` and `F` do not read as moves.
 - **One start position.** Every diagram has the same corners in the same colours. `sameColors` picks the `y` that puts those colours in place. The `y` in front of an algorithm is counted from that position.
 - **Algorithms are chosen to follow from each other**, not to be the shortest. Pi 49 uses the inverse of Pi 59; the one with `F` stays in the list below.
-- **Three lines per algorithm, cut at the same moves in a chain**, so an inverse reads as the same lines from the bottom up.
+- **Brackets are only the user's.** Pi 5 has the ones from the user's own note; Pi 49 and all of Pi 6 have none. An earlier version cut every algorithm into three lines with new brackets, so that an inverse read as the same lines backwards. The user rejected it: grouping follows the hands, not the symmetry.
 - **On a phone the cells are one column in chain order**, because three columns of formulas do not fit. Related cases stay next to each other and the row heads are left out.
 
 ## Tried and dropped
@@ -25,7 +25,7 @@ ZBLL has 472 cases in 40 subgroups, listed as plain algorithms. The user had dra
 
 ## Checks
 
-`zbll-notes.test.ts` checks that a note covers its subgroup once, that each algorithm solves the case it names, that rows and cells are told apart by the two edges, that each 倒轉 and 反手 is one, line by line, and that related cases are neighbours in the chart.
+`zbll-notes.test.ts` checks that a note covers its subgroup once, that each algorithm solves the case it names, that rows and cells are told apart by the two edges, that each 倒轉 and 反手 is one, move by move, and that related cases are neighbours in the chart.
 
 ## Consequences
 

@@ -58,10 +58,10 @@ describe.each(Object.entries(zbllNotes))("the note for %s", (header, note) => {
 
     const related = cases.flatMap((c) => (c.from ? [[`${c.name} ${c.from.relation} ${c.from.name}`, c, c.from] as const] : []));
 
-    it.each(related)("%s, line by line and next to it in the chart", (_, c, from) => {
+    it.each(related)("%s, move by move and next to it in the chart", (_, c, from) => {
         const first = named(from.name);
-        const lines = from.relation === "反手" ? first.lines.map((line) => opposite(turns(line))) : [...first.lines].reverse().map((line) => turns(invertAlg(line)));
-        expect(c.lines.map(turns)).toEqual(lines);
+        const expected = from.relation === "反手" ? opposite(turns(first.alg)) : turns(invertAlg(first.alg));
+        expect(turns(c.alg)).toEqual(expected);
 
         const place = (name: string) => {
             const row = note.rows.findIndex(({ cases }) => cases.some((other) => other.name === name));
