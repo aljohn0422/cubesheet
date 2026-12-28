@@ -2,11 +2,11 @@
     import { onMount, type Snippet } from "svelte";
     import type { Action } from "svelte/action";
     import { Eye, EyeOff, Pause, Play, RotateCcw, Shuffle, SkipForward, StepBack, StepForward } from "lucide-svelte";
-    import CubeStage from "$lib/components/cross/cube-stage.svelte";
-    import { Playback } from "$lib/components/cube/playback.svelte";
+    import AlgCube from "$lib/components/cube/alg-cube.svelte";
+    import { Playback } from "$lib/cube/playback.svelte";
     import PairCube from "$lib/components/cross/pair-cube.svelte";
     import PairSwatch from "$lib/components/cross/pair-swatch.svelte";
-    import { PAIRS, crossMask, pairName } from "$lib/cross/pairs";
+    import { PAIRS, crossStickers, pairName } from "$lib/cross/pairs";
     import {
         MIN_CROSS_STM,
         loadCrossSolver,
@@ -19,12 +19,11 @@
     } from "$lib/cross/solver";
     import { randomScramble333 } from "$lib/scrambles";
 
-    const CAMERA_DISTANCE = 6.67;
     const MOSAIC = ["bg-soft", "bg-mute", "bg-divider/70", "bg-white"];
     const CELLS = PAIRS.map((pair) => ({
         pair,
         name: pairName(pair),
-        mask: crossMask([pair]),
+        stickers: crossStickers([pair]),
         mosaic: Array.from({ length: 36 }, (_, i) => MOSAIC[(pair.edge * 3 + i * 7 + Math.floor(i / 6) * 5) % MOSAIC.length]),
     }));
     const SCRAMBLE_PLACEHOLDER = "R2 U2 L U2 R' B2 L D2 R B2 D2 R2 F L R B D2 R' D L";
@@ -40,7 +39,7 @@
     let xcrossFailed = $state(false);
     let latest = 0;
 
-    const mask = $derived(crossMask(PAIRS.filter((p) => shown.includes(p.edge))));
+    const stickers = $derived(crossStickers(PAIRS.filter((p) => shown.includes(p.edge))));
     const start = $derived(startAlg(scramble));
     const alg = $derived(picked && solutionAlg(picked));
     const crossDone = $derived(alg && `${start} ${alg}`);
@@ -148,11 +147,10 @@
     onMount(newScramble);
 
     const playback = new Playback();
-    let viewport = $state(1024);
-    const stageSize = $derived(Math.min(320, viewport - 40));
+    playback.speed = 0.8;
 </script>
 
-<svelte:window bind:innerWidth={viewport} {onkeydown} />
+<svelte:window {onkeydown} />
 
 {#snippet pending(failed: boolean)}
     <p class="rounded-lg bg-soft px-4 py-3 text-sm text-fg-2">{failed ? "—" : "計算中…"}</p>
@@ -199,14 +197,9 @@
 
 <div class="mt-8 grid gap-8 xl:grid-cols-[21rem_minmax(0,1fr)] xl:items-start">
     <div bind:this={stage} class="flex flex-col items-center gap-3">
-        <CubeStage
-            {playback}
-            setup={start}
-            {alg}
-            {mask}
-            size={stageSize}
-            distance={CAMERA_DISTANCE}
-        />
+        <div class="w-full max-w-80">
+            <AlgCube {playback} setup={start} {alg} {stickers} />
+        </div>
         <div class="flex items-center gap-2" role="group" aria-label="播放控制">
             <button type="button" class="icon-button" aria-label="回到打亂，視角也重置" onclick={() => playback.reset()}>
                 <RotateCcw class="size-5" aria-hidden="true" />
@@ -305,7 +298,7 @@
             <p class="mb-3 text-sm text-fg-2">先猜十字做完後四組各在哪，再點格子對答案。</p>
             <div class="ruled-frame">
                 <ul class="ruled-grid grid grid-cols-2 md:grid-cols-4">
-                    {#each CELLS as { pair, name, mask: pairMask, mosaic } (pair.edge)}
+                    {#each CELLS as { pair, name, stickers: pairStickers, mosaic } (pair.edge)}
                         {@const open = revealed.includes(pair.edge)}
                         {@const Icon = open ? EyeOff : Eye}
                         <li class="min-w-0">
@@ -322,7 +315,7 @@
                             </button>
                             <div class="relative aspect-square overflow-hidden">
                                 {#if mounted.includes(pair.edge) && crossDone}
-                                    <PairCube setup={crossDone} mask={pairMask} distance={CAMERA_DISTANCE} />
+                                    <PairCube setup={crossDone} stickers={pairStickers} />
                                 {/if}
                                 {#if !open}
                                     <button

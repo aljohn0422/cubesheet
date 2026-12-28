@@ -1,6 +1,6 @@
 # 0004. Draw 2D case diagrams in the browser with sr-visualizer, using VisualCube parameters
 
-- Status: Accepted
+- Status: Superseded by [0019](0019-own-diagrams-and-animations.md)
 - Date: 2026-11-25
 - Replaces comments in: `cube/cubeImage.svelte`, `cube/vis2dCard.svelte`, `data/types.ts`
 

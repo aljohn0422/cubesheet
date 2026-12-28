@@ -1,0 +1,110 @@
+import type { Part } from "./alg-steps";
+import { orbitBy, type Pose } from "./cube-renderer";
+import { algParts, HOME, turnPieces, turningShape } from "./cube-state";
+import { degrees, smoothstep, type Quat } from "./orientation";
+
+const QUARTER_MS = 1000;
+const HALF_MS = 1500;
+const LONGEST_FRAME_MS = 100;
+const DRAG = 0.01;
+const LOWEST = degrees(-125);
+const HIGHEST = degrees(45);
+
+export class Playback {
+    speed = $state(1);
+    #at = $state(0);
+    #goal = $state(0);
+    #playing = $state(false);
+    #parts: Part[] = $state.raw([]);
+    #states: Quat[][] = [HOME];
+    #latitude = $state(0);
+    #longitude = $state(0);
+    #lastFrame = 0;
+
+    get playing() {
+        return this.#playing;
+    }
+
+    get atStart() {
+        return this.#at === 0;
+    }
+
+    get atEnd() {
+        return this.#at === this.#parts.length;
+    }
+
+    get move() {
+        return Math.floor(this.#at);
+    }
+
+    get pose(): Pose {
+        const orbit = orbitBy(this.#latitude, this.#longitude);
+        const share = smoothstep(this.#at % 1);
+        const rotations = this.#states[this.move];
+        const part = this.#parts[this.move] ?? this.#parts.at(-1);
+        if (!part) return { rotations, shape: { axis: [1, 0, 0], angles: [0, 0, 0] }, orbit };
+        return { rotations: share ? turnPieces(rotations, part, share) : rotations, shape: turningShape(part, share), orbit };
+    }
+
+    load(setup: string, alg: string) {
+        this.#parts = algParts(alg);
+        this.#states = [algParts(setup).reduce((state, part) => turnPieces(state, part), HOME)];
+        for (const part of this.#parts) this.#states.push(turnPieces(this.#states.at(-1)!, part));
+        this.reset();
+    }
+
+    tick(now: number) {
+        let left = (Math.min(LONGEST_FRAME_MS, now - this.#lastFrame) * this.speed) / QUARTER_MS;
+        this.#lastFrame = now;
+        while (left > 0 && this.#at !== this.#goal) {
+            const direction = Math.sign(this.#goal - this.#at);
+            const index = direction > 0 ? Math.floor(this.#at) : Math.ceil(this.#at) - 1;
+            const length = Math.abs(this.#parts[index].quarters) === 2 ? HALF_MS / QUARTER_MS : 1;
+            const boundary = direction > 0 ? Math.min(index + 1, this.#goal) : Math.max(index, this.#goal);
+            const needed = Math.abs(boundary - this.#at) * length;
+            this.#at = left >= needed ? boundary : this.#at + (direction * left) / length;
+            left -= needed;
+        }
+        if (this.#at === this.#goal) this.#playing = false;
+    }
+
+    #stopAt(at: number) {
+        this.#playing = false;
+        this.#at = at;
+        this.#goal = at;
+    }
+
+    toggle() {
+        if (this.#playing) return this.#stopAt(this.#at);
+        if (this.atEnd) this.#at = 0;
+        this.#goal = this.#parts.length;
+        this.#playing = !this.atEnd;
+    }
+
+    step(direction: 1 | -1) {
+        if (direction === 1 ? this.atEnd : this.atStart) return;
+        const from = !this.#playing && Math.sign(this.#goal - this.#at) === direction ? this.#goal : this.#at;
+        const next = direction === 1 ? Math.floor(from) + 1 : Math.ceil(from) - 1;
+        this.#playing = false;
+        this.#goal = Math.min(this.#parts.length, Math.max(0, next));
+    }
+
+    goTo(move: number) {
+        this.#stopAt(move);
+    }
+
+    finish() {
+        this.#stopAt(this.#parts.length);
+    }
+
+    reset() {
+        this.#stopAt(0);
+        this.#latitude = 0;
+        this.#longitude = 0;
+    }
+
+    drag(across: number, down: number) {
+        this.#longitude += across * DRAG;
+        this.#latitude = Math.min(HIGHEST, Math.max(LOWEST, this.#latitude + down * DRAG));
+    }
+}

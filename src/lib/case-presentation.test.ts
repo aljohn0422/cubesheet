@@ -2,7 +2,6 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { Alg } from "cubing/alg";
 import type { KPattern, KPuzzle } from "cubing/kpuzzle";
 import { cube3x3x3 } from "cubing/puzzles";
-import { F2L_VIEW } from "$lib/components/cube/presets";
 import { advancedF2lSections } from "$lib/data/advanced-f2l";
 import { f2lSections } from "$lib/data/cfop-f2l";
 import { ollSections } from "$lib/data/cfop-oll";
@@ -10,48 +9,46 @@ import { pllSections } from "$lib/data/cfop-pll";
 import type { AlgCase, AlgSection } from "$lib/data/types";
 import { isCase } from "$lib/data/util";
 import { zbllSubsets } from "$lib/data/zbll";
-import { presentCase } from "./case-presentation";
+import { presentCase, stageStickers } from "./case-presentation";
 
 describe("presentCase", () => {
-    it("draws a table case as the state its algorithm solves, and plays it ending yellow up", () => {
-        const view = presentCase({ alg: "(R U R') U2" });
-        expect(view.diagram).toBe("R U R' U2");
-        expect(view.player).toEqual({ setup: "x2", anchor: "end", mask: undefined });
+    it("starts a table case from the state its algorithm solves, yellow up", () => {
+        expect(presentCase({ alg: "(R U R') U2" }).main.setup).toBe("x2 U2' R U' R'");
     });
 
-    it("draws a case with a setup as that state, and plays it from there", () => {
-        const view = presentCase({ alg: "R U R'", setup: "R U' R'" });
-        expect(view.diagram).toBe("R U R'");
-        expect(view.player).toEqual({ setup: "x2 R U' R'", anchor: "start", mask: undefined });
+    it("starts every line of a case with a setup from that state", () => {
+        const view = presentCase({ alg: "R U R'", alternatives: ["U R U R'"], setup: "R U' R'" });
+        expect([view.main, ...view.alternatives].map((line) => line.setup)).toEqual(["x2 R U' R'", "x2 R U' R'"]);
     });
 
-    it("masks the 3x3 player by stage, and leaves the last layer and other puzzles unmasked", () => {
-        expect(presentCase({ alg: "R" }, "f2l").player.mask).toBe("EDGES:----IIII----,CORNERS:----IIII,CENTERS:------");
-        expect(presentCase({ alg: "R" }, "oll").player.mask).toBe("EDGES:----OOOO----,CORNERS:----OOOO,CENTERS:------");
-        expect(presentCase({ alg: "R" }, "ll").player.mask).toBeUndefined();
-        expect(presentCase({ alg: "R" }, "f2l", "4x4x4").player.mask).toBeUndefined();
+    it("hides the last layer for F2L but not its centre, shows only its yellow for OLL, and shows all for the rest", () => {
+        const count = (stickers: string) => stickers.split("X").length - 1;
+        expect(count(stageStickers("f2l"))).toBe(20);
+        expect(count(stageStickers("oll"))).toBe(12);
+        expect(stageStickers("f2l").slice(27, 36)).toBe("XXXXDXXXX");
+        expect(stageStickers("oll").slice(27, 36)).toBe("DDDDDDDDD");
+        expect(count(stageStickers("ll"))).toBe(0);
     });
 
     it("counts moves without rotations or brackets, and keeps bracketed groups together", () => {
         const view = presentCase({ alg: "y' (R' U' R) y", alternatives: ["U (R U' R')", "r U R' U'"] });
-        expect(view.main).toEqual({ alg: "y' (R' U' R) y", chunks: ["y'", "(R' U' R)", "y"], moves: 3 });
+        expect(view.main).toMatchObject({ alg: "y' (R' U' R) y", chunks: ["y'", "(R' U' R)", "y"], moves: 3 });
         expect(view.alternatives.map((line) => line.moves)).toEqual([4, 4]);
     });
 
-    it("shows and plays the display form, but draws from the algorithm", () => {
+    it("shows and plays the display form", () => {
         const view = presentCase({ alg: "F R U2 R' F'", algDisplay: "F (R U U R') F'" });
         expect(view.main.alg).toBe("F (R U U R') F'");
         expect(view.main.moves).toBe(6);
-        expect(view.diagram).toBe("F R U2 R' F'");
     });
 });
 
 const zbllSections = zbllSubsets.flatMap((subset) => subset.sections);
 const TABLES: { title: string; sections: AlgSection[]; stage?: string }[] = [
-    { title: "F2L", sections: f2lSections, stage: F2L_VIEW.stage },
+    { title: "F2L", sections: f2lSections, stage: "f2l" },
     { title: "OLL", sections: ollSections },
     { title: "PLL", sections: pllSections },
-    { title: "進階 F2L", sections: advancedF2lSections, stage: F2L_VIEW.stage },
+    { title: "進階 F2L", sections: advancedF2lSections, stage: "f2l" },
     { title: "ZBLL", sections: zbllSections },
 ];
 const CASES = TABLES.flatMap(({ title, sections, stage }) =>
@@ -76,7 +73,7 @@ beforeAll(async () => {
     kpuzzle = await cube3x3x3.kpuzzle();
 });
 
-const shownState = (diagram: string) => kpuzzle.defaultPattern().applyAlg(`x2 ${new Alg(diagram).invert()}`);
+const stateAfter = (alg: string) => kpuzzle.defaultPattern().applyAlg(alg);
 
 function samePieces(pattern: KPattern, reference: KPattern, orbit: "EDGES" | "CORNERS", pieces: number[]) {
     const got = pattern.patternData[orbit];
@@ -111,25 +108,25 @@ function solvedFor(stage: string, pattern: KPattern) {
 }
 
 describe("every case in every alg set", () => {
-    it.each(CASES)("%s: the 3D player starts in the state the diagram shows", (_, c, stage) => {
-        const { diagram, player, main } = presentCase(c, stage);
-        const start = kpuzzle.defaultPattern().applyAlg(player.setup);
-        const playerStart = player.anchor === "start" ? start : start.applyAlg(new Alg(main.alg).invert());
-        expect(playerStart.isIdentical(shownState(diagram))).toBe(true);
+    it.each(CASES)("%s: starts from the state its algorithm or its setup gives", (_, c) => {
+        const { main } = presentCase(c);
+        const expected = c.setup ? stateAfter(`x2 ${c.setup}`) : stateAfter("x2").applyAlg(new Alg(c.alg).invert());
+        expect(stateAfter(main.setup).isIdentical(expected)).toBe(true);
     });
 
-    it.each(CASES)("%s: the main line solves the case the diagram shows", (_, c, stage) => {
-        const { diagram, main } = presentCase(c, stage);
-        expect(solvedFor(stage, shownState(diagram).applyAlg(main.alg))).toBe(true);
+    it.each(CASES)("%s: the main line solves it", (_, c, stage) => {
+        const { main } = presentCase(c);
+        expect(solvedFor(stage, stateAfter(main.setup).applyAlg(main.alg))).toBe(true);
     });
 
     it.each(CASES.filter(([, c]) => c.alternatives?.length))(
         "%s: every alternative solves the same case, after at most a U turn",
         (_, c, stage) => {
-            const { diagram, alternatives } = presentCase(c, stage);
+            const { main, alternatives } = presentCase(c);
             for (const line of alternatives) {
-                const solves = AUF.some((auf) => solvedFor(stage, shownState(diagram).applyAlg(`${auf} ${line.alg}`)));
+                const solves = AUF.some((auf) => solvedFor(stage, stateAfter(main.setup).applyAlg(`${auf} ${line.alg}`)));
                 expect(solves, line.alg).toBe(true);
+                expect(solvedFor(stage, stateAfter(line.setup).applyAlg(line.alg)), line.alg).toBe(true);
             }
         },
     );

@@ -1,63 +1,21 @@
 <script lang="ts">
-    import {
-        Pause,
-        Play,
-        RotateCcw,
-        StepBack,
-        StepForward,
-    } from "lucide-svelte";
-    import type { TwistyAlgViewer, TwistyPlayer } from "cubing/twisty";
-    import "cubing/twisty";
-    import { Playback } from "./playback.svelte";
+    import { Pause, Play, RotateCcw, StepBack, StepForward } from "lucide-svelte";
+    import { algTokens } from "$lib/cube/alg-steps";
+    import { Playback } from "$lib/cube/playback.svelte";
+    import AlgCube from "./alg-cube.svelte";
+    import AlgLine from "./alg-line.svelte";
     import SpeedPicker from "./speed-picker.svelte";
-    import { onMount } from "svelte";
 
-    let {
-        alg,
-        puzzle = "3x3x3",
-        setup,
-        anchor,
-        mask = undefined as string | undefined,
-    }: {
-        alg: string;
-        puzzle?: string;
-        setup: string;
-        anchor: "start" | "end";
-        mask?: string;
-    } = $props();
+    let { alg, setup, stickers }: { alg: string; setup: string; stickers: string } = $props();
 
-    let twistyPlayer: TwistyPlayer;
-    let playButton: HTMLButtonElement;
-
-    onMount(() => {
-        const dialog = playButton.closest("[role=dialog]");
-        if (dialog?.contains(document.activeElement) && document.activeElement !== playButton) playButton.focus();
-    });
-    let algViewer: TwistyAlgViewer;
-    let speed = $state(1);
     const playback = new Playback();
-
-    $effect(() => {
-        algViewer.twistyPlayer = twistyPlayer;
-    });
+    const tokens = $derived(algTokens(alg));
 </script>
 
 <div class="flex w-full flex-col items-center gap-3">
-    <twisty-player
-        bind:this={twistyPlayer as any}
-        use:playback.connect
-        {alg}
-        experimental-setup-anchor={anchor}
-        experimental-setup-alg={setup}
-        experimental-stickering-mask-orbits={mask}
-        {puzzle}
-        tempo-scale={speed}
-        background="none"
-        viewer-link="none"
-        control-panel="none"
-        class="dialog-cube"
-    >
-    </twisty-player>
+    <div class="dialog-cube">
+        <AlgCube {playback} {setup} {alg} {stickers} />
+    </div>
 
     <div class="flex items-center gap-2" role="group" aria-label="播放控制">
         <button type="button" class="icon-button" onclick={() => playback.reset()} aria-label="從頭開始">
@@ -78,7 +36,6 @@
             onclick={() => playback.toggle()}
             aria-label={playback.playing ? "暫停" : "播放"}
             data-autofocus
-            bind:this={playButton}
         >
             {#if playback.playing}
                 <Pause class="size-5" fill="currentColor" aria-hidden="true" />
@@ -97,9 +54,9 @@
         </button>
     </div>
 
-    <div class="w-full rounded-lg bg-soft px-4 py-2.5 alg text-center text-balance max-sm:text-lg">
-        <twisty-alg-viewer bind:this={algViewer as any}></twisty-alg-viewer>
+    <div class="w-full rounded-lg bg-soft px-2 py-2.5 max-sm:text-lg">
+        <AlgLine {tokens} current={playback.atEnd ? [] : [playback.move]} onpick={(move) => playback.goTo(move)} />
     </div>
 
-    <SpeedPicker value={speed} onselect={(value) => (speed = value)} />
+    <SpeedPicker value={playback.speed} onselect={(speed) => (playback.speed = speed)} />
 </div>

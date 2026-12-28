@@ -1,6 +1,6 @@
 # 0003. How the 3D player (cubing.js `<twisty-player>`) is used
 
-- Status: Accepted
+- Status: Superseded by [0019](0019-own-diagrams-and-animations.md)
 - Date: 2026-11-25
 - Replaces comments in: `playerCard.svelte`, `cross/cube-stage.svelte`, `cube/presets.ts`, `data/cross-plus-one.ts`, `app.css`
 

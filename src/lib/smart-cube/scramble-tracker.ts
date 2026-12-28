@@ -1,5 +1,5 @@
-import { parseMove, type FaceTurn } from "./moves";
-import { HOLDS, type Face, type Hold } from "./orientation";
+import { parseMove, type FaceTurn } from "$lib/cube/moves";
+import { HOLDS, type Face, type Hold } from "$lib/cube/orientation";
 
 interface Step extends FaceTurn {
     token: number | null;

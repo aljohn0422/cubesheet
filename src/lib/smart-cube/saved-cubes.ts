@@ -1,4 +1,4 @@
-import { parseMount, type Mount } from "./orientation";
+import { parseMount, type Mount } from "$lib/cube/orientation";
 import { normalizeMac } from "./qiyi-protocol";
 
 export interface SavedCube {

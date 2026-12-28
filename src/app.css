@@ -135,14 +135,6 @@ html {
   touch-action: manipulation;
 }
 
-twisty-player {
-  touch-action: pinch-zoom;
-}
-
-twisty-alg-viewer .twisty-alg-current-move {
-  filter: grayscale(1);
-}
-
 @media (forced-colors: active) {
   [aria-pressed="true"],
   [aria-current] {

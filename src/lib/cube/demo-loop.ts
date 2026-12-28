@@ -1,7 +1,7 @@
 import type { Part } from "./alg-steps";
-import { PIECES } from "./cube-geometry";
 import type { Shape } from "./cube-motion";
-import { dot, fromAxisAngle, IDENTITY, multiply, rotate, smoothstep, type Quat, type Vec3 } from "./orientation";
+import { HOME, turnPieces, turningShape } from "./cube-state";
+import { smoothstep, type Quat } from "./orientation";
 
 export interface DemoFrame {
     key: string;
@@ -22,20 +22,10 @@ const REST = 2600;
 const lineOf = ({ axis }: Part) => axis.map(Math.abs).join();
 
 function turnedBy(parts: Part[], progress: number[], moving: number) {
-    const { axis, layers, quarters } = parts[moving];
-    const angle = ((progress[moving] % 1) * quarters * Math.PI) / 2;
-    const shape = {
-        axis,
-        angles: [-1, 0, 1].map((layer) => (layers.includes(layer) ? angle : 0)) as Vec3,
+    return {
+        rotations: parts.reduce((rotations, part, i) => (progress[i] === 0 ? rotations : turnPieces(rotations, part, progress[i])), HOME),
+        shape: turningShape(parts[moving], progress[moving] % 1),
     };
-    const rotations = PIECES.map((piece) =>
-        parts.reduce<Quat>((rotation, part, i) => {
-            const layer = Math.round(dot(rotate(rotation, piece.position), part.axis));
-            if (progress[i] === 0 || !part.layers.includes(layer)) return rotation;
-            return multiply(fromAxisAngle(part.axis, (progress[i] * part.quarters * Math.PI) / 2), rotation);
-        }, IDENTITY),
-    );
-    return { rotations, shape };
 }
 
 export function demoFrame(parts: Part[], elapsed: number, once: boolean): DemoFrame {

@@ -1,6 +1,6 @@
 import { canReadAdvertisements, QiyiConnection, requestQiyiCube, revokeCube } from "./qiyi-connection";
-import { SOLVED } from "./faces";
-import type { Quat } from "./orientation";
+import { SOLVED } from "$lib/cube/faces";
+import type { Quat } from "$lib/cube/orientation";
 import { normalizeMac, type CubeMessage } from "./qiyi-protocol";
 import { changeCube, forgetCube, loadCubes, rememberCube, storeCubes, type SavedCube } from "./saved-cubes";
 

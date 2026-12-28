@@ -1,3 +1,5 @@
+import { isLastLayer, paint } from "$lib/cube/cube-state";
+import { dot, FACE_NORMALS, type Face } from "$lib/cube/orientation";
 import { CUBE_COLORS } from "$lib/cube-colors";
 
 export interface Pair {
@@ -30,10 +32,16 @@ export const pairColors = (pair: { edge: number }) => PAIR_COLORS[pair.edge];
 
 export const pairName = (pair: { edge: number }) => pairColors(pair).map((c) => c.name).join("");
 
-export function crossMask(pairs: Pair[], lastLayer: "I" | "O" | "-" = "I") {
-    const edges = new Set([...CROSS_EDGES, ...pairs.map((p) => p.edge)]);
-    const corners = new Set(pairs.map((p) => p.corner));
-    const row = (n: number, lit: Set<number>) =>
-        Array.from({ length: n }, (_, i) => (lit.has(i) ? "-" : i >= 4 && i < 8 ? lastLayer : "I")).join("");
-    return `EDGES:${row(12, edges)},CORNERS:${row(8, corners)},CENTERS:------`;
+const PAIR_SLOTS: Record<number, Face[]> = { 8: ["F", "R"], 9: ["F", "L"], 10: ["B", "R"], 11: ["B", "L"] };
+
+export type LastLayer = "hidden" | "yellow" | "shown";
+
+export function crossStickers(pairs: { edge: number }[], lastLayer: LastLayer = "hidden") {
+    const slots = pairs.map(({ edge }) => PAIR_SLOTS[edge].map((side) => FACE_NORMALS[side]));
+    return paint((piece, face) => {
+        if (isLastLayer(piece)) return lastLayer === "shown" || (lastLayer === "yellow" && face === "D");
+        const [x, y, z] = piece.position;
+        if (x === 0 || z === 0) return true;
+        return y >= 0 && slots.some((slot) => slot.every((normal) => dot(normal, piece.position) === 1));
+    });
 }

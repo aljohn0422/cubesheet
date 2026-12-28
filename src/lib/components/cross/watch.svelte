@@ -1,9 +1,9 @@
 <script lang="ts">
     import { Pause, Play, RotateCcw, SkipBack, SkipForward, StepBack, StepForward } from "lucide-svelte";
     import type { CrossExample, CrossStep } from "$lib/data/cross-plus-one";
-    import { crossMask } from "$lib/cross/pairs";
-    import { Playback } from "$lib/components/cube/playback.svelte";
-    import CubeStage from "./cube-stage.svelte";
+    import { crossStickers } from "$lib/cross/pairs";
+    import { Playback } from "$lib/cube/playback.svelte";
+    import AlgCube from "$lib/components/cube/alg-cube.svelte";
     import PairSwatch from "./pair-swatch.svelte";
 
     let { example }: { example: CrossExample } = $props();
@@ -28,9 +28,9 @@
 
     const visible = $derived(segments.filter((_, i) => !hidden.has(i)));
     const lastLayer = $derived(
-        visible.some((s) => s.stage === "pll") ? "-" : visible.some((s) => s.stage === "oll") ? "O" : "I",
+        visible.some((s) => s.stage === "pll") ? "shown" : visible.some((s) => s.stage === "oll") ? "yellow" : "hidden",
     );
-    const mask = $derived(crossMask(visible.flatMap((s) => s.pairs), lastLayer));
+    const stickers = $derived(crossStickers(visible.flatMap((s) => s.pairs), lastLayer));
     function toggle(i: number) {
         const next = new Set(hidden);
         if (!next.delete(i)) next.add(i);
@@ -40,16 +40,14 @@
     const setup = $derived([example.scramble, ...segments.slice(0, index).map((s) => s.moves)].join(" "));
 
     const playback = new Playback();
-    let viewport = $state(1024);
-    const stageSize = $derived(Math.min(320, viewport - 40));
-
+    playback.speed = 0.8;
 </script>
-
-<svelte:window bind:innerWidth={viewport} />
 
 <div class="grid gap-8 xl:grid-cols-[21rem_minmax(0,1fr)] xl:items-start">
     <div class="flex flex-col items-center gap-3">
-        <CubeStage {playback} {setup} alg={segments[index]?.moves} {mask} size={stageSize} />
+        <div class="w-full max-w-80">
+            <AlgCube {playback} {setup} alg={segments[index]?.moves} {stickers} />
+        </div>
         <div class="flex items-center gap-2" role="group" aria-label="播放控制">
             <button type="button" class="icon-button" aria-label="回到這一步驟開頭，視角也重置" onclick={() => playback.reset()}>
                 <RotateCcw class="size-5" aria-hidden="true" />

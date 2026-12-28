@@ -2,12 +2,13 @@
     import { onMount, untrack } from "svelte";
     import { RotateCcw, Volume2, VolumeX } from "lucide-svelte";
     import CubeConnector from "./cube-connector.svelte";
+    import AlgLine from "$lib/components/cube/alg-line.svelte";
     import SpeedPicker from "$lib/components/cube/speed-picker.svelte";
-    import LiveCube from "./live-cube.svelte";
+    import LiveCube from "$lib/components/cube/live-cube.svelte";
     import { AlgPractice } from "$lib/smart-cube/alg-practice";
-    import { algTokens, moveWords, readToken } from "$lib/smart-cube/alg-steps";
+    import { algTokens, moveWords, readToken } from "$lib/cube/alg-steps";
     import type { CubeMessage } from "$lib/smart-cube/qiyi-protocol";
-    import { SOLVED } from "$lib/smart-cube/faces";
+    import { SOLVED } from "$lib/cube/faces";
     import { smartCube } from "$lib/smart-cube/session.svelte";
     import { allowSound, playFinished, playRight, playWrong, restSound } from "$lib/smart-cube/sounds";
     import { practiceSettings } from "$lib/smart-cube/practice-settings.svelte";
@@ -99,23 +100,9 @@
 {#if !connected}
     <CubeConnector />
 {:else}
-    <p class="alg flex flex-wrap justify-center gap-x-1 gap-y-1 text-lg max-sm:text-xl" data-testid="practice-alg">
-        {#each tokens as token, i}
-            {@const [, open, move, close] = /^(\(*)(.*?)(\)*)$/.exec(token)!}
-            <span class="whitespace-nowrap"
-                >{open}<span
-                    class="rounded-md px-1.5 {shown.step.tokens.includes(i)
-                        ? off
-                            ? 'text-errata underline decoration-2 underline-offset-4'
-                            : 'bg-brand'
-                        : i < at
-                          ? 'text-fg-2'
-                          : ''}"
-                    data-current={shown.step.tokens.includes(i) || undefined}>{move}</span
-                >{close}</span
-            >
-        {/each}
-    </p>
+    <div class="text-lg max-sm:text-xl">
+        <AlgLine {tokens} current={shown.step.tokens} mistake={off} data-testid="practice-alg" />
+    </div>
 
     <div class="dialog-cube -my-2 sm:w-64">
         <LiveCube bind:this={cube} initialFacelets={smartCube.facelets} {notice} label="黃色朝上，藍色朝自己。示範：{words}" />

@@ -2,7 +2,7 @@
     import { onMount } from "svelte";
     import { Check, Copy, Shuffle } from "lucide-svelte";
     import CubeConnector from "$lib/components/smart-cube/cube-connector.svelte";
-    import LiveCube from "$lib/components/smart-cube/live-cube.svelte";
+    import LiveCube from "$lib/components/cube/live-cube.svelte";
     import {
         DEFAULT_MOUNT,
         findHold,
@@ -13,10 +13,10 @@
         type Face,
         type Mount,
         type Quat,
-    } from "$lib/smart-cube/orientation";
+    } from "$lib/cube/orientation";
     import type { CubeMessage } from "$lib/smart-cube/qiyi-protocol";
     import { ScrambleTracker, type ScrambleProgress } from "$lib/smart-cube/scramble-tracker";
-    import { COLOR_NAMES, holdName, SOLVED } from "$lib/smart-cube/faces";
+    import { COLOR_NAMES, holdName, SOLVED } from "$lib/cube/faces";
     import { smartCube } from "$lib/smart-cube/session.svelte";
     import { ScrambleQueue } from "$lib/scrambles";
 

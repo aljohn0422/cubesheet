@@ -1,12 +1,17 @@
 <script lang="ts">
     import { onMount } from "svelte";
-    import { CubeRenderer } from "$lib/smart-cube/cube-renderer";
-    import type { Part } from "$lib/smart-cube/alg-steps";
-    import type { Quat } from "$lib/smart-cube/orientation";
+    import { CubeRenderer, type Pose } from "$lib/cube/cube-renderer";
+    import type { Part } from "$lib/cube/alg-steps";
+    import type { Quat } from "$lib/cube/orientation";
 
-    let { initialFacelets, label, notice = "" }: { initialFacelets: string; label: string; notice?: string } = $props();
+    let {
+        initialFacelets,
+        label,
+        notice = "",
+        onframe,
+    }: { initialFacelets: string; label: string; notice?: string; onframe?: (now: number) => void } = $props();
 
-    const MAX_RATIO = 2;
+    const PIXEL_RATIO = 2;
 
     let canvas: HTMLCanvasElement;
     let renderer: CubeRenderer | null = null;
@@ -24,6 +29,10 @@
         renderer?.demonstrate(facelets, hold, parts, speed, performance.now());
     }
 
+    export function hold(facelets: string, pose: Pose) {
+        renderer?.hold(facelets, pose);
+    }
+
     onMount(() => {
         const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
         const gl = canvas.getContext("webgl2", { antialias: true, alpha: true });
@@ -37,9 +46,10 @@
         const restore = () => cube.setUp();
         canvas.addEventListener("webglcontextlost", keepContext);
         canvas.addEventListener("webglcontextrestored", restore);
-        const observer = new ResizeObserver(() => cube.resize(canvas.clientWidth, Math.min(devicePixelRatio, MAX_RATIO)));
+        const observer = new ResizeObserver(() => cube.resize(canvas.clientWidth, PIXEL_RATIO));
         observer.observe(canvas);
         let request = requestAnimationFrame(function draw(now) {
+            onframe?.(now);
             cube.frame(now);
             request = requestAnimationFrame(draw);
         });

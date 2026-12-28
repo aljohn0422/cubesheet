@@ -21,6 +21,15 @@ function facePosition(face: Face, index: number): Vec3 {
     return FACE_NORMALS[face].map((part, i) => part + right[i] * column + down[i] * row) as Vec3;
 }
 
+export function faceletCorners(facelet: number): Vec3[] {
+    const face = FACES[Math.floor(facelet / 9)];
+    const { right, down } = FACE_FRAMES[face];
+    const centre = facePosition(face, facelet % 9).map((part, i) => part + FACE_NORMALS[face][i] / 2);
+    return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(
+        ([across, along]) => centre.map((part, i) => part + (right[i] * across + down[i] * along) / 2) as Vec3,
+    );
+}
+
 export const PIECES: Piece[] = (() => {
     const pieces = new Map<string, Piece>();
     FACES.forEach((face, f) => {

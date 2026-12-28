@@ -1,6 +1,6 @@
-import { algSteps, facePart, type Part, type Step } from "./alg-steps";
-import { parseMove, signedQuarters, type FaceTurn } from "./moves";
-import { FACE_NORMALS, faceAt, findHold, rotate, type Face, type Quat } from "./orientation";
+import { algSteps, facePart, type Part, type Step } from "$lib/cube/alg-steps";
+import { parseMove, signedQuarters, type FaceTurn } from "$lib/cube/moves";
+import { FACE_NORMALS, faceAt, findHold, rotate, type Face, type Quat } from "$lib/cube/orientation";
 import { AXIS } from "./scramble-tracker";
 
 export type TurnResult = "right" | "finished" | "wrong" | "reversed" | "undone" | "back";

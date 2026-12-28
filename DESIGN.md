@@ -208,7 +208,7 @@ A neutral VitePress grey ladder on white, with one yellow brand family split int
 ### Named Rules
 **The Yellow Is a Marker Rule.** #facc15 is only ever a fill, marker or underline. Any text in the brand voice uses Amber Ink on white or Deep Amber on Yellow Tint; yellow on white fails contrast and is never used for type.
 
-**The Sticker Exception Rule.** Cube stickers (`STICKER_COLORS`, VisualCube diagrams, the 3D player, the pair swatches in the step list) stay standard WCA colours and are the only other chroma on any page. Interface colour never imitates or competes with them, and every sticker colour is backed by text (case names, `sr-only` colour names).
+**The Sticker Exception Rule.** Cube stickers (`STICKER_COLORS`, case diagrams, the 3D cube, the pair swatches in the step list) stay standard WCA colours and are the only other chroma on any page. Interface colour never imitates or competes with them, and every sticker colour is backed by text (case names, `sr-only` colour names).
 
 ## Typography
 
@@ -287,7 +287,7 @@ Soft, consistent corners in three steps plus the pill. 12px for framed panels (r
 - **Badge:** Soft Panel pill, 12px medium Secondary Grey, tabular numerals; counts and 未收錄.
 
 ### Cards / Containers
-- **Case cell (Vis2dCard):** a cell in a ruled 12px grid, 16px padding, an 80px cube diagram (rounded stickers in the site's cube colours, no outer margin) beside one line with the case name and, at the right edge, the move count, then the formula. Alternatives keep their count at the same right edge. Hover Soft Panel, pressed Pressed Panel; the whole cell opens the player dialog. Alternatives are extra 44px rows under a hairline, prefixed 或, and rows align across a section with subgrid. Group breaks inside a grid are an 8px Soft Panel strip.
+- **Case cell (Vis2dCard):** a cell in a ruled 12px grid, 16px padding, an 80px cube diagram (rounded stickers in the site's cube colours with equally wide gaps, no outer margin, and no dark body behind the top view) beside one line with the case name and, at the right edge, the move count, then the formula. Alternatives keep their count at the same right edge. Hover Soft Panel, pressed Pressed Panel; the whole cell opens the player dialog. Alternatives are extra 44px rows under a hairline, prefixed 或, and rows align across a section with subgrid. Group breaks inside a grid are an 8px Soft Panel strip.
 - **Tip:** full Yellow Tint, 8px corners, 12px by 16px padding, 14px semibold Deep Amber title over body text.
 - **Figure:** a ruled 12px frame of two cells with a 14px Secondary Grey caption below.
 - **Pager card:** 8px hairline card, 12px caption over a 14px semibold Amber Ink title; the border turns Amber Ink on hover. Previous left, next right-aligned, two columns from 640px.
@@ -313,7 +313,7 @@ Soft, consistent corners in three steps plus the pill. 12px for framed panels (r
 - **Mobile:** 48px sticky local bar (選單 left, 本頁目錄 right), sheet slides from the left, closes on navigation.
 
 ### Case Player Dialog (signature)
-A 384px white dialog with 12px corners and the Float shadow. Under 640px it fills the screen width less 16px, the cube fills the dialog as far as the height allows, and formulas grow to 18 and 20px, since the phone often stands beside the cube. The case name heads it over a hairline; a 224px 3D twisty player sits above one control row (restart, step back, yellow play, step forward), the code-chip alg viewer with the current move shown in greyscale, and the speed picker (0.5× to 2×). The player module lazy-loads on idle.
+A 384px white dialog with 12px corners and the Float shadow. Under 640px it fills the screen width less 16px, the cube fills the dialog as far as the height allows, and formulas grow to 18 and 20px, since the phone often stands beside the cube. The case name heads it over a hairline; a 224px 3D cube sits above one control row (restart, step back, yellow play, step forward), the formula on a code chip with the next move marked in yellow (tap a move to jump to it), and the speed picker (0.5× to 2×).
 
 ### Case Tile Picker
 72px-wide tiles with a 48px diagram over a 12px semibold label, 8px hairline corners. Hover Strong Hairline border on Soft Panel; selected Amber Ink border on Yellow Tint with a Deep Amber label. 「全部」 is an authored blank 3x3 drawing.
@@ -363,13 +363,12 @@ While idle and during a solve the page shows only the session name, the scramble
 - **Don't** add a hero, a landing banner or decorative imagery; the home page is a documentation index.
 - **Don't** introduce interface chroma beyond the yellow family, or alter the WCA sticker colours.
 - **Don't** bring back the ink-on-paper cheat-sheet frame, display-size notation or Schibsted Grotesk.
-- **Don't** apply `PLAYER_MASKS` to puzzles other than 3x3.
 
 ## Extending the site
 
 1. **New chapter:** add an item to the right group in `navGroups` (`src/lib/nav.ts`) with `title`, `url`, `summary` and `extent`, and create the route at that URL. The sidebar tree, its counts, the home chapter table, the pager order, the page headline with its summary and 收錄 badge, and `<title>` all update themselves. Leave `url` off to list a step as 未收錄 on the home table.
 2. **New puzzle or method:** add a `NavGroup` (for example 「二階」「四階」); set `ordered: true` if it has a learning order, which adds the 順序 column on the home table. Groups with no listed chapter stay out of the sidebar.
 3. **Page body:** a teaching `Section` of `Paragraph`s, `Figure`s and `Tip`s first, then case groups through `CaseSections` (one `Section` per group with its count badge, each wrapping a ruled `CaseGrid` of `Vis2dCard`s). Every `Section` registers itself in the right outline.
-4. **Large sets (ZBLL):** a pure library for advanced solvers, so no teaching section. Two rows of `CaseTile` pickers, filtering by shape (yellow-only `oll` diagram) and by subgroup (full-colour `ll` diagram of the group's first case, plus 「全部」). On phones each row is a single snap scroller bleeding to the screen edges. The choice lives in the URL query (`?set=Pi&group=Pi 1`) so it can be linked, and only one shape renders at a time. Cases that come with a scramble state set `setup` on `AlgCase`: the diagram and the player both start from that state (player anchor `start`), and the alg may finish one AUF short. When a set grows past what tiles can browse, move it to a data table.
+4. **Large sets (ZBLL):** a pure library for advanced solvers, so no teaching section. Two rows of `CaseTile` pickers, filtering by shape (yellow-only `oll` diagram) and by subgroup (full-colour `ll` diagram of the group's first case, plus 「全部」). On phones each row is a single snap scroller bleeding to the screen edges. The choice lives in the URL query (`?set=Pi&group=Pi 1`) so it can be linked, and only one shape renders at a time. Cases that come with a scramble state set `setup` on `AlgCase`: the diagram and the player both start from that state, and the alg may finish one AUF short. When a set grows past what tiles can browse, move it to a data table.
 5. **Full-screen tools:** set `fullscreen: true` on the chapter; the layout then renders only the page. The page owns its own exit link back to 首頁.
-6. **Other puzzles:** pass `puzzle` to `Vis2dCard` (a cubing.js id such as `"2x2x2"` or `"4x4x4"`); it sets the VisualCube `pzl` size and the player's puzzle. Player sticker masks (`PLAYER_MASKS`) are written for 3x3 orbits and are applied only when `puzzle === "3x3x3"`; other puzzles play in full colour.
+6. **Other puzzles:** the diagrams and the 3D cube only draw 3x3 (ADR 0019).

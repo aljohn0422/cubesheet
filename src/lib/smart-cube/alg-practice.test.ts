@@ -9,8 +9,8 @@ import { pllSections } from "$lib/data/cfop-pll";
 import { isCase } from "$lib/data/util";
 import { zbllSubsets } from "$lib/data/zbll";
 import { AlgPractice } from "./alg-practice";
-import { algSteps, moveWords } from "./alg-steps";
-import { findHold, IDENTITY } from "./orientation";
+import { algSteps, moveWords } from "$lib/cube/alg-steps";
+import { findHold, IDENTITY } from "$lib/cube/orientation";
 
 const cases = [
     ...f2lCases,

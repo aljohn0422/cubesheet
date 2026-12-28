@@ -1,5 +1,6 @@
 import { cubeMeshes, PIECES, type Piece } from "./cube-geometry";
 import type { Part } from "./alg-steps";
+import { HIDDEN } from "./cube-state";
 import {
     ARROW_FRAGMENT_SHADER,
     ARROW_VERTEX_SHADER,
@@ -26,6 +27,7 @@ const PLASTIC: Record<string, Vec3> = {
     D: [1, 0.87, 0],
     L: [1, 0.46, 0],
     B: [0.02, 0.36, 0.86],
+    [HIDDEN]: [0.5, 0.52, 0.56],
 };
 const CORE_COLOR: Vec3 = [0.13, 0.13, 0.15];
 
@@ -34,7 +36,9 @@ const ARROW_REACH = 2.1;
 const HALF_ARROW_REACH = 2.45;
 const ARROW_SCALE = [1, 1.5, 2];
 const ARROW_STEPS = 72;
-const VIEW = multiply(fromAxisAngle([1, 0, 0], 0.737), fromAxisAngle([0, 1, 0], -0.52));
+const CAMERA_LATITUDE = 0.737;
+const CAMERA_LONGITUDE = -0.52;
+const VIEW = multiply(fromAxisAngle([1, 0, 0], CAMERA_LATITUDE), fromAxisAngle([0, 1, 0], CAMERA_LONGITUDE));
 const TO_CAMERA = rotate(conjugate(VIEW), [0, 0, 1]);
 const GROUND_GAP = 0.02;
 const CORE_SIZE = 1.32;
@@ -90,6 +94,15 @@ const cross = (a: Vec3, b: Vec3): Vec3 => [
     a[0] * b[1] - a[1] * b[0],
 ];
 
+export interface Pose {
+    rotations: Quat[];
+    shape: Shape;
+    orbit: Quat;
+}
+
+export const orbitBy = (latitude: number, longitude: number) =>
+    multiply(conjugate(VIEW), multiply(fromAxisAngle([1, 0, 0], CAMERA_LATITUDE + latitude), fromAxisAngle([0, 1, 0], CAMERA_LONGITUDE + longitude)));
+
 export class CubeRenderer {
     #gl: WebGL2RenderingContext;
     #pieces!: ReturnType<typeof addMesh>[];
@@ -106,6 +119,7 @@ export class CubeRenderer {
     #motion: CubeMotion;
     #demo: { parts: Part[]; start: number; speed: number } | null = null;
     #demoProgress = "";
+    #pose: Pose | null = null;
     #dirty = true;
     #calm: boolean;
 
@@ -176,6 +190,13 @@ export class CubeRenderer {
         this.#dirty = true;
     }
 
+    hold(facelets: string, pose: Pose) {
+        this.#facelets = facelets;
+        this.#motion.place(pose.orbit);
+        this.#pose = pose;
+        this.#dirty = true;
+    }
+
     #demoAt(now: number): DemoFrame | null {
         if (!this.#demo) return null;
         const { parts, start, speed } = this.#demo;
@@ -195,6 +216,7 @@ export class CubeRenderer {
 
     #draw(shape: Shape, demo: DemoFrame | null) {
         const view = multiply(VIEW, this.#motion.orientation);
+        if (this.#pose) return this.#drawCube(view, this.#pose.shape, this.#pose.rotations);
         const fade = demo?.fade ?? 0;
         if (fade === 0) this.#hasBefore = false;
         if (fade === 0 || !this.#hasBefore) {

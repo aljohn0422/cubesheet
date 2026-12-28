@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FACES, findHold, HOLDS, type Hold } from "./orientation";
+import { FACES, findHold, HOLDS, type Hold } from "$lib/cube/orientation";
 import { ScrambleTracker } from "./scramble-tracker";
 
 const SCRAMBLE = "R2 L U' F2 D B' R U2 L' F D2 B";

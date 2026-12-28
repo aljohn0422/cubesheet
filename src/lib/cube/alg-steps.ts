@@ -63,6 +63,12 @@ export function readToken(token: string): { base: string; quarters: number } {
     return { base: wide ? letter.toLowerCase() : letter, quarters: signedQuarters(Number(count || 1) * (prime ? -1 : 1)) };
 }
 
+export function readPart(token: string): Part {
+    const { base, quarters } = readToken(token);
+    const { axis, layers, clockwise } = MOTIONS[base];
+    return { axis: AXES[axis], layers, quarters: quarters * clockwise };
+}
+
 const scale = (v: Vec3, by: number) => v.map((part) => part * by) as Vec3;
 const bodyAxis = (hold: Quat, axis: number) => rotate(conjugate(hold), AXES[axis]).map(Math.round) as Vec3;
 const quarterTurn = (axis: Vec3, quarters: number) => fromAxisAngle(axis, (quarters * Math.PI) / 2);

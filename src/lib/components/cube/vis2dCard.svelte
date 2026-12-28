@@ -1,54 +1,13 @@
-<script lang="ts" module>
-    let playerModule: Promise<typeof import("./playerCard.svelte")> | undefined;
-    const loadPlayer = () =>
-        (playerModule ??= import("./playerCard.svelte").catch((error) => {
-            playerModule = undefined;
-            throw error;
-        }));
-
-    let prefetchScheduled = false;
-    function schedulePrefetch() {
-        if (prefetchScheduled) return;
-        prefetchScheduled = true;
-        if ("requestIdleCallback" in window) requestIdleCallback(loadPlayer);
-        else setTimeout(loadPlayer, 2000);
-    }
-</script>
-
 <script lang="ts">
-    import { onMount, type ComponentProps } from "svelte";
     import * as Dialog from "$lib/components/ui/dialog/index.js";
-    import { presentCase, type CaseLine } from "$lib/case-presentation";
+    import { presentCase, stageStickers, type CaseLine } from "$lib/case-presentation";
+    import type { AlgCase } from "$lib/data/types";
     import CaseDialogBody from "./case-dialog-body.svelte";
-    import CubeImage from "./cubeImage.svelte";
+    import CaseDiagram from "./case-diagram.svelte";
 
-    type ImageProps = Omit<ComponentProps<typeof CubeImage>, "alg" | "stage" | "size" | "pzl">;
+    let { name, stage, arrow, rows = 1, ...item }: AlgCase & { stage?: string; rows?: number } = $props();
 
-    let {
-        alg,
-        name,
-        algDisplay,
-        alternatives = [],
-        stage,
-        puzzle = "3x3x3",
-        rows = 1,
-        setup,
-        ...image
-    }: {
-        alg: string;
-        name: string;
-        algDisplay?: string;
-        alternatives?: string[];
-        stage?: string;
-        puzzle?: string;
-        rows?: number;
-        setup?: string;
-    } & ImageProps = $props();
-
-    const view = $derived(presentCase({ alg, algDisplay, alternatives, setup }, stage, puzzle));
-    const cubeSize = $derived(parseInt(puzzle) || 3);
-
-    onMount(schedulePrefetch);
+    const view = $derived(presentCase(item));
 </script>
 
 {#snippet algText(text: CaseLine, size = "text-alg")}
@@ -58,12 +17,12 @@
     >
 {/snippet}
 
-{#snippet playerDialog(title: string, playAlg: string)}
+{#snippet playerDialog(title: string, line: CaseLine)}
     <Dialog.Content class="w-[calc(100vw-1rem)] max-w-md gap-3 px-4 pb-5 pt-4 sm:max-w-sm sm:px-5">
         <Dialog.Header class="border-b border-divider pb-3 pr-24 text-left">
             <Dialog.Title class="text-xl font-semibold leading-8 tracking-[-0.01em] text-fg">{title}</Dialog.Title>
         </Dialog.Header>
-        <CaseDialogBody {loadPlayer} alg={playAlg} {puzzle} player={view.player} />
+        <CaseDialogBody {line} stickers={stageStickers(stage)} />
     </Dialog.Content>
 {/snippet}
 
@@ -73,10 +32,9 @@
 >
     <Dialog.Root>
         <Dialog.Trigger
-            onpointerdown={loadPlayer}
             class="flex w-full flex-1 items-start gap-4 p-4 text-left transition-colors hover:bg-soft active:bg-mute"
         >
-            <CubeImage alg={view.diagram} {stage} pzl={cubeSize} size={80} {...image} />
+            <CaseDiagram setup={view.main.setup} {stage} {arrow} size={80} />
             <div class="min-w-0 flex-1">
                 <p class="flex items-baseline justify-between gap-3 text-sm font-semibold text-fg">
                     {name}
@@ -85,7 +43,7 @@
                 <p class="mt-1 text-balance text-alg">{@render algText(view.main)}</p>
             </div>
         </Dialog.Trigger>
-        {@render playerDialog(name, view.main.alg)}
+        {@render playerDialog(name, view.main)}
     </Dialog.Root>
 
     {#each view.alternatives as alternative}
@@ -97,7 +55,7 @@
                 <span class="min-w-0 flex-1 text-balance text-sm">{@render algText(alternative, "text-sm")}</span>
                 <span class="shrink-0 text-xs tabular-nums text-fg-2">{alternative.moves} 步</span>
             </Dialog.Trigger>
-            {@render playerDialog(`${name}（替代公式）`, alternative.alg)}
+            {@render playerDialog(`${name}（替代公式）`, alternative)}
         </Dialog.Root>
     {/each}
 </div>

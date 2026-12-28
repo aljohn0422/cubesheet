@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_MOUNT } from "./orientation";
+import { DEFAULT_MOUNT } from "$lib/cube/orientation";
 import { changeCube, forgetCube, parseCubes, rememberCube } from "./saved-cubes";
 
 const MAC = "CC:A3:00:00:26:25";

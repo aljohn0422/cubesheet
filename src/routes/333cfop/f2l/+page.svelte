@@ -5,7 +5,6 @@
     import Paragraph from "$lib/components/paragraph.svelte";
     import Section from "$lib/components/section.svelte";
     import Tip from "$lib/components/doc/tip.svelte";
-    import { F2L_VIEW } from "$lib/components/cube/presets";
     import { f2lCases, f2lSections as sections } from "$lib/data/cfop-f2l";
     import { lookup } from "$lib/data/util";
 
@@ -22,7 +21,7 @@
     </Paragraph>
     <Figure caption="F2L的基礎型態">
         {#each ["F2L 1", "F2L 4"] as name}
-            <Vis2dCard {...caseNamed(name)} {...F2L_VIEW} />
+            <Vis2dCard {...caseNamed(name)} stage="f2l" />
         {/each}
     </Figure>
     <Paragraph>
@@ -30,7 +29,7 @@
     </Paragraph>
     <Figure caption="F2L的基礎型態（鏡像）">
         {#each ["F2L 2", "F2L 3"] as name}
-            <Vis2dCard {...caseNamed(name)} {...F2L_VIEW} />
+            <Vis2dCard {...caseNamed(name)} stage="f2l" />
         {/each}
     </Figure>
     <Tip>
@@ -38,4 +37,4 @@
     </Tip>
 </Section>
 
-<CaseSections {sections} card={F2L_VIEW} />
+<CaseSections {sections} stage="f2l" />
