@@ -1,4 +1,5 @@
 <script lang="ts">
+    import MoveCount from "$lib/components/move-count.svelte";
     import { onMount, type Snippet } from "svelte";
     import type { Action } from "svelte/action";
     import { Eye, EyeOff, Shuffle } from "lucide-svelte";
@@ -229,7 +230,7 @@
             <h2 class="mb-2 flex items-baseline justify-between gap-4 text-xl font-semibold leading-7 text-fg">
                 最短十字
                 {#if solutions}
-                    <span class="badge">{solutions.stm} 步</span>
+                    <span class="badge"><MoveCount moves={solutions.stm} /></span>
                 {/if}
             </h2>
             {#if !solutions}
@@ -316,7 +317,7 @@
                         {#snippet length(active: boolean)}
                             <span class="flex self-center"><PairSwatch {pair} /></span>
                             <span class="whitespace-nowrap text-sm tabular-nums">
-                                {stm} 步
+                                <MoveCount moves={stm} />
                                 <span class="text-xs {active ? '' : 'text-fg-2'}" aria-hidden="true">+{extra}</span>
                                 <span class="sr-only">，比十字多 {extra} 步</span>
                             </span>

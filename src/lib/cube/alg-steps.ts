@@ -56,6 +56,7 @@ for (const face of FACES) {
 const words = (text: string) => text.split(/\s+/).filter(Boolean);
 const bracketedTokens = (alg: string) => words(alg.replace(/\(\s+/g, "(").replace(/\s+\)/g, ")"));
 export const algTokens = (alg: string) => words(alg.replace(/[()]/g, ""));
+export const turnTokens = (alg: string) => algTokens(alg).filter((move) => !/^[xyz]/.test(move));
 
 export interface AlgGroup {
     moves: { text: string; index: number }[];

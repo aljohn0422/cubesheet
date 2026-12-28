@@ -1,4 +1,5 @@
 <script lang="ts">
+    import MoveCount from "$lib/components/move-count.svelte";
     import { SkipBack, SkipForward } from "lucide-svelte";
     import type { CrossExample, CrossStep } from "$lib/data/cross-plus-one";
     import { crossStickers } from "$lib/cross/pairs";
@@ -96,7 +97,7 @@
                         <span class="text-xs font-semibold">{segment.label}</span>
                         <span class="min-w-0 text-alg"><AlgText alg={segment.moves} /></span>
                         <span class="text-right text-xs tabular-nums {active ? 'text-brand-deep' : 'text-fg-2'}">
-                            {#if segment.stm}{segment.stm} 步{/if}
+                            {#if segment.stm}<MoveCount moves={segment.stm} />{/if}
                             {#each segment.pairs as pair (pair.edge)}
                                 <span class="mt-1 flex justify-end"><PairSwatch {pair} /></span>
                             {/each}

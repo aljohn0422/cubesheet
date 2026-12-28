@@ -6,7 +6,8 @@
     import { FACE_COLORS } from "$lib/cube/faces";
 
     const BODY = "#26282e";
-    const PAINT: Record<string, string> = { ...FACE_COLORS, [HIDDEN]: "#8a8f9a" };
+    const UNSEEN = "unseen";
+    const PAINT: Record<string, string> = { ...FACE_COLORS, [HIDDEN]: "#8a8f9a", [UNSEEN]: "#e2e2e3" };
     const F2L_HIDDEN = "#747983";
     const LIGHT: Record<string, { fill: string; opacity: number }> = {
         U: { fill: "#fff", opacity: 0.1 },
@@ -14,7 +15,13 @@
         R: { fill: "#000", opacity: 0.17 },
     };
 
-    let { setup, stage, arrow = "", size }: { setup: string; stage?: Stage; arrow?: string; size: number } = $props();
+    let {
+        setup,
+        stage,
+        arrow = "",
+        size,
+        only,
+    }: { setup: string; stage?: Stage; arrow?: string; size: number; only?: number[] } = $props();
 
     const f2l = $derived(stage === "f2l");
     const layout = $derived(diagramLayout(f2l ? "corner" : "top"));
@@ -23,7 +30,8 @@
         const [state, stickers] = [stickersAfter(setup), stageStickers(stage)];
         const paths = new Map<string, string>();
         for (const { facelet, path } of layout.stickers) {
-            const color = stickers[state[facelet]];
+            const real = stickers[state[facelet]];
+            const color = !only || real === "D" || only.includes(facelet) ? real : UNSEEN;
             paths.set(color, (paths.get(color) ?? "") + path);
         }
         return [...paths];

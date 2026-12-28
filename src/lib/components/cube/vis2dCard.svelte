@@ -1,27 +1,27 @@
 <script lang="ts">
     import * as Dialog from "$lib/components/ui/dialog/index.js";
-    import { presentCase, stageStickers, type CaseLine } from "$lib/case-presentation";
+    import MoveCount from "$lib/components/move-count.svelte";
+    import { presentCase, type CaseLine } from "$lib/case-presentation";
     import type { AlgCase, Stage } from "$lib/data/types";
     import AlgText from "./alg-text.svelte";
-    import CaseDialogBody from "./case-dialog-body.svelte";
+    import CaseDialog from "./case-dialog.svelte";
     import CaseDiagram from "./case-diagram.svelte";
 
     let { name, stage, arrow, rows = 1, ...item }: AlgCase & { stage?: Stage; rows?: number } = $props();
 
     const view = $derived(presentCase(item));
+    const listed = $derived(rows > 1 || view.alternatives.length > 0);
 </script>
 
 {#snippet count(line: CaseLine)}
-    <span class="shrink-0 text-xs font-normal tabular-nums text-fg-2">{line.moves} 步</span>
+    <span class="shrink-0 text-xs font-normal tabular-nums text-fg-2"><MoveCount moves={line.moves} /></span>
 {/snippet}
 
-{#snippet playerDialog(title: string, line: CaseLine)}
-    <Dialog.Content class="w-[calc(100vw-1rem)] max-w-md gap-2 px-4 pb-3 pt-4 sm:px-6 sm:pb-4">
-        <Dialog.Header class="pr-24 text-left">
-            <Dialog.Title class="text-xl font-semibold leading-8 tracking-[-0.01em] text-fg">{title}</Dialog.Title>
-        </Dialog.Header>
-        <CaseDialogBody {line} stickers={stageStickers(stage)} />
-    </Dialog.Content>
+{#snippet formula(line: CaseLine)}
+    <span class="mx-4 flex min-h-11 flex-1 items-baseline gap-3 py-2.5 {line === view.main ? '' : 'border-t border-divider'}">
+        <span class="min-w-0 flex-1 text-balance text-sm leading-6"><AlgText alg={line.alg} /></span>
+        {@render count(line)}
+    </span>
 {/snippet}
 
 <div
@@ -29,33 +29,42 @@
     style={rows > 1 ? `grid-row: span ${rows}; grid-template-rows: subgrid;` : undefined}
 >
     <Dialog.Root>
-        <Dialog.Trigger
-            class="flex w-full flex-1 items-start gap-4 p-4 text-left transition-colors hover:bg-soft active:bg-mute"
-        >
-            <CaseDiagram setup={view.main.setup} {stage} {arrow} size={80} />
-            <div class="flex min-h-20 min-w-0 flex-1 flex-col justify-center">
-                <p class="flex items-baseline justify-between gap-3 text-base font-semibold leading-6 text-fg">
-                    {name}
-                    {@render count(view.main)}
-                </p>
-                <p class="mt-0.5 text-balance text-base leading-[1.625rem]"><AlgText alg={view.main.alg} /></p>
-            </div>
-        </Dialog.Trigger>
-        {@render playerDialog(name, view.main)}
+        {#if listed}
+            <Dialog.Trigger
+                class="group flex w-full flex-col items-stretch text-left transition-colors hover:bg-soft active:bg-mute"
+            >
+                <span class="flex items-center gap-4 bg-soft px-4 py-3 transition-colors group-hover:bg-mute">
+                    <CaseDiagram setup={view.main.setup} {stage} {arrow} size={80} />
+                    <span class="text-base font-semibold leading-6 text-fg">{name}</span>
+                </span>
+                {@render formula(view.main)}
+            </Dialog.Trigger>
+        {:else}
+            <Dialog.Trigger
+                class="flex w-full flex-1 items-start gap-4 p-4 text-left transition-colors hover:bg-soft active:bg-mute"
+            >
+                <CaseDiagram setup={view.main.setup} {stage} {arrow} size={80} />
+                <div class="min-w-0 flex-1">
+                    <p class="flex items-baseline justify-between gap-3 text-base font-semibold leading-6 text-fg">
+                        {name}
+                        {@render count(view.main)}
+                    </p>
+                    <p class="mt-0.5 text-balance text-base leading-[1.625rem]"><AlgText alg={view.main.alg} /></p>
+                </div>
+            </Dialog.Trigger>
+        {/if}
+        <CaseDialog title={name} line={view.main} {stage} />
     </Dialog.Root>
 
     {#each view.alternatives as alternative}
         <Dialog.Root>
             <Dialog.Trigger
-                class="flex w-full px-4 text-left transition-colors hover:bg-soft active:bg-mute"
+                class="flex w-full text-left transition-colors hover:bg-soft active:bg-mute"
                 aria-label="{name}的另一個公式：{alternative.alg}"
             >
-                <span class="flex min-h-11 flex-1 items-baseline gap-3 border-t border-divider py-2.5">
-                    <span class="min-w-0 flex-1 text-balance text-sm leading-6"><AlgText alg={alternative.alg} /></span>
-                    {@render count(alternative)}
-                </span>
+                {@render formula(alternative)}
             </Dialog.Trigger>
-            {@render playerDialog(`${name}（替代公式）`, alternative)}
+            <CaseDialog title="{name}（替代公式）" line={alternative} {stage} />
         </Dialog.Root>
     {/each}
 </div>

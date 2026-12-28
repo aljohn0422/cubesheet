@@ -23,6 +23,7 @@ These record non-obvious decisions. Code comments are banned ([0001](0001-no-cod
 | [0017](0017-smart-cube-view.md) | Smart cube view: gyro, finding the hold from a scramble, and the stickerless WebGL cube |
 | [0018](0018-smart-cube-alg-practice.md) | Practising an algorithm with a smart cube: checking each turn, undoing mistakes, one shared connection |
 | [0019](0019-own-diagrams-and-animations.md) | Our own case diagrams and 3D animations, from one model of the cube |
+| [0020](0020-zbll-group-notes.md) | ZBLL subgroup notes: one chart for recognising cases and for how their algorithms are related |
 
 ## Adding one
 

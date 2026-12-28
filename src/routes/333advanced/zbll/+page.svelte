@@ -3,17 +3,23 @@
     import { page } from "$app/state";
     import CaseSections from "$lib/components/case-sections.svelte";
     import CaseTile from "$lib/components/case-tile.svelte";
+    import GroupNote from "$lib/components/zbll/group-note.svelte";
     import { presentCase } from "$lib/case-presentation";
     import { zbllSubsets } from "$lib/data/zbll";
+    import { zbllNotes } from "$lib/data/zbll-notes";
+    import { asInNote } from "$lib/zbll/note";
     import { isCase } from "$lib/data/util";
     import type { AlgSection } from "$lib/data/types";
 
-    const subset = $derived(
-        zbllSubsets.find((s) => s.name === page.url.searchParams.get("set")) ?? zbllSubsets[0],
-    );
+    const set = $derived(page.url.searchParams.get("set"));
+    const subset = $derived.by(() => {
+        const { name, sections } = zbllSubsets.find((s) => s.name === set) ?? zbllSubsets[0];
+        return { name, sections: sections.map((s) => asInNote(s, zbllNotes[s.header])) };
+    });
     const group = $derived(
         subset.sections.find((s) => s.header === page.url.searchParams.get("group")),
     );
+    const note = $derived(group && zbllNotes[group.header]);
     const shown = $derived(group ? [group] : subset.sections);
 
     function select(set: string, groupName?: string) {
@@ -64,5 +70,8 @@
 </div>
 
 {#key subset.name + (group?.header ?? "")}
+    {#if note}
+        <GroupNote {note} />
+    {/if}
     <CaseSections sections={shown} />
 {/key}
