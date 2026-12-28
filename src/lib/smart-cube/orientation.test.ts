@@ -50,61 +50,79 @@ describe("view", () => {
     });
 });
 
-describe("level", () => {
+describe("table and hand", () => {
     const hold = findHold("D", "B").quat;
-    const raw = (real: Quat, start = room) => multiply(conjugate(start), real);
-    const inHand = multiply(fromAxisAngle([1, 0, 0], degrees(-28)), fromAxisAngle([0, 1, 0], degrees(12)));
+    const raw = (real: Quat) => multiply(conjugate(room), real);
+    const tip = (n: number) => fromAxisAngle([1, 0, 0], degrees(n));
+    const inHand = multiply(multiply(tip(-28), fromAxisAngle([0, 1, 0], degrees(12))), hold);
 
-    function layFlat(tracker: ViewTracker, real: Quat, start: Quat, at: number) {
-        tracker.feed(raw(real, start), at);
-        tracker.feed(raw(real, start), at + 700);
+    function calibratedInHand() {
+        const tracker = new ViewTracker(DEFAULT_MOUNT);
+        tracker.feed(raw(inHand), 0);
+        tracker.calibrate(hold, true);
+        return tracker;
+    }
+
+    function layStill(tracker: ViewTracker, real: Quat, at: number) {
+        tracker.feed(raw(real), at);
         expect(tracker.rest(at + 700)).toBe(false);
         return tracker.rest(at + 1300);
     }
 
-    it("is taken from the cube lying still after a tilted calibration", () => {
-        const tracker = new ViewTracker(DEFAULT_MOUNT);
-        tracker.feed(raw(multiply(inHand, hold)), 0);
-        tracker.calibrate(hold, true);
+    const off = (tracker: ViewTracker, quat: Quat) => (angleBetween(tracker.view, quat) * 180) / Math.PI;
+
+    it("shows the cube square on the table and square again in the hand", () => {
+        const tracker = calibratedInHand();
         tracker.feed(raw(hold), 100);
-        expect(angleBetween(tracker.view, hold)).toBeGreaterThan(degrees(25));
-        expect(layFlat(tracker, hold, room, 200)).toBe(true);
-        expect(angleBetween(tracker.view, hold)).toBeLessThan(1e-6);
+        expect(off(tracker, hold)).toBeGreaterThan(25);
+        expect(layStill(tracker, hold, 200)).toBe(true);
+        expect(off(tracker, hold)).toBeLessThan(0.01);
+        tracker.feed(raw(inHand), 3000);
+        expect(off(tracker, hold)).toBeLessThan(0.01);
     });
 
-    it("is kept by later calibrations in the hand, even if learned before the hold was known", () => {
+    it("moves between the two without a jump", () => {
+        const tracker = calibratedInHand();
+        layStill(tracker, hold, 200);
+        let before = tracker.view;
+        for (let n = 1; n <= 56; n++) {
+            tracker.feed(raw(multiply(multiply(tip(-n / 2), fromAxisAngle([0, 1, 0], degrees((n * 12) / 56))), hold)), 3000 + n);
+            expect(angleBetween(before, tracker.view)).toBeLessThan(degrees(4));
+            before = tracker.view;
+        }
+        expect(off(tracker, hold)).toBeLessThan(0.01);
+    });
+
+    it("stays on the table while the cube is turned around there", () => {
+        const tracker = calibratedInHand();
+        layStill(tracker, hold, 200);
+        const turned = multiply(fromAxisAngle([0, 1, 0], degrees(60)), hold);
+        tracker.feed(raw(turned), 3000);
+        expect(off(tracker, turned)).toBeLessThan(0.01);
+    });
+
+    it("does not take a cube held still for one on the table", () => {
+        const tracker = calibratedInHand();
+        layStill(tracker, hold, 200);
+        expect(layStill(tracker, inHand, 3000)).toBe(false);
+        expect(off(tracker, hold)).toBeLessThan(0.01);
+    });
+
+    it("finds the right top even if the cube lay still before the hold was known", () => {
         const tracker = new ViewTracker(DEFAULT_MOUNT);
-        layFlat(tracker, hold, room, 0);
-        const tilted = multiply(fromAxisAngle([1, 0, 0], degrees(-28)), hold);
-        tracker.feed(raw(tilted), 3000);
+        layStill(tracker, hold, 0);
+        tracker.feed(raw(inHand), 3000);
         tracker.calibrate(hold, true);
-        expect(angleBetween(tracker.view, tilted)).toBeLessThan(degrees(0.1));
+        expect(layStill(tracker, hold, 4000)).toBe(true);
+        expect(off(tracker, hold)).toBeLessThan(0.01);
     });
 
-    it("is not changed by a cube held still at an angle", () => {
-        const tracker = new ViewTracker(DEFAULT_MOUNT);
-        layFlat(tracker, hold, room, 0);
-        tracker.calibrate(hold, true);
-        const tilted = multiply(fromAxisAngle([1, 0, 0], degrees(-20)), hold);
-        expect(layFlat(tracker, tilted, room, 3000)).toBe(false);
-        expect(angleBetween(tracker.view, tilted)).toBeLessThan(degrees(0.1));
-    });
-
-    it("lasts between connections only when it follows a sensor axis", () => {
-        const steady = new ViewTracker(DEFAULT_MOUNT);
-        layFlat(steady, hold, yaw, 0);
-        steady.calibrate(hold, true);
-        expect(steady.lastingLevel).toEqual([0, 1, 0]);
-        const drifting = new ViewTracker(DEFAULT_MOUNT);
-        layFlat(drifting, hold, room, 0);
-        expect(drifting.lastingLevel).toBeNull();
-
-        const later = new ViewTracker(DEFAULT_MOUNT);
-        later.use(DEFAULT_MOUNT, [0, 1, 0]);
-        const tilted = multiply(fromAxisAngle([1, 0, 0], degrees(-28)), hold);
-        later.feed(raw(tilted, yaw), 0);
-        later.calibrate(hold, true);
-        expect(angleBetween(later.view, tilted)).toBeLessThan(degrees(0.1));
+    it("follows a slow change in how the cube is held", () => {
+        const tracker = calibratedInHand();
+        const later = multiply(tip(-15), inHand);
+        tracker.feed(raw(later), 100);
+        for (let i = 0; i < 40; i++) tracker.followHand();
+        expect(off(tracker, hold)).toBeLessThan(1);
     });
 });
 

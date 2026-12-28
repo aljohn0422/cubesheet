@@ -156,20 +156,18 @@ export function solveMount(samples: Quat[]): Mount | null {
     return best.error < WORST_FIT ? best.mount : null;
 }
 
-export function parseDirection(value: unknown): Vec3 | null {
-    if (!Array.isArray(value) || value.length !== 3 || !value.every(Number.isFinite)) return null;
-    return Math.abs(Math.hypot(...value) - 1) < 0.01 ? (value as Vec3) : null;
-}
-
 const degrees = (n: number) => (n * Math.PI) / 180;
 const UP = FACE_NORMALS.U;
 const SETTLE = 0.25;
+const NUDGE = 0.1;
+const LOOSE_HOLD = degrees(30);
 const STILL_ANGLE = degrees(0.4);
 const STILL_MS = 1200;
 const MOST_TILT = degrees(40);
 const SAME_LEVEL = degrees(8);
 const SQUARE_ON = degrees(20);
-const AXIS_FIT = degrees(4);
+const LIFT_START = degrees(3);
+const LIFT_END = degrees(15);
 
 function angleOf(a: Vec3, b: Vec3): number {
     return Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
@@ -180,14 +178,16 @@ function arc(from: Vec3, to: Vec3): Quat {
     return w > -0.9999 ? normalize([x, y, z, w + 1]) : fromAxisAngle(FACE_NORMALS.R, Math.PI);
 }
 
+const smoothstep = (n: number) => n * n * (3 - 2 * n);
+
 export class ViewTracker {
     #mount: Mount;
     #raw: Quat | null = null;
-    #room: Quat | null = null;
+    #hand: Quat | null = null;
+    #table: Quat | null = null;
+    #tableAxes: Vec3[] = [];
+    #lifted = 1;
     #hold: Quat = IDENTITY;
-    #level: Vec3 | null = null;
-    #levelChoices: Vec3[] = [];
-    #levelConfirmed = false;
     #anchor: Quat | null = null;
     #stillSince = 0;
     #rested = false;
@@ -200,70 +200,79 @@ export class ViewTracker {
         return this.#raw;
     }
 
-    get lastingLevel(): Vec3 | null {
-        const axis = this.#levelConfirmed ? this.#nearestAxis() : null;
-        return axis && angleOf(axis, this.#level!) < AXIS_FIT ? axis : null;
-    }
-
-    #nearestAxis(): Vec3 | null {
-        return this.#level && FACE_NORMALS[faceAt(this.#level)];
-    }
-
-    use(mount: Mount, level: Vec3 | null) {
+    use(mount: Mount) {
         this.#mount = mount;
-        this.#level = level;
-        this.#levelChoices = level ? Object.values(FACE_NORMALS) : [];
-        this.#levelConfirmed = false;
-        this.#room = null;
+        this.#tableAxes = [];
         this.#rested = false;
         this.calibrate(IDENTITY, true);
     }
 
+    get #pose(): Quat | null {
+        return this.#raw && poseOf(this.#raw, this.#mount);
+    }
+
+    get #room(): Quat | null {
+        if (!this.#table || !this.#hand) return this.#table ?? this.#hand;
+        return blend(this.#table, this.#hand, smoothstep(this.#lifted));
+    }
+
+    get view(): Quat {
+        const [pose, room] = [this.#pose, this.#room];
+        return pose && room ? normalize(multiply(room, pose)) : this.#hold;
+    }
+
     feed(raw: Quat, now: number) {
         this.#raw = raw;
-        if (!this.#room) this.calibrate(this.#hold, true);
+        if (!this.#hand) this.calibrate(this.#hold, true);
+        if (this.#table) {
+            const lift = (this.#tiltFromTable(this.#pose!) - LIFT_START) / (LIFT_END - LIFT_START);
+            this.#lifted = Math.max(this.#lifted, Math.min(1, lift));
+        }
         if (this.#anchor && angleBetween(this.#anchor, raw) < STILL_ANGLE) return;
         this.#anchor = raw;
         this.#stillSince = now;
         this.#rested = false;
     }
 
-    calibrate(hold: Quat, fresh: boolean) {
-        this.#hold = hold;
-        if (!this.#raw) return;
-        const room = normalize(multiply(hold, conjugate(poseOf(this.#raw, this.#mount))));
-        const tilt = (choice: Vec3) => angleOf(rotate(room, choice), UP);
-        if (this.#level) this.#level = this.#levelChoices.reduce((a, b) => (tilt(b) < tilt(a) ? b : a));
-        this.#room = this.#levelled(fresh || !this.#room ? room : blend(this.#room, room, SETTLE));
+    #tiltFromTable(pose: Quat): number {
+        const up = rotate(conjugate(this.#table!), UP);
+        return Math.min(...FACES.map((face) => angleOf(rotate(pose, FACE_NORMALS[face]), up)));
     }
 
-    #levelled(room: Quat): Quat {
-        if (!this.#level) return room;
-        return normalize(multiply(arc(rotate(room, this.#level), UP), room));
+    calibrate(hold: Quat, fresh: boolean) {
+        this.#hold = hold;
+        const pose = this.#pose;
+        if (!pose) {
+            this.#hand = null;
+            return;
+        }
+        const room = normalize(multiply(hold, conjugate(pose)));
+        this.#hand = fresh || !this.#hand ? room : blend(this.#hand, room, SETTLE);
+        this.#table = null;
+        this.#lifted = 1;
+    }
+
+    followHand() {
+        const pose = this.#pose;
+        if (!pose || !this.#hand || this.#lifted < 1) return;
+        const hold = nearestHold(this.view).quat;
+        if (angleBetween(hold, this.view) > LOOSE_HOLD) return;
+        this.#hand = blend(this.#hand, normalize(multiply(hold, conjugate(pose))), NUDGE);
     }
 
     rest(now: number): boolean {
-        if (!this.#raw || !this.#room || this.#rested || now - this.#stillSince < STILL_MS) return false;
+        const [pose, room] = [this.#pose, this.#room];
+        if (!pose || !room || this.#rested || now - this.#stillSince < STILL_MS) return false;
         this.#rested = true;
-        const pose = poseOf(this.#raw, this.#mount);
-        const top = FACE_NORMALS[nearestHold(this.view).up];
-        const level = rotate(pose, top);
-        const inHand = this.#levelConfirmed && angleOf(level, this.#level!) > SAME_LEVEL;
-        if (inHand || angleOf(rotate(this.#room, level), UP) > MOST_TILT) return false;
+        const level = rotate(pose, FACE_NORMALS[nearestHold(this.view).up]);
+        const inHand = this.#tableAxes.length > 0 && this.#tableAxes.every((axis) => angleOf(axis, level) > SAME_LEVEL);
+        if (inHand || angleOf(rotate(room, level), UP) > MOST_TILT) return false;
 
-        this.#level = level;
-        this.#levelChoices = FACES.map((face) => rotate(pose, FACE_NORMALS[face]));
-        this.#levelConfirmed = true;
-        this.#room = this.#levelled(this.#room);
+        this.#tableAxes = FACES.map((face) => rotate(pose, FACE_NORMALS[face]));
+        this.#table = normalize(multiply(arc(rotate(room, level), UP), room));
+        this.#lifted = 0;
         const square = nearestHold(this.view).quat;
-        if (angleBetween(square, this.view) < SQUARE_ON) {
-            this.#room = normalize(multiply(square, conjugate(pose)));
-        }
+        if (angleBetween(square, this.view) < SQUARE_ON) this.#table = normalize(multiply(square, conjugate(pose)));
         return true;
-    }
-
-    get view(): Quat {
-        if (!this.#raw || !this.#room) return this.#hold;
-        return normalize(multiply(this.#room, poseOf(this.#raw, this.#mount)));
     }
 }
