@@ -5,18 +5,16 @@
     import LiveCube from "./live-cube.svelte";
     import { AlgPractice, type TurnResult } from "$lib/smart-cube/alg-practice";
     import { algTokens, moveWords, readToken } from "$lib/smart-cube/alg-steps";
-    import type { Face } from "$lib/smart-cube/orientation";
     import type { CubeMessage } from "$lib/smart-cube/qiyi-protocol";
-    import { COLOR_NAMES, holdName, smartCube, SOLVED } from "$lib/smart-cube/session.svelte";
+    import { smartCube, SOLVED } from "$lib/smart-cube/session.svelte";
     import { allowSound, playFinished, playRight, playWrong } from "$lib/smart-cube/sounds";
     import { practiceSettings } from "$lib/smart-cube/practice-settings.svelte";
 
     let { alg }: { alg: string } = $props();
 
-    const FRONTS: Face[] = ["B", "R", "F", "L"];
     const MAX_UNDO = 4;
 
-    const practice = untrack(() => new AlgPractice(alg, practiceSettings.front));
+    const practice = untrack(() => new AlgPractice(alg));
     const tokens = $derived(algTokens(alg));
 
     let cube = $state<LiveCube>();
@@ -30,7 +28,6 @@
             at: practice.step.tokens[0],
             undo: practice.undo.map((turn) => ({ ...turn, face: practice.playerFace(turn.face) })),
             left: practice.left?.map((turn) => ({ ...turn, face: practice.playerFace(turn.face) })) ?? null,
-            hold: practice.hold,
             times: practice.times,
             streak: practice.streak,
             started: practice.started,
@@ -50,8 +47,8 @@
     const notice = $derived.by(() => {
         if (shown.undo.length > MAX_UNDO) return "差太多步了，按「從頭來」再試一次";
         if (off && last === "back") return "剛剛退了一步，再轉回去";
-        if (off && shown.at === 0 && shown.hold.up === "D" && mistaken === "wrong") {
-            return `轉錯了，先轉回來，再看看是不是${COLOR_NAMES[shown.hold.front]}色朝自己`;
+        if (off && shown.at === 0 && mistaken === "wrong") {
+            return "轉錯了，先轉回來，再看看是不是藍色朝自己";
         }
         if (off) return mistaken === "reversed" ? "轉反了，先轉回來" : "轉錯了，先轉回來";
         if (last === "finished") return shown.streak > 0 ? "做對了！再來一次" : "完成了！再一次，試試看都不轉錯";
@@ -72,15 +69,8 @@
         refresh();
     }
 
-    function useFront(front: Face) {
-        practiceSettings.front = front;
-        practice.useHold("D", front);
-        last = null;
-        refresh();
-    }
-
     function receive(message: CubeMessage) {
-        cube?.show(message.facelets, message.moves.at(-1)?.move ?? null);
+        const strayed = practice.undo.length > 0;
         let heard: TurnResult | null = null;
         for (const { move } of message.moves) {
             const wasOff = practice.undo.length > 0;
@@ -93,12 +83,16 @@
             practice.restart();
             last = null;
         }
-        if (practice.hold.up === "D") practiceSettings.front = practice.hold.front;
         if (practiceSettings.sound) {
             if (heard === "wrong") playWrong();
             else if (heard === "finished") playFinished();
             else if (heard === "right" || heard === "undone") playRight();
         }
+        if (practice.insideSlice && practice.undo.length === 0 && !strayed) {
+            shown = read();
+            return;
+        }
+        cube?.show(message.facelets, null);
         refresh();
     }
 
@@ -152,22 +146,7 @@
         <LiveCube bind:this={cube} facelets={smartCube.facelets} label="示範：{words}" />
     </div>
 
-    <div role="radiogroup" aria-label="朝自己的顏色" class="flex items-center justify-center gap-1">
-        <span class="mr-1 text-sm text-fg-2" aria-hidden="true">黃色朝上，朝自己的是</span>
-        {#each FRONTS as front}
-            {@const chosen = shown.hold.up === "D" && shown.hold.front === front}
-            <button
-                type="button"
-                role="radio"
-                aria-checked={chosen}
-                class="min-h-11 min-w-10 rounded-full text-sm {chosen ? 'bg-brand font-semibold text-fg' : 'text-fg-2 hover:bg-mute'}"
-                onclick={() => useFront(front)}>{COLOR_NAMES[front]}</button
-            >
-        {/each}
-    </div>
-    {#if shown.hold.up !== "D"}
-        <p class="text-center text-sm text-fg-2">看起來你是{holdName(shown.hold.up, shown.hold.front)}</p>
-    {/if}
+    <p class="text-center text-sm font-semibold" data-testid="practice-hold">黃色朝上，藍色朝自己</p>
 
     <div class="flex items-center justify-between gap-3 border-t border-divider pt-3">
         <p class="text-sm tabular-nums text-fg-2" data-testid="practice-count">

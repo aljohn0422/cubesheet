@@ -12,10 +12,11 @@ Children practise algorithms with the cube in their hands. A wrong turn has to b
 
 - **Every line on every case card can be practised.** The button is in the dialog that plays the animation, so new alg sets get it for free.
 - **Notation, words and a moving cube are always shown together.** The words name the side and the direction (右邊往上). The cube shows the real state of the cube in the hand, in a fixed view, and repeats the next step. The gyro is not used here: a fixed picture shows how to hold the cube.
+- **Only the turn to do next is animated.** At first the player's own turns were animated too, and it was unclear which movement was an instruction. Now the picture jumps to the state after the turn, then shows the next step, or the way back after a mistake. Halfway through a slice the picture stays on the slice being shown.
 - **Algorithms are translated into face turns.** `algSteps` follows the hold through the algorithm. A slice or wide move turns the outer layers against the centres, and then the hold changes. Rotations join the next move, since the cube cannot report them. A test runs every line on the site through cubing.js and compares the two.
 - **Not everything unexpected is a mistake.** Half turns count either way round. The two sides of a slice, and moves on opposite faces, count in any order. Going back over the last turn asks for it again but does not break the streak.
 - **After a mistake the cube shows how to undo it,** one turn at a time, and practice goes on from the same step. Past four turns it suggests starting over.
-- **The hold is stated, not guessed.** Yellow up, with a choice of front colour, starting with blue. Guessing the hold from the first turns would delay the first warning. If the turns do not fit the stated hold but three in a row fit another, practice moves to that one.
+- **The hold is fixed: yellow up, blue in front.** A choice of front colour, and switching by itself after three turns that fit another hold, were both tried and removed at the user's request. One rule is easier for a child, and every turn can be judged from the first one.
 - **Practice does not need the case set up.** It follows the turns from any state, so repeating does not need a solved cube.
 - **One connection for the whole site.** `session.svelte.ts` keeps it across pages, so moving to the next algorithm does not mean connecting again. It ends when the player disconnects or closes the site.
 

@@ -103,16 +103,7 @@ describe("practice, yellow up and blue in front", () => {
         const practice = new AlgPractice("M2 U");
         expect(follow(practice, "R L'")).toEqual(["right", "right"]);
         expect([practice.left, practice.demonstration]).toEqual([null, []]);
-        expect(follow(practice, "L' R D")).toEqual(["right", "right", "finished"]);
-    });
-
-    it("moves to another hold after three turns that fit it", () => {
-        const practice = new AlgPractice("R U R' U' R' F R F'");
-        expect(practice.turn("F")).toBe("wrong");
-        expect(follow(practice, "D F'").at(-1)).toBe("right");
-        expect(practice.undo).toEqual([]);
-        expect(practice.hold).toMatchObject({ up: "D", front: practice.hold.front });
-        expect(practice.playerFace("F")).toBe("R");
+        expect(follow(practice, "L' R U")).toEqual(["right", "right", "finished"]);
     });
 });
 

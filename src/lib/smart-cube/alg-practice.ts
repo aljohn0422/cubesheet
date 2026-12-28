@@ -1,5 +1,5 @@
 import { algSteps, facePart, type Part, type Step } from "./alg-steps";
-import { FACE_NORMALS, faceAt, findHold, HOLDS, rotate, type Face, type Hold, type Quat } from "./orientation";
+import { FACE_NORMALS, faceAt, findHold, rotate, type Face, type Quat } from "./orientation";
 import { parseMove } from "./scramble-tracker";
 
 export type TurnResult = "right" | "finished" | "wrong" | "reversed" | "undone" | "back";
@@ -9,7 +9,7 @@ export interface FaceTurn {
     quarters: number;
 }
 
-const SURE_AFTER = 3;
+const PRACTICE_HOLD = findHold("D", "B");
 const OPPOSITE: Record<Face, Face> = { U: "D", D: "U", R: "L", L: "R", F: "B", B: "F" };
 
 const signed = (quarters: number) => {
@@ -23,14 +23,10 @@ class Follower {
     turned = new Map<Face, number>();
     extra: FaceTurn[] = [];
     mistakes = 0;
-    turns = 0;
     #last: FaceTurn | null = null;
 
-    constructor(
-        alg: string,
-        readonly hold: Hold,
-    ) {
-        this.steps = algSteps(alg, hold.quat);
+    constructor(alg: string) {
+        this.steps = algSteps(alg, PRACTICE_HOLD.quat);
     }
 
     get finished(): boolean {
@@ -45,7 +41,6 @@ class Follower {
     }
 
     turn(face: Face, direction: number): TurnResult {
-        this.turns++;
         if (this.extra.length > 0) {
             const before = this.extra.length;
             this.#addExtra(face, direction);
@@ -91,26 +86,17 @@ class Follower {
 
 export class AlgPractice {
     #alg: string;
-    #hold: Hold;
-    #followers!: Follower[];
     #main!: Follower;
     #streak = 0;
     #times = 0;
 
-    constructor(alg: string, front: Face = "B", up: Face = "D") {
+    constructor(alg: string) {
         this.#alg = alg;
-        this.#hold = findHold(up, front);
         this.restart();
     }
 
     restart() {
-        this.#followers = HOLDS.map((hold) => new Follower(this.#alg, hold));
-        this.#main = this.#followers.find(({ hold }) => hold === this.#hold)!;
-    }
-
-    useHold(up: Face, front: Face) {
-        this.#hold = findHold(up, front);
-        this.restart();
+        this.#main = new Follower(this.#alg);
     }
 
     turn(move: string): TurnResult {
@@ -122,32 +108,13 @@ export class AlgPractice {
     }
 
     #quarter(face: Face, direction: number): TurnResult {
-        let result: TurnResult = "right";
-        for (const follower of this.#followers) {
-            if (follower.finished) continue;
-            const own = follower.turn(face, direction);
-            if (follower === this.#main) result = own;
-        }
-        if (this.#main.extra.length > 0) {
-            const better = this.#followers.find(
-                (other) => other.mistakes === 0 && other.extra.length === 0 && other.turns >= SURE_AFTER,
-            );
-            if (better) {
-                this.#main = better;
-                this.#hold = better.hold;
-                result = better.finished ? "finished" : "right";
-            }
-        }
+        const result = this.#main.turn(face, direction);
         if (result === "finished") {
             this.#times++;
             this.#streak = this.#main.mistakes === 0 ? this.#streak + 1 : 0;
             this.restart();
         }
         return result;
-    }
-
-    get hold(): Hold {
-        return this.#hold;
     }
 
     get times(): number {
