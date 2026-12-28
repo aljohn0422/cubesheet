@@ -1,0 +1,25 @@
+# 0018. Practising an algorithm with a smart cube
+
+- Status: Accepted
+- Date: 2026-12-28
+- Files: `src/lib/smart-cube/alg-steps.ts`, `alg-practice.ts`, `session.svelte.ts`, `sounds.ts`, `src/lib/components/smart-cube/alg-practice.svelte`, `cube-connector.svelte`, `src/lib/components/cube/case-dialog-body.svelte`
+
+## Context
+
+Children practise algorithms with the cube in their hands. A wrong turn has to be noticed at once, and one mistake should not mean starting over. Some of them cannot read notation. The cube reports quarter turns of its six coloured faces, not slices, wide moves or whole-cube rotations.
+
+## Decision
+
+- **Every line on every case card can be practised.** The button is in the dialog that plays the animation, so new alg sets get it for free.
+- **Notation, words and a moving cube are always shown together.** The words name the side and the direction (右邊往上). The cube shows the real state of the cube in the hand, in a fixed view, and repeats the next step. The gyro is not used here: a fixed picture shows how to hold the cube.
+- **Algorithms are translated into face turns.** `algSteps` follows the hold through the algorithm. A slice or wide move turns the outer layers against the centres, and then the hold changes. Rotations join the next move, since the cube cannot report them. A test runs every line on the site through cubing.js and compares the two.
+- **Not everything unexpected is a mistake.** Half turns count either way round. The two sides of a slice, and moves on opposite faces, count in any order. Going back over the last turn asks for it again but does not break the streak.
+- **After a mistake the cube shows how to undo it,** one turn at a time, and practice goes on from the same step. Past four turns it suggests starting over.
+- **The hold is stated, not guessed.** Yellow up, with a choice of front colour, starting with blue. Guessing the hold from the first turns would delay the first warning. If the turns do not fit the stated hold but three in a row fit another, practice moves to that one.
+- **Practice does not need the case set up.** It follows the turns from any state, so repeating does not need a solved cube.
+- **One connection for the whole site.** `session.svelte.ts` keeps it across pages, so moving to the next algorithm does not mean connecting again. It ends when the player disconnects or closes the site.
+
+## Consequences
+
+- Rotations inside an algorithm cannot be checked, only shown.
+- Counts last until the dialog is closed. Nothing about practice is stored yet.

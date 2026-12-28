@@ -1,6 +1,7 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { CubeRenderer } from "$lib/smart-cube/cube-renderer";
+    import type { Part } from "$lib/smart-cube/alg-steps";
     import type { Quat } from "$lib/smart-cube/orientation";
 
     let { facelets, label }: { facelets: string; label: string } = $props();
@@ -15,6 +16,10 @@
 
     export function show(next: string, move: string | null) {
         renderer?.show(next, move, performance.now());
+    }
+
+    export function demonstrate(parts: Part[]) {
+        renderer?.demonstrate(parts, performance.now());
     }
 
     onMount(() => {

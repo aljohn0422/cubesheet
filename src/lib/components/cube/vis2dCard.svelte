@@ -19,6 +19,7 @@
     import { onMount, type ComponentProps } from "svelte";
     import * as Dialog from "$lib/components/ui/dialog/index.js";
     import { presentCase, type CaseLine } from "$lib/case-presentation";
+    import CaseDialogBody from "./case-dialog-body.svelte";
     import CubeImage from "./cubeImage.svelte";
 
     type ImageProps = Omit<ComponentProps<typeof CubeImage>, "alg" | "stage" | "size" | "pzl">;
@@ -62,21 +63,7 @@
         <Dialog.Header class="border-b border-divider pb-3 pr-12 text-left">
             <Dialog.Title class="text-xl font-semibold leading-8 tracking-[-0.01em] text-fg">{title}</Dialog.Title>
         </Dialog.Header>
-        {#await loadPlayer()}
-            <div class="h-[224px]" aria-hidden="true"></div>
-        {:then { default: PlayerCard }}
-            <PlayerCard
-                alg={playAlg}
-                {puzzle}
-                mask={view.player.mask}
-                setup={view.player.setup}
-                anchor={view.player.anchor}
-            />
-        {:catch}
-            <p class="py-10 text-center text-sm text-fg-2">
-                3D 動畫載入失敗。<button type="button" class="doc-link" onclick={() => location.reload()}>重新整理頁面</button>
-            </p>
-        {/await}
+        <CaseDialogBody {loadPlayer} alg={playAlg} {puzzle} player={view.player} />
     </Dialog.Content>
 {/snippet}
 

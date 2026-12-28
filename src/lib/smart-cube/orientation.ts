@@ -54,7 +54,7 @@ export function blend(from: Quat, to: Quat, amount: number): Quat {
     return normalize(from.map((part, i) => part + (sign * to[i] - part) * amount) as Quat);
 }
 
-function faceAt(v: Vec3): Face {
+export function faceAt(v: Vec3): Face {
     return FACES.reduce((best, face) => {
         const score = (f: Face) => FACE_NORMALS[f].reduce((sum, part, i) => sum + part * v[i], 0);
         return score(face) > score(best) ? face : best;

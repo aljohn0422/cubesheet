@@ -21,6 +21,7 @@ These record non-obvious decisions. Code comments are banned ([0001](0001-no-cod
 | [0015](0015-cross-trainer-phone-training-loop.md) | Cross trainer on a phone: pair checkboxes under the cube, floating 換一組, keyboard shortcuts |
 | [0016](0016-smart-cube-connection.md) | Smart cube: QiYi over Web Bluetooth, how the address is found, and the test page |
 | [0017](0017-smart-cube-view.md) | Smart cube view: gyro, finding the hold from a scramble, and the stickerless WebGL cube |
+| [0018](0018-smart-cube-alg-practice.md) | Practising an algorithm with a smart cube: checking each turn, undoing mistakes, one shared connection |
 
 ## Adding one
 

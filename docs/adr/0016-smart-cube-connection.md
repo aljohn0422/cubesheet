@@ -20,6 +20,8 @@ We want a smart cube to drive the site. The cube at hand is a QiYi M Pro V3 AI, 
 - **Cubes that have connected are saved** (`saved-cubes.ts`, `localStorage`) with their name, a label, the address and the gyro mount. The Bluetooth name identifies a cube, since browsers can change `device.id`. Connecting to a saved cube skips the search for its address. Where the browser has `getDevices`, it also skips the device picker; elsewhere the picker lists only that cube. Removing a cube also gives back the browser's Bluetooth permission where it can.
 - Writes are queued, because Web Bluetooth rejects overlapping GATT operations.
 
+The connection now lives in `session.svelte.ts` and outlives the test page. See [0018](0018-smart-cube-alg-practice.md).
+
 ## Consequences
 
 - Saved cubes belong to one browser and one site address, so each Vercel preview address starts with an empty list.
