@@ -51,7 +51,7 @@
   }
 
   .dialog-alg {
-    @apply text-balance text-xl leading-9 sm:text-lg sm:leading-8;
+    @apply text-balance text-center text-xl leading-9 sm:text-lg sm:leading-8;
   }
   .dialog-cube {
     width: min(100%, max(14rem, 100dvh - 21rem));
