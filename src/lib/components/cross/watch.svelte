@@ -1,9 +1,11 @@
 <script lang="ts">
-    import { Pause, Play, RotateCcw, SkipBack, SkipForward, StepBack, StepForward } from "lucide-svelte";
+    import { SkipBack, SkipForward } from "lucide-svelte";
     import type { CrossExample, CrossStep } from "$lib/data/cross-plus-one";
     import { crossStickers } from "$lib/cross/pairs";
     import { Playback } from "$lib/cube/playback.svelte";
     import AlgCube from "$lib/components/cube/alg-cube.svelte";
+    import AlgText from "$lib/components/cube/alg-text.svelte";
+    import PlaybackBar from "$lib/components/cube/playback-bar.svelte";
     import PairSwatch from "./pair-swatch.svelte";
 
     let { example }: { example: CrossExample } = $props();
@@ -48,60 +50,30 @@
         <div class="w-full max-w-80">
             <AlgCube {playback} {setup} alg={segments[index]?.moves} {stickers} />
         </div>
-        <div class="flex items-center gap-2" role="group" aria-label="播放控制">
-            <button type="button" class="icon-button" aria-label="回到這一步驟開頭，視角也重置" onclick={() => playback.reset()}>
-                <RotateCcw class="size-5" aria-hidden="true" />
-            </button>
-            <span class="mx-0.5 h-6 w-px bg-divider" aria-hidden="true"></span>
-            <button
-                type="button"
-                class="icon-button"
-                aria-label="上一步驟"
-                aria-disabled={index === 0}
-                onclick={() => index > 0 && index--}
-            >
-                <SkipBack class="size-5" aria-hidden="true" />
-            </button>
-            <button
-                type="button"
-                class="icon-button"
-                aria-label="退一步"
-                aria-disabled={playback.atStart}
-                onclick={() => playback.step(-1)}
-            >
-                <StepBack class="size-5" aria-hidden="true" />
-            </button>
-            <button
-                type="button"
-                class="icon-button-brand w-14"
-                aria-label={playback.playing ? "暫停" : "播放這一步驟"}
-                onclick={() => playback.toggle()}
-            >
-                {#if playback.playing}
-                    <Pause class="size-5" fill="currentColor" aria-hidden="true" />
-                {:else}
-                    <Play class="size-5 translate-x-px" fill="currentColor" aria-hidden="true" />
-                {/if}
-            </button>
-            <button
-                type="button"
-                class="icon-button"
-                aria-label="進一步"
-                aria-disabled={playback.atEnd}
-                onclick={() => playback.step(1)}
-            >
-                <StepForward class="size-5" aria-hidden="true" />
-            </button>
-            <button
-                type="button"
-                class="icon-button"
-                aria-label="下一步驟"
-                aria-disabled={index === segments.length - 1}
-                onclick={() => index < segments.length - 1 && index++}
-            >
-                <SkipForward class="size-5" aria-hidden="true" />
-            </button>
-        </div>
+        <PlaybackBar {playback} labels={{ reset: "回到這一步驟開頭，視角也重置", play: "播放這一步驟" }}>
+            {#snippet previous()}
+                <button
+                    type="button"
+                    class="icon-button"
+                    aria-label="上一步驟"
+                    aria-disabled={index === 0}
+                    onclick={() => index > 0 && index--}
+                >
+                    <SkipBack class="size-5" aria-hidden="true" />
+                </button>
+            {/snippet}
+            {#snippet next()}
+                <button
+                    type="button"
+                    class="icon-button"
+                    aria-label="下一步驟"
+                    aria-disabled={index === segments.length - 1}
+                    onclick={() => index < segments.length - 1 && index++}
+                >
+                    <SkipForward class="size-5" aria-hidden="true" />
+                </button>
+            {/snippet}
+        </PlaybackBar>
         <p class="text-xs tabular-nums text-fg-2">
             第 {index + 1} 步驟，共 {segments.length} 步驟（{segments[index]?.label}）
         </p>
@@ -122,7 +94,7 @@
                         onclick={() => (active ? playback.reset() : (index = i))}
                     >
                         <span class="text-xs font-semibold">{segment.label}</span>
-                        <span class="alg min-w-0">{segment.moves}</span>
+                        <span class="min-w-0 text-alg"><AlgText alg={segment.moves} /></span>
                         <span class="text-right text-xs tabular-nums {active ? 'text-brand-deep' : 'text-fg-2'}">
                             {#if segment.stm}{segment.stm} 步{/if}
                             {#each segment.pairs as pair (pair.edge)}

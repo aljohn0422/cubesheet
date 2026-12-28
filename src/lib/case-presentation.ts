@@ -14,7 +14,6 @@ export function stageStickers(stage?: string): string {
 
 export interface CaseLine {
     alg: string;
-    chunks: string[];
     moves: number;
     setup: string;
 }
@@ -27,7 +26,6 @@ export interface CasePresentation {
 export function presentCase(c: Pick<AlgCase, "alg" | "algDisplay" | "alternatives" | "setup">): CasePresentation {
     const line = (alg: string): CaseLine => ({
         alg,
-        chunks: alg.match(/\([^)]*\)|\S+/g) ?? [],
         moves: alg
             .replace(/[()]/g, "")
             .split(/\s+/)

@@ -50,11 +50,45 @@
     @apply text-balance text-[1.75rem] font-semibold leading-9 tracking-[-0.02em] sm:text-[2rem] sm:leading-10;
   }
 
+  .dialog-alg {
+    @apply text-balance text-xl leading-9 sm:text-lg sm:leading-8;
+  }
   .dialog-cube {
-    width: min(100%, max(14rem, 100dvh - 22rem));
-    height: auto;
+    width: min(100%, max(14rem, 100dvh - 21rem));
     aspect-ratio: 1;
-    @apply mx-auto sm:w-56;
+    @apply -my-2 mx-auto sm:max-w-72;
+  }
+
+  .alg-text {
+    @apply font-mono font-semibold;
+    word-spacing: -0.12em;
+  }
+  @media (min-width: 360px) {
+    .alg-group {
+      white-space: nowrap;
+    }
+  }
+  .alg-text > :not(:last-child) {
+    margin-right: 0.18em;
+  }
+  .alg-bracket {
+    @apply font-normal text-fg-2;
+    margin-inline: -0.05em;
+  }
+  .alg-prime {
+    margin-inline: -0.12em -0.16em;
+  }
+  .alg-move {
+    @apply rounded-md;
+    margin-inline: -0.18em;
+    padding: 0.1em 0.18em;
+    line-height: 1.25;
+  }
+  .alg-bracket + .alg-move {
+    margin-left: 0;
+  }
+  .alg-move:has(+ .alg-bracket) {
+    margin-right: 0;
   }
 
   .alg {

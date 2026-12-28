@@ -1,9 +1,11 @@
 <script lang="ts">
     import { onMount, type Snippet } from "svelte";
     import type { Action } from "svelte/action";
-    import { Eye, EyeOff, Pause, Play, RotateCcw, Shuffle, SkipForward, StepBack, StepForward } from "lucide-svelte";
+    import { Eye, EyeOff, Shuffle } from "lucide-svelte";
     import AlgCube from "$lib/components/cube/alg-cube.svelte";
     import { Playback } from "$lib/cube/playback.svelte";
+    import AlgText from "$lib/components/cube/alg-text.svelte";
+    import PlaybackBar from "$lib/components/cube/playback-bar.svelte";
     import PairCube from "$lib/components/cross/pair-cube.svelte";
     import PairSwatch from "$lib/components/cross/pair-swatch.svelte";
     import { PAIRS, crossStickers, pairName } from "$lib/cross/pairs";
@@ -169,7 +171,7 @@
         >
             {@render lead(active)}
             <span class="alg {active ? '' : 'text-fg-2'}">{solution.rotation}</span>
-            <span class="alg min-w-0">{solution.moves}</span>
+            <span class="min-w-0 text-alg"><AlgText alg={solution.moves} /></span>
         </button>
     </li>
 {/snippet}
@@ -200,51 +202,7 @@
         <div class="w-full max-w-80">
             <AlgCube {playback} setup={start} {alg} {stickers} />
         </div>
-        <div class="flex items-center gap-2" role="group" aria-label="播放控制">
-            <button type="button" class="icon-button" aria-label="回到打亂，視角也重置" onclick={() => playback.reset()}>
-                <RotateCcw class="size-5" aria-hidden="true" />
-            </button>
-            <button
-                type="button"
-                class="icon-button"
-                aria-label="退一步"
-                aria-disabled={playback.atStart}
-                onclick={() => playback.step(-1)}
-            >
-                <StepBack class="size-5" aria-hidden="true" />
-            </button>
-            <button
-                type="button"
-                class="icon-button-brand w-14"
-                aria-label={playback.playing ? "暫停" : "播放十字"}
-                onclick={() => playback.toggle()}
-            >
-                {#if playback.playing}
-                    <Pause class="size-5" fill="currentColor" aria-hidden="true" />
-                {:else}
-                    <Play class="size-5 translate-x-px" fill="currentColor" aria-hidden="true" />
-                {/if}
-            </button>
-            <button
-                type="button"
-                class="icon-button"
-                aria-label="進一步"
-                aria-disabled={playback.atEnd}
-                onclick={() => playback.step(1)}
-            >
-                <StepForward class="size-5" aria-hidden="true" />
-            </button>
-            <button
-                type="button"
-                class="icon-button"
-                aria-label="跳到十字完成"
-                title="跳到十字完成"
-                aria-disabled={playback.atEnd}
-                onclick={() => playback.finish()}
-            >
-                <SkipForward class="size-5" aria-hidden="true" />
-            </button>
-        </div>
+        <PlaybackBar {playback} labels={{ reset: "回到打亂，視角也重置", play: "播放十字", finish: "跳到十字完成" }} />
         <div class="flex flex-wrap justify-center gap-1" role="group" aria-label="在方塊上亮出 F2L 的貼紙">
             {#each CELLS as { pair, name } (pair.edge)}
                 <label class="flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-2.5 transition-colors hover:bg-soft">

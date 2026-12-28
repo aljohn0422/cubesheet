@@ -16,7 +16,8 @@ Cases were drawn by two libraries: sr-visualizer for the 2D diagram and cubing.j
 - **Diagrams are plain SVG** (`diagram.ts`, `case-diagram.svelte`), one path per colour, and are part of the server-rendered page. The top view has no dark body: it only reached the nine middle stickers and looked like a stray frame, so the gaps are plain and equally wide. The corner view keeps a dark body, because white stickers need an edge.
 - **The animation is the smart cube's 3D cube** (`alg-cube.svelte`), posed by `Playback`. `Playback` holds the whole timeline: where it is, where it is going, the speed and the view angle. A quarter turn takes 1 second and a half turn 1.5 at speed 1. Pressing a step quickly several times counts every press. Dragging turns the cube, up to looking straight down or almost straight up, and reset puts it back.
 - **No hint stickers.** The floating stickers beside the cube were not needed, by the user's choice. Hidden sides are seen by dragging.
-- **The formula under the animation** (`alg-line.svelte`) is shared with practice: the next move is marked in yellow, brackets are not. Tapping a move jumps to just before it.
+- **Every formula on a case card, in the player and in practice is drawn by one component** (`alg-text.svelte`), above the cube in both dialogs. The next move is marked in yellow, brackets are not. Tapping a move jumps to just before it. Bracketed groups used to be inline blocks, which broke inside themselves with uneven line heights; now the text wraps as one paragraph and only short groups are kept whole.
+- **One playback row** (`playback-bar.svelte`) serves the player and both cross pages.
 - One finger on the cube turns it and two fingers still zoom the page (`touch-action: pinch-zoom`).
 - The cube is always drawn at twice the CSS size. At 1× thin seams showed on grey pieces.
 

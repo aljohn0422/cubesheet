@@ -2,7 +2,7 @@
     import { onMount, untrack } from "svelte";
     import { RotateCcw, Volume2, VolumeX } from "lucide-svelte";
     import CubeConnector from "./cube-connector.svelte";
-    import AlgLine from "$lib/components/cube/alg-line.svelte";
+    import AlgText from "$lib/components/cube/alg-text.svelte";
     import SpeedPicker from "$lib/components/cube/speed-picker.svelte";
     import LiveCube from "$lib/components/cube/live-cube.svelte";
     import { AlgPractice } from "$lib/smart-cube/alg-practice";
@@ -100,11 +100,11 @@
 {#if !connected}
     <CubeConnector />
 {:else}
-    <div class="text-lg max-sm:text-xl">
-        <AlgLine {tokens} current={shown.step.tokens} mistake={off} data-testid="practice-alg" />
-    </div>
+    <p class="dialog-alg" data-testid="practice-alg">
+        <AlgText {alg} current={shown.step.tokens} mistake={off} />
+    </p>
 
-    <div class="dialog-cube -my-2 sm:w-64">
+    <div class="dialog-cube">
         <LiveCube bind:this={cube} initialFacelets={smartCube.facelets} {notice} label="黃色朝上，藍色朝自己。示範：{words}" />
     </div>
 

@@ -56,6 +56,24 @@ const AXES = [FACE_NORMALS.R, FACE_NORMALS.U, FACE_NORMALS.F];
 
 export const algTokens = (alg: string) => alg.replace(/\(\s+/g, "(").replace(/\s+\)/g, ")").split(/\s+/).filter(Boolean);
 
+export interface AlgGroup {
+    moves: { text: string; index: number }[];
+    bracketed: boolean;
+}
+
+export function algGroups(alg: string): AlgGroup[] {
+    const groups: AlgGroup[] = [];
+    let open = false;
+    algTokens(alg).forEach((token, index) => {
+        const starts = token.startsWith("(");
+        const move = { text: token.replace(/[()]/g, ""), index };
+        if (open || (!starts && groups.at(-1)?.bracketed === false)) groups.at(-1)!.moves.push(move);
+        else groups.push({ moves: [move], bracketed: starts });
+        open = (open || starts) && !token.endsWith(")");
+    });
+    return groups;
+}
+
 export function readToken(token: string): { base: string; quarters: number } {
     const match = /^([URFDLBurfdlbMESxyz])(w?)(\d?)('?)$/.exec(token.replace(/[()]/g, ""));
     if (!match) throw new Error(`Unknown move "${token}"`);

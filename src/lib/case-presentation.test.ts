@@ -30,9 +30,9 @@ describe("presentCase", () => {
         expect(count(stageStickers("ll"))).toBe(0);
     });
 
-    it("counts moves without rotations or brackets, and keeps bracketed groups together", () => {
+    it("counts moves without rotations or brackets", () => {
         const view = presentCase({ alg: "y' (R' U' R) y", alternatives: ["U (R U' R')", "r U R' U'"] });
-        expect(view.main).toMatchObject({ alg: "y' (R' U' R) y", chunks: ["y'", "(R' U' R)", "y"], moves: 3 });
+        expect(view.main).toMatchObject({ alg: "y' (R' U' R) y", moves: 3 });
         expect(view.alternatives.map((line) => line.moves)).toEqual([4, 4]);
     });
 

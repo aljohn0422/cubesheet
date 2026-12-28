@@ -159,8 +159,8 @@ components:
   dialog:
     backgroundColor: "{colors.ground}"
     rounded: "{rounded.lg}"
-    padding: "16px 20px 20px"
-    width: "384px"
+    padding: "16px 24px"
+    width: "448px"
 ---
 
 # Design System: 給老婆小孩的魔術方塊筆記
@@ -225,7 +225,7 @@ A neutral VitePress grey ladder on white, with one yellow brand family split int
 - **Body** (400, 16px/28px): guide prose in a 688px column.
 - **Label** (500 to 700, 14px/24px): sidebar links, tabs, table text, case names (600), sidebar group titles (700), buttons (600).
 - **Caption** (400, 12px/16px): counts, 步 move counts, 上一頁/下一頁 labels, badges (500). Numbers are always `tabular-nums`.
-- **Alg** (mono 600, 15px/24px): formulas in case cells, scrambles, the dialog alg viewer and the step list; it is the same size as the site name in the top bar. Alternatives and the home notation symbols drop to 14px (the label size). Moves wrap only between parenthesised chunks.
+- **Alg** (mono 600, 15px/24px): scrambles and the step list; it is the same size as the site name in the top bar. In a case cell the main formula is 16px/26px and alternatives are 14px/24px. In the player dialog it is 18px/32px, and 20px/36px on phones. The home notation symbols are 14px (the label size). Spaces and primes are set tighter than the mono face's own, brackets are regular weight in Secondary Ink, and lines are balanced. A bracketed group of up to 8 moves stays on one line from 360px wide; longer groups and loose moves wrap between moves, and a bracket never leaves its move.
 
 **Timer exception:** the full-screen timer (`/timer`) has its own type. Martian Mono carries the digits (500, `clamp(72px, 12.5vw, 196px)`, and `clamp(44px, 14vw, 56px)` up to 600px wide, where the scramble drops to 15px; the user found 94px and then 64px digits too big on a phone; -0.06em), the scramble (500) and the stats (600); Inter Tight carries its labels and buttons. Both load only on that page. The user picked Martian Mono over thin faces and over the site's system mono, then asked for a lighter weight than 700.
 
@@ -282,17 +282,17 @@ Soft, consistent corners in three steps plus the pill. 12px for framed panels (r
 - **Active:** `aria-pressed="true"`, Text Grey label and a 2px rounded Brand Yellow underline that overlaps the rule. Tabs may carry a 12px count.
 
 ### Chips
-- **Code chip:** Soft Panel, 8px corners, mono semibold alg type; holds scrambles, the dialog alg viewer and step formulas.
+- **Code chip:** Soft Panel, 8px corners, mono semibold alg type; holds scrambles and step formulas.
 - **Inline code:** Soft Panel, 4px corners, 0.875em mono; used in prose and the home notation table.
 - **Badge:** Soft Panel pill, 12px medium Secondary Grey, tabular numerals; counts and 未收錄.
 
 ### Cards / Containers
-- **Case cell (Vis2dCard):** a cell in a ruled 12px grid, 16px padding, an 80px cube diagram (rounded stickers in the site's cube colours with equally wide gaps, no outer margin, and no dark body behind the top view) beside one line with the case name and, at the right edge, the move count, then the formula. Alternatives keep their count at the same right edge. Hover Soft Panel, pressed Pressed Panel; the whole cell opens the player dialog. Alternatives are extra 44px rows under a hairline, prefixed 或, and rows align across a section with subgrid. Group breaks inside a grid are an 8px Soft Panel strip.
+- **Case cell (Vis2dCard):** a cell in a ruled 12px grid, 16px padding, an 80px cube diagram (rounded stickers in the site's cube colours with equally wide gaps, no outer margin, and no dark body behind the top view) beside one line with the case name (16px semibold) and, at the right edge, the move count, then the formula. A one-line formula is centred against the diagram with its name. Alternatives keep their count at the same right edge. Hover Soft Panel, pressed Pressed Panel; the whole cell opens the player dialog. Alternatives are extra 44px rows under a hairline inset to the cell padding, with no prefix, and rows align across a section with subgrid. Group breaks inside a grid are an 8px Soft Panel strip.
 - **Tip:** full Yellow Tint, 8px corners, 12px by 16px padding, 14px semibold Deep Amber title over body text.
 - **Figure:** a ruled 12px frame of two cells with a 14px Secondary Grey caption below.
 - **Pager card:** 8px hairline card, 12px caption over a 14px semibold Amber Ink title; the border turns Amber Ink on hover. Previous left, next right-aligned, two columns from 640px.
 
-**The Cell Is the Frame Rule.** Inside a case cell the cell itself is the code frame, so formulas are bare mono with no chip. A chip there would vanish on hover, because the cell's hover fill is the same Soft Panel grey. Everywhere else (scramble, dialog alg viewer, step list, home notation table) formulas sit on the code chip or inline code.
+**The Cell Is the Frame Rule.** Inside a case cell the cell itself is the code frame, so formulas are bare mono with no chip. A chip there would vanish on hover, because the cell's hover fill is the same Soft Panel grey. The player dialog is bare for the same reason: the dialog is the frame. Everywhere else (scramble, step list, home notation table) formulas sit on the code chip or inline code.
 
 ### Data Tables
 - **Style:** 8px hairline frame, Soft Panel head with 14px semibold Secondary Grey labels, 14px body rows with hairline rules and tabular numerals.
@@ -313,7 +313,7 @@ Soft, consistent corners in three steps plus the pill. 12px for framed panels (r
 - **Mobile:** 48px sticky local bar (選單 left, 本頁目錄 right), sheet slides from the left, closes on navigation.
 
 ### Case Player Dialog (signature)
-A 384px white dialog with 12px corners and the Float shadow. Under 640px it fills the screen width less 16px, the cube fills the dialog as far as the height allows, and formulas grow to 18 and 20px, since the phone often stands beside the cube. The case name heads it over a hairline; a 224px 3D cube sits above one control row (restart, step back, yellow play, step forward), the formula on a code chip with the next move marked in yellow (tap a move to jump to it), and the speed picker (0.5× to 2×).
+A 448px white dialog with 12px corners and the Float shadow. Under 640px it fills the screen width less 16px, the cube fills the dialog as far as the height allows, and the formula grows to 20px, since the phone often stands beside the cube. From top to bottom: the case name, the bare formula, the 3D cube (up to 288px on a desktop), one control row (restart, step back, yellow play, step forward, skip to the end) and the speed picker (0.5× to 2×). The next move is marked in yellow, done moves fade to Secondary Ink, and tapping a move jumps to it. Smart cube practice keeps the name, formula and cube in the same places, so switching does not make them jump. The two cross pages use the same control row.
 
 ### Case Tile Picker
 72px-wide tiles with a 48px diagram over a 12px semibold label, 8px hairline corners. Hover Strong Hairline border on Soft Panel; selected Amber Ink border on Yellow Tint with a Deep Amber label. 「全部」 is an authored blank 3x3 drawing.
@@ -350,7 +350,7 @@ While idle and during a solve the page shows only the session name, the scramble
 ### Do:
 - **Do** keep every page in the 688px column, and reach for `wide: true` only when a page needs a stage beside a list.
 - **Do** use Brand Yellow (#facc15) only as a fill, marker or underline; set brand-voice text in Amber Ink (#a16207) or Deep Amber (#854d0e) on Yellow Tint (#fef6d2).
-- **Do** set every formula in the mono face at semibold: bare inside a case cell, on the Soft Panel code chip everywhere else.
+- **Do** set every formula in the mono face at semibold: bare inside a case cell and the player dialog, on the Soft Panel code chip everywhere else.
 - **Do** show growing collections as a data table with filter tabs and counts, search, sortable headers with `aria-sort`, and a height-capped scroll with a sticky head.
 - **Do** keep every control at least 44px and every count in tabular numerals.
 - **Do** add pages through `navGroups` so the sidebar, home tables, pager and `<title>` stay in sync.
