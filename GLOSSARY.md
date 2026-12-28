@@ -9,6 +9,7 @@ Domain terms used in code, ADRs and reviews. Page text uses the Chinese names.
 - **Case presentation**: what a case card shows, worked out from a case and its section's stage: the diagram, how the 3D player starts (`x2`, setup, anchor, mask), and each line's move count. `$lib/case-presentation.ts`.
 - **Stage**: how much of the cube a diagram or player shows: `f2l` and `oll` grey out the rest, `ll` shows the whole last layer.
 - **Hold rotation**: the rotation that turns a scrambled cube yellow side up (`z2` in the cross trainer, `x2` for the 3D player). Only the module that owns a view knows its hold rotation.
+- **Hold**: how the player holds a smart cube, named by the colours on top and in front, such as 黃上藍前. One of 24. See ADR 0017.
 - **Solve**: one timed attempt in the timer: its scramble, the raw time in milliseconds, a penalty and a favourite flag. `$lib/timer/schema.ts`.
 - **Penalty**: `OK`, `+2` (two seconds added) or `DNF` (did not finish). The raw time is kept either way, so a penalty can be undone.
 - **Result**: what a solve counts as: its time plus any +2, or DNF.

@@ -1,14 +1,13 @@
 import { ecb } from "@noble/ciphers/aes.js";
 import { describe, expect, it } from "vitest";
-import { doScramble } from "$lib/blindfold/cube";
 import {
     crc16Modbus,
     decodeFrame,
     encodeFrame,
-    faceletsToNet,
     guessMacs,
     helloContent,
     normalizeMac,
+    parseGyro,
     parseMessage,
 } from "./qiyi-protocol";
 
@@ -71,10 +70,19 @@ describe("messages", () => {
     it("does not repeat the turn when a packet is resent", () => {
         expect(parse(stateContent(300, AFTER_R, 4, [[200, 7]]), 300).moves).toEqual([]);
     });
+});
 
-    it("draws the same net as the scramble model", () => {
-        expect(faceletsToNet(SOLVED)).toEqual(doScramble(""));
-        expect(faceletsToNet(AFTER_R)).toEqual(doScramble("R"));
+describe("gyro", () => {
+    it("reads a unit quaternion and is not mistaken for a turn", () => {
+        const frame = [0xcc, 0x10, 3, 0, 9, 1, 0x02, 0xc3, 0, 0, 0xfd, 0x3d, 0, 0];
+        const crc = crc16Modbus(frame);
+        const bytes = Uint8Array.from([...frame, crc & 0xff, crc >> 8]);
+        const [a, b, c, d] = parseGyro(bytes)!;
+        expect(a).toBeCloseTo(Math.SQRT1_2);
+        expect(b).toBe(0);
+        expect(c).toBeCloseTo(-Math.SQRT1_2);
+        expect(d).toBe(0);
+        expect(parseMessage(bytes, 0)).toBeNull();
     });
 });
 

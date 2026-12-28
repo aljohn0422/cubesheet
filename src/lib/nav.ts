@@ -102,7 +102,7 @@ export const navGroups: NavGroup[] = [
             {
                 title: "智能魔方",
                 url: "/smart-cube",
-                summary: "連線測試：用藍牙連上奇藝智能魔方，看轉動有沒有同步。",
+                summary: "用藍牙連上奇藝智能魔方，畫面跟著你手上的魔方轉。",
             },
         ],
     },

@@ -5,6 +5,9 @@ const KEY = Uint8Array.from([
 ]);
 const BLOCK = 16;
 const FRAME_START = 0xfe;
+const GYRO_START = 0xcc;
+const GYRO_LENGTH = 16;
+const GYRO_AT = 6;
 const HELLO_PREFIX = [0x00, 0x6b, 0x01, 0x00, 0x00, 0x22, 0x06, 0x00, 0x02, 0x08, 0x00];
 
 const OP_HELLO = 0x02;
@@ -20,9 +23,6 @@ const HISTORY_ENTRY = 5;
 
 const COLOR_CODES = "LRDUFB";
 const MOVE_FACES = "LRDUFB";
-const WIRE_FACES = "URFDLB";
-const NET_FACES = "ULFRBD";
-const FACE_STICKERS = 9;
 
 export interface CubeMessage {
     kind: "hello" | "state";
@@ -55,7 +55,7 @@ export function decodeFrame(encrypted: Uint8Array): Uint8Array | null {
     if (encrypted.length === 0 || encrypted.length % BLOCK !== 0) return null;
     const plain = ecb(KEY, { disablePadding: true }).decrypt(encrypted);
     const length = plain[1];
-    if (plain[0] !== FRAME_START || length < 5 || length > plain.length) return null;
+    if ((plain[0] !== FRAME_START && plain[0] !== GYRO_START) || length < 5 || length > plain.length) return null;
     const frame = plain.slice(0, length);
     return crc16Modbus(frame) === 0 ? frame : null;
 }
@@ -100,7 +100,17 @@ function decodeMoves(frame: Uint8Array, timestamp: number, since: number) {
     });
 }
 
+export function parseGyro(frame: Uint8Array): [number, number, number, number] | null {
+    if (frame[0] !== GYRO_START || frame.length !== GYRO_LENGTH) return null;
+    const view = new DataView(frame.buffer, frame.byteOffset, frame.byteLength);
+    const parts = [0, 2, 4, 6].map((offset) => view.getInt16(GYRO_AT + offset));
+    const length = Math.hypot(...parts);
+    if (length === 0) return null;
+    return parts.map((part) => part / length) as [number, number, number, number];
+}
+
 export function parseMessage(frame: Uint8Array, since: number): CubeMessage | null {
+    if (frame[0] !== FRAME_START) return null;
     const op = frame[2];
     if ((op !== OP_HELLO && op !== OP_STATE) || frame.length <= BATTERY_AT) return null;
     const timestamp = readUint32(frame, 3);
@@ -112,15 +122,6 @@ export function parseMessage(frame: Uint8Array, since: number): CubeMessage | nu
         moves: op === OP_STATE ? decodeMoves(frame, timestamp, since) : [],
         ack: [...frame.slice(2, 7)],
     };
-}
-
-export function faceletsToNet(facelets: string): number[][][] {
-    return [...NET_FACES].map((face) => {
-        const start = WIRE_FACES.indexOf(face) * FACE_STICKERS;
-        return [0, 3, 6].map((row) =>
-            [0, 1, 2].map((column) => NET_FACES.indexOf(facelets[start + row + column])),
-        );
-    });
 }
 
 export function normalizeMac(text: string): string | null {

@@ -1,14 +1,30 @@
 <script lang="ts">
     import { onMount } from "svelte";
-    import { Bluetooth } from "lucide-svelte";
-    import CubeNet from "$lib/components/blindfold/cube-net.svelte";
+    import { Bluetooth, Shuffle } from "lucide-svelte";
+    import LiveCube from "$lib/components/smart-cube/live-cube.svelte";
     import { canReadAdvertisements, QiyiConnection, requestQiyiCube } from "$lib/smart-cube/qiyi-connection";
-    import { faceletsToNet, normalizeMac, type CubeMessage } from "$lib/smart-cube/qiyi-protocol";
+    import {
+        DEFAULT_MOUNT,
+        findHold,
+        MOUNT_POSES,
+        nearestHold,
+        parseMount,
+        solveMount,
+        ViewTracker,
+        type Face,
+        type Mount,
+        type Quat,
+    } from "$lib/smart-cube/orientation";
+    import { normalizeMac, type CubeMessage } from "$lib/smart-cube/qiyi-protocol";
+    import { ScrambleTracker, type ScrambleProgress } from "$lib/smart-cube/scramble-tracker";
+    import { ScrambleQueue } from "$lib/timer/scrambles";
 
     type Status = "idle" | "connecting" | "need-mac" | "connected";
 
-    const MAX_MOVES = 60;
     const MAX_LOG = 500;
+    const MOUNT_KEY = "smart-cube-mount";
+    const SOLVED = [..."URFDLB"].map((face) => face.repeat(9)).join("");
+    const COLOR_NAMES: Record<Face, string> = { U: "白", R: "紅", F: "綠", D: "黃", L: "橘", B: "藍" };
 
     let supported = $state<boolean | null>(null);
     let readsAdvertisements = $state(true);
@@ -18,16 +34,131 @@
     let mac = $state("");
     let macDraft = $state("");
     let battery = $state<number | null>(null);
-    let facelets = $state("");
-    let moves = $state<string[]>([]);
+    let facelets = $state(SOLVED);
     let log = $state<string[]>([]);
     let copied = $state(false);
 
     let connection: QiyiConnection | null = null;
 
+    let cube: LiveCube;
+    const view = new ViewTracker(DEFAULT_MOUNT);
+    let seen = $state({ up: "U" as Face, front: "F" as Face });
+    let hasGyro = $state(false);
+    let calibrated = $state(false);
+    let mountSamples = $state<Quat[] | null>(null);
+    let mountProblem = $state(false);
+
+    const queue = new ScrambleQueue();
+    let tracker: ScrambleTracker | null = null;
+    let tokens = $state<string[]>([]);
+    let progress = $state<ScrambleProgress | null>(null);
+    let scrambleFailed = $state(false);
+    let startedUnsolved = $state(false);
+
+    const holdName = (up: Face, front: Face) => `${COLOR_NAMES[up]}上${COLOR_NAMES[front]}前`;
+    const seenName = $derived(holdName(seen.up, seen.front));
+    const guidance = $derived.by(() => {
+        if (status !== "connected") return "連線後，畫面會跟著你手上的魔方轉。";
+        if (!progress) return "";
+        if (progress.finished) return "打亂完成。";
+        if (progress.offTrack && progress.undo.length > 0) return `轉錯了，先轉 ${progress.undo.join(" ")} 回來。`;
+        if (progress.offTrack) return "這一步跟打亂不一樣，先轉回去。";
+        if (startedUnsolved) return "魔方在打亂前還沒還原，照著轉完會跟打亂的結果不同。";
+        if (progress.hold) return "照著打亂繼續轉。";
+        return "用你習慣的方向拿，照打亂轉前幾步，就會認出哪個顏色朝上。";
+    });
+
+    async function newScramble() {
+        try {
+            tracker = new ScrambleTracker(await queue.take());
+            tokens = tracker.tokens;
+            progress = tracker.progress;
+            startedUnsolved = false;
+            scrambleFailed = false;
+        } catch {
+            scrambleFailed = true;
+        }
+    }
+
+    function updateView() {
+        cube.orient(view.view);
+        const { up, front } = nearestHold(view.view);
+        if (up !== seen.up || front !== seen.front) seen = { up, front };
+    }
+
+    function receiveGyro(raw: Quat) {
+        if (!hasGyro) write(`陀螺儀開始傳送：${describe(raw)}`);
+        hasGyro = true;
+        view.feed(raw);
+        updateView();
+    }
+
+    const describe = (raw: Quat | null) => raw?.map((part) => part.toFixed(3)).join(" ") ?? "沒有資料";
+
+    function followScramble(move: string) {
+        if (!tracker) return;
+        const known = progress?.hold ?? null;
+        const { confirmed } = tracker.turn(move);
+        progress = tracker.progress;
+        const hold = progress.hold;
+        if (!confirmed || !hold) return;
+        view.calibrate(hold.quat, hold !== known);
+        updateView();
+        calibrated = true;
+        if (hold !== known) write(`打亂校正：${holdName(hold.up, hold.front)}，陀螺儀 ${describe(view.raw)}`);
+    }
+
+    function resetView() {
+        view.calibrate(findHold("U", "F").quat, true);
+        updateView();
+        calibrated = true;
+        write(`手動校正：白上綠前，陀螺儀 ${describe(view.raw)}`);
+    }
+
+    function useMount(mount: Mount) {
+        view.mount = mount;
+        updateView();
+    }
+
+    function recordMountPose() {
+        if (!mountSamples || !view.raw) return;
+        const samples = [...mountSamples, view.raw];
+        const pose = MOUNT_POSES[samples.length - 1];
+        write(`軸向姿勢 ${holdName(pose.up, pose.front)}：${describe(view.raw)}`);
+        if (samples.length < MOUNT_POSES.length) {
+            mountSamples = samples;
+            return;
+        }
+        const mount = solveMount(samples);
+        write(`軸向結果：${JSON.stringify(mount)}`);
+        mountProblem = !mount;
+        mountSamples = mount ? null : [];
+        if (!mount) return;
+        useMount(mount);
+        view.calibrate(pose.quat, true);
+        updateView();
+        calibrated = true;
+        try {
+            localStorage.setItem(MOUNT_KEY, JSON.stringify(mount));
+        } catch {
+            write("瀏覽器不讓網頁儲存軸向，下次要重新設定");
+        }
+    }
+
+    function savedMount(): Mount | null {
+        try {
+            return parseMount(localStorage.getItem(MOUNT_KEY));
+        } catch {
+            return null;
+        }
+    }
+
     onMount(() => {
         supported = "bluetooth" in navigator;
         readsAdvertisements = canReadAdvertisements() || /Bluefy/i.test(navigator.userAgent);
+        const mount = savedMount();
+        if (mount) useMount(mount);
+        newScramble();
         return () => connection?.close();
     });
 
@@ -39,14 +170,20 @@
 
     function receive(message: CubeMessage) {
         battery = message.battery;
+        if (message.moves.length > 0 && !progress?.started) startedUnsolved = facelets !== SOLVED;
         facelets = message.facelets;
-        moves = [...moves, ...message.moves.map((m) => m.move)].slice(-MAX_MOVES);
+        cube.show(facelets, message.moves.at(-1)?.move ?? null);
+        if (message.moves.length > 0) write(`轉動：${message.moves.map((m) => m.move).join(" ")}`);
+        for (const { move } of message.moves) followScramble(move);
     }
 
     function reset() {
         connection?.close();
         connection = null;
         status = "idle";
+        hasGyro = false;
+        calibrated = false;
+        mountSamples = null;
     }
 
     function fail(error: unknown) {
@@ -71,8 +208,6 @@
 
     async function connect() {
         problem = "";
-        moves = [];
-        facelets = "";
         battery = null;
         mac = "";
         log = [];
@@ -82,6 +217,7 @@
             name = device.name ?? "未命名";
             connection = new QiyiConnection(device, {
                 onmessage: receive,
+                ongyro: receiveGyro,
                 onlog: write,
                 ondisconnect: () => {
                     if (status === "connecting") return;
@@ -181,26 +317,68 @@
     </form>
 {/if}
 
-{#if facelets}
-    <div class="mt-8 grid gap-8 md:grid-cols-2 md:items-start">
-        <CubeNet faces={faceletsToNet(facelets)} />
-        <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm leading-6">
-            <dt class="text-fg-2">電量</dt>
-            <dd>{battery}%</dd>
-            <dt class="text-fg-2">MAC</dt>
-            <dd class="alg">{mac}</dd>
-            <dt class="text-fg-2">轉動</dt>
-            <dd class="alg" data-testid="moves">{moves.join(" ") || "轉一下試試"}</dd>
-        </dl>
-    </div>
+<div class="mt-8 flex items-start gap-3 rounded-lg bg-soft py-1.5 pl-4 pr-1.5">
+    <p class="alg flex min-w-0 flex-1 flex-wrap gap-x-2.5 py-2.5" data-testid="scramble">
+        {#if tokens.length > 0}
+            {#each tokens as token, i}
+                <span class={progress?.done[i] ? "text-fg-2 line-through decoration-1" : ""}>{token}</span>
+            {/each}
+        {:else}
+            <span class="font-sans text-sm font-normal text-fg-2">{scrambleFailed ? "沒有產生出打亂" : "產生打亂中…"}</span>
+        {/if}
+    </p>
+    <button type="button" class="button-outline" onclick={newScramble}>
+        <Shuffle class="size-4" aria-hidden="true" />
+        換一組
+    </button>
+</div>
+<p class="mt-2 min-h-6 text-sm leading-6 text-fg-2" role="status" data-testid="guidance">{guidance}</p>
+
+<div class="mt-4">
+    <LiveCube bind:this={cube} facelets={SOLVED} label="目前的魔方，{seenName}" />
+    {#if status === "connected"}
+        <p class="text-center text-xl font-semibold leading-7" data-testid="hold">{seenName}</p>
+        <p class="mt-1 text-center text-sm leading-6 text-fg-2">
+            {calibrated ? "已校正" : "還沒校正，先當作白上綠前"}・電量 {battery}%{hasGyro ? "" : "・沒有收到陀螺儀資料"}
+        </p>
+    {/if}
+</div>
+
+{#if status === "connected" && hasGyro}
+    {#if mountSamples}
+        {@const pose = MOUNT_POSES[mountSamples.length]}
+        <div class="mt-6 rounded-lg bg-soft px-4 py-4">
+            <p class="text-sm text-fg-2">設定軸向 {mountSamples.length + 1} / {MOUNT_POSES.length}</p>
+            <p class="mt-1 font-semibold leading-7">
+                人不要轉身，把整顆魔方拿成{COLOR_NAMES[pose.up]}色朝上、{COLOR_NAMES[pose.front]}色朝自己
+            </p>
+            {#if mountProblem && mountSamples.length === 0}
+                <p class="mt-1 text-sm text-errata" role="alert">四個姿勢對不起來，請再做一次。</p>
+            {/if}
+            <div class="mt-3 flex flex-wrap gap-3">
+                <button type="button" class="button-brand" onclick={recordMountPose}>拿好了</button>
+                <button type="button" class="button-outline" onclick={() => (mountSamples = null)}>取消</button>
+            </div>
+        </div>
+    {:else}
+        <div class="mt-6 flex flex-wrap justify-center gap-3">
+            <button type="button" class="button-alt" onclick={resetView}>白上綠前拿好，按這裡校正</button>
+            <button
+                type="button"
+                class="button-alt"
+                onclick={() => {
+                    mountProblem = false;
+                    mountSamples = [];
+                }}>畫面轉的方向不對</button
+            >
+        </div>
+    {/if}
 {/if}
 
 {#if log.length > 0}
-    <div class="mt-8">
-        <div class="mb-2 flex items-center justify-between gap-4">
-            <h2 class="text-xl font-semibold leading-7">連線紀錄</h2>
-            <button type="button" class="button-outline" onclick={copyLog}>{copied ? "已複製" : "複製紀錄"}</button>
-        </div>
-        <pre class="max-h-80 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-soft px-4 py-3 text-xs leading-5">{log.join("\n")}</pre>
-    </div>
+    <details class="mt-10">
+        <summary class="cursor-pointer text-sm font-semibold leading-6">連線紀錄{mac ? `（MAC ${mac}）` : ""}</summary>
+        <button type="button" class="button-outline mt-3" onclick={copyLog}>{copied ? "已複製" : "複製紀錄"}</button>
+        <pre class="mt-3 max-h-80 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-soft px-4 py-3 text-xs leading-5">{log.join("\n")}</pre>
+    </details>
 {/if}

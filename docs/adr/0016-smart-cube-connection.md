@@ -24,4 +24,4 @@ We want a smart cube to drive the site. The cube at hand is a QiYi M Pro V3 AI, 
 - On desktop Chrome, `watchAdvertisements` needs the flag `enable-experimental-web-platform-features`. The page explains how to turn it on when it is missing.
 - Needs HTTPS or localhost, and Chrome or Edge on a computer or Android, or Bluefy on iOS. Safari and Firefox have no Web Bluetooth.
 - The cube accepts one connection at a time, so the phone app must be closed.
-- On the real M Pro V3 (`QY-MProV3-i-2625`) the service and notifications work, but it did not answer `CC:A3:00:00` or the `CC:A0` to `CC:AC` guesses with `00:00`. Its address prefix is still unknown.
+- The real M Pro V3 (`QY-MProV3-i-2625`) connects with this version of the page. In the first try it did not answer `CC:A3:00:00` or the `CC:A0` to `CC:AC` guesses with `00:00`. Which prefix it uses has not been recorded.

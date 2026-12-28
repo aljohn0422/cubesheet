@@ -1,0 +1,23 @@
+# 0017. Smart cube view: gyro, and finding the hold from a scramble
+
+- Status: Accepted
+- Date: 2026-12-28
+
+## Context
+
+The connection ([0016](0016-smart-cube-connection.md)) works on the real cube. The page should now show the cube the way the player sees it. The cube reports turns by colour (white is always `U`), whatever way it is held, and its gyro has no fixed idea of where the player sits.
+
+## Decision
+
+- **The hold is found from the scramble** (`scramble-tracker.ts`). A scramble is written from the player's side, the cube answers in colours. All 24 holds are followed at once; each keeps the list of moves still to do. A turn that fits shortens the list by a quarter turn, any other lengthens it, and the hold with the shortest list wins. The first move leaves four, and the first move on another axis leaves one. A wrong turn is put in front of the list as the move that undoes it, so mistakes, half turns and parallel moves in either order need no special cases.
+- **What is shown** is `room · gyro · mount`. `room` is where the player sits. It is set each time a scramble turn confirms the hold: taken as is the first time, then blended by 25% per turn, which evens out wobble and follows drift. A button does the same for white up, green front.
+- **Gyro packets** start with `cc 10` and carry four big-endian int16 at byte 6, read as x, y, z, w. They are not acknowledged.
+- **`mount` is how the sensor sits in the cube**, and public implementations disagree about it. The default is the common one (x right, y up, z front). If the picture turns the wrong way, the player holds the cube in four named poses and `solveMount` picks the best of 24 mountings, read normally or inverted. The result is kept in `localStorage`. Reading the parts as w, x, y, z needs no case of its own: that reordering has determinant −1, so it equals the inverted reading with a fixed rotation on each side. Four poses are needed because with three an inverted reading can pass for a normal one.
+- **The cube is drawn on a 2D canvas** (`cube-renderer.ts`) with no 3D library. During a turn the cube is two convex slabs, so drawing the far slab first and skipping faces that look away is enough. The new state is drawn at once with the turned layer starting a quarter turn back, so the picture never lags behind the state.
+- Gyro samples go straight to the renderer and not through Svelte state, because they arrive many times a second.
+
+## Consequences
+
+- The default mount has not been checked on the M Pro V3. The log records the raw gyro at every calibration, so the right value can be made the default.
+- If the second turn is wrong but fits another hold, that hold is shown until the next turns correct it.
+- Turns are matched one face at a time, so a scramble with slices, wide moves or rotations is not supported.

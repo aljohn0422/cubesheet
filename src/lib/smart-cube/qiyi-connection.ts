@@ -3,6 +3,7 @@ import {
     encodeFrame,
     guessMacs,
     helloContent,
+    parseGyro,
     parseMessage,
     type CubeMessage,
 } from "./qiyi-protocol";
@@ -15,6 +16,7 @@ const REPLY_TIMEOUT = 1000;
 
 export interface QiyiEvents {
     onmessage(message: CubeMessage): void;
+    ongyro(raw: [number, number, number, number]): void;
     ondisconnect(): void;
     onlog(line: string): void;
 }
@@ -146,6 +148,11 @@ export class QiyiConnection {
         const frame = decodeFrame(encrypted);
         if (!frame) {
             this.#events.onlog(`解不開的封包：${toHex(encrypted)}`);
+            return;
+        }
+        const gyro = parseGyro(frame);
+        if (gyro) {
+            this.#events.ongyro(gyro);
             return;
         }
         this.#events.onlog(`收到：${toHex(frame)}`);
