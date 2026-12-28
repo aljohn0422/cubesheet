@@ -16,6 +16,7 @@ describe("saved cubes", () => {
             label: "練習用",
             mac: "CC:A3:00:01:26:25",
             mount: DEFAULT_MOUNT,
+            level: null,
             lastUsed: 3,
         });
         expect(forgetCube(cubes, "QY-A-2625").map((cube) => cube.name)).toEqual(["QY-B-1111"]);

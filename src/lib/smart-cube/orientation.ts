@@ -156,13 +156,41 @@ export function solveMount(samples: Quat[]): Mount | null {
     return best.error < WORST_FIT ? best.mount : null;
 }
 
+export function parseDirection(value: unknown): Vec3 | null {
+    if (!Array.isArray(value) || value.length !== 3 || !value.every(Number.isFinite)) return null;
+    return Math.abs(Math.hypot(...value) - 1) < 0.01 ? (value as Vec3) : null;
+}
+
+const degrees = (n: number) => (n * Math.PI) / 180;
+const UP = FACE_NORMALS.U;
 const SETTLE = 0.25;
+const STILL_ANGLE = degrees(0.4);
+const STILL_MS = 1200;
+const MOST_TILT = degrees(40);
+const SAME_LEVEL = degrees(8);
+const SQUARE_ON = degrees(20);
+const AXIS_FIT = degrees(4);
+
+function angleOf(a: Vec3, b: Vec3): number {
+    return Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
+}
+
+function arc(from: Vec3, to: Vec3): Quat {
+    const [x, y, z, w] = multiply([...to, 0], [-from[0], -from[1], -from[2], 0]);
+    return w > -0.9999 ? normalize([x, y, z, w + 1]) : fromAxisAngle(FACE_NORMALS.R, Math.PI);
+}
 
 export class ViewTracker {
     #mount: Mount;
     #raw: Quat | null = null;
     #room: Quat | null = null;
     #hold: Quat = IDENTITY;
+    #level: Vec3 | null = null;
+    #levelChoices: Vec3[] = [];
+    #levelConfirmed = false;
+    #anchor: Quat | null = null;
+    #stillSince = 0;
+    #rested = false;
 
     constructor(mount: Mount) {
         this.#mount = mount;
@@ -172,22 +200,66 @@ export class ViewTracker {
         return this.#raw;
     }
 
-    set mount(mount: Mount) {
+    get lastingLevel(): Vec3 | null {
+        const axis = this.#levelConfirmed ? this.#nearestAxis() : null;
+        return axis && angleOf(axis, this.#level!) < AXIS_FIT ? axis : null;
+    }
+
+    #nearestAxis(): Vec3 | null {
+        return this.#level && FACE_NORMALS[faceAt(this.#level)];
+    }
+
+    use(mount: Mount, level: Vec3 | null) {
         this.#mount = mount;
+        this.#level = level;
+        this.#levelChoices = level ? Object.values(FACE_NORMALS) : [];
+        this.#levelConfirmed = false;
         this.#room = null;
+        this.#rested = false;
         this.calibrate(IDENTITY, true);
     }
 
-    feed(raw: Quat) {
+    feed(raw: Quat, now: number) {
         this.#raw = raw;
         if (!this.#room) this.calibrate(this.#hold, true);
+        if (this.#anchor && angleBetween(this.#anchor, raw) < STILL_ANGLE) return;
+        this.#anchor = raw;
+        this.#stillSince = now;
+        this.#rested = false;
     }
 
     calibrate(hold: Quat, fresh: boolean) {
         this.#hold = hold;
         if (!this.#raw) return;
         const room = normalize(multiply(hold, conjugate(poseOf(this.#raw, this.#mount))));
-        this.#room = fresh || !this.#room ? room : blend(this.#room, room, SETTLE);
+        const tilt = (choice: Vec3) => angleOf(rotate(room, choice), UP);
+        if (this.#level) this.#level = this.#levelChoices.reduce((a, b) => (tilt(b) < tilt(a) ? b : a));
+        this.#room = this.#levelled(fresh || !this.#room ? room : blend(this.#room, room, SETTLE));
+    }
+
+    #levelled(room: Quat): Quat {
+        if (!this.#level) return room;
+        return normalize(multiply(arc(rotate(room, this.#level), UP), room));
+    }
+
+    rest(now: number): boolean {
+        if (!this.#raw || !this.#room || this.#rested || now - this.#stillSince < STILL_MS) return false;
+        this.#rested = true;
+        const pose = poseOf(this.#raw, this.#mount);
+        const top = FACE_NORMALS[nearestHold(this.view).up];
+        const level = rotate(pose, top);
+        const inHand = this.#levelConfirmed && angleOf(level, this.#level!) > SAME_LEVEL;
+        if (inHand || angleOf(rotate(this.#room, level), UP) > MOST_TILT) return false;
+
+        this.#level = level;
+        this.#levelChoices = FACES.map((face) => rotate(pose, FACE_NORMALS[face]));
+        this.#levelConfirmed = true;
+        this.#room = this.#levelled(this.#room);
+        const square = nearestHold(this.view).quat;
+        if (angleBetween(square, this.view) < SQUARE_ON) {
+            this.#room = normalize(multiply(square, conjugate(pose)));
+        }
+        return true;
     }
 
     get view(): Quat {

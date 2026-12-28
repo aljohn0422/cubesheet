@@ -1,4 +1,4 @@
-import { parseMount, type Mount } from "./orientation";
+import { parseDirection, parseMount, type Mount, type Vec3 } from "./orientation";
 import { normalizeMac } from "./qiyi-protocol";
 
 export interface SavedCube {
@@ -6,6 +6,7 @@ export interface SavedCube {
     label: string;
     mac: string;
     mount: Mount | null;
+    level: Vec3 | null;
     lastUsed: number;
 }
 
@@ -27,6 +28,7 @@ export function parseCubes(text: string | null): SavedCube[] {
                     label: typeof item.label === "string" && item.label ? item.label : item.name,
                     mac,
                     mount: parseMount(JSON.stringify(item.mount ?? null)),
+                    level: parseDirection(item.level),
                     lastUsed: Number.isFinite(item.lastUsed) ? item.lastUsed : 0,
                 },
             ];
@@ -39,14 +41,14 @@ export function parseCubes(text: string | null): SavedCube[] {
 
 export function rememberCube(cubes: SavedCube[], name: string, mac: string, now: number): SavedCube[] {
     const known = cubes.find((cube) => cube.name === name);
-    const cube = { label: name, mount: null, ...known, name, mac, lastUsed: now };
+    const cube = { label: name, mount: null, level: null, ...known, name, mac, lastUsed: now };
     return newestFirst([cube, ...cubes.filter((other) => other !== known)]);
 }
 
 export function changeCube(
     cubes: SavedCube[],
     name: string,
-    change: Partial<Pick<SavedCube, "label" | "mount">>,
+    change: Partial<Pick<SavedCube, "label" | "mount" | "level">>,
 ): SavedCube[] {
     return cubes.map((cube) => (cube.name === name ? { ...cube, ...change } : cube));
 }

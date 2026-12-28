@@ -14,6 +14,7 @@
         type Face,
         type Mount,
         type Quat,
+        type Vec3,
     } from "$lib/smart-cube/orientation";
     import { normalizeMac, type CubeMessage } from "$lib/smart-cube/qiyi-protocol";
     import {
@@ -148,8 +149,17 @@
     function receiveGyro(raw: Quat) {
         if (!hasGyro) write(`陀螺儀開始傳送：${describe(raw)}`);
         hasGyro = true;
-        view.feed(raw);
+        view.feed(raw, performance.now());
         updateView();
+    }
+
+    function checkRest() {
+        if (!view.rest(performance.now())) return;
+        updateView();
+        const level = view.lastingLevel;
+        write(`平放校平：陀螺儀 ${describe(view.raw)}，上方 ${level?.join(" ") ?? "不固定"}`);
+        const saved = cubes.find((other) => other.name === name);
+        if (calibrated && level && saved && saved.level?.join() !== level.join()) keepCubes(changeCube(cubes, name, { level }));
     }
 
     const describe = (raw: Quat | null) => raw?.map((part) => part.toFixed(3)).join(" ") ?? "沒有資料";
@@ -174,8 +184,8 @@
         write(`手動校正：白上綠前，陀螺儀 ${describe(view.raw)}`);
     }
 
-    function useMount(mount: Mount) {
-        view.mount = mount;
+    function useMount(mount: Mount, level: Vec3 | null) {
+        view.use(mount, level);
         updateView();
     }
 
@@ -193,11 +203,11 @@
         mountProblem = !mount;
         mountSamples = mount ? null : [];
         if (!mount) return;
-        useMount(mount);
+        useMount(mount, null);
         view.calibrate(pose.quat, true);
         updateView();
         calibrated = true;
-        keepCubes(changeCube(cubes, name, { mount }));
+        keepCubes(changeCube(cubes, name, { mount, level: null }));
     }
 
     function oldMount(): Mount | null {
@@ -213,7 +223,11 @@
         readsAdvertisements = canReadAdvertisements() || /Bluefy/i.test(navigator.userAgent);
         cubes = loadCubes();
         newScramble();
-        return () => connection?.close();
+        const restTimer = setInterval(checkRest, 200);
+        return () => {
+            clearInterval(restTimer);
+            connection?.close();
+        };
     });
 
     function write(line: string) {
@@ -259,7 +273,8 @@
             const isNew = !cubes.some((saved) => saved.name === name);
             const remembered = rememberCube(cubes, name, found, Date.now());
             keepCubes(isNew ? changeCube(remembered, name, { mount: oldMount() }) : remembered);
-            useMount(cubes.find((saved) => saved.name === name)?.mount ?? DEFAULT_MOUNT);
+            const saved = cubes.find((other) => other.name === name);
+            useMount(saved?.mount ?? DEFAULT_MOUNT, saved?.level ?? null);
         } else {
             status = "need-mac";
             write("魔方沒有回應任何 MAC");
@@ -453,6 +468,9 @@
         <p class="mt-1 text-center text-sm leading-6 text-fg-2">
             {calibrated ? "已校正" : "還沒校正，先當作白上綠前"}・電量 {battery}%{hasGyro ? "" : "・沒有收到陀螺儀資料"}
         </p>
+        {#if hasGyro}
+            <p class="text-center text-sm leading-6 text-fg-2">畫面歪掉時，把魔方平放在桌上一秒就會校平。</p>
+        {/if}
     {/if}
 </div>
 
