@@ -116,6 +116,7 @@
     }
 
     function checkRest() {
+        if (view.settle(performance.now())) updateView();
         if (!view.rest(performance.now())) return;
         updateView();
         smartCube.write(`平放校平，陀螺儀 ${describe(view.raw)}`);
@@ -131,7 +132,6 @@
         const hold = progress.hold;
         if (!confirmed || !hold) {
             view.followHand();
-            updateView();
             return;
         }
         view.calibrate(hold.quat, hold !== known);
@@ -197,7 +197,7 @@
 
     function receive(message: CubeMessage, before: string) {
         if (message.moves.length > 0 && !progress?.started) startedUnsolved = before !== SOLVED;
-        cube.show(message.facelets, message.moves.at(-1)?.move ?? null);
+        cube.show(message.facelets, message.moves.map(({ move }) => move));
         for (const { move } of message.moves) followScramble(move);
         if (message.facelets === SOLVED) prepareScramble();
     }

@@ -160,6 +160,9 @@ const degrees = (n: number) => (n * Math.PI) / 180;
 const UP = FACE_NORMALS.U;
 const SETTLE = 0.25;
 const NUDGE = 0.1;
+const RESTLESS = degrees(40) / 1000;
+const SLICE_SPEED = degrees(200) / 1000;
+const CALM_MS = 150;
 const LOOSE_HOLD = degrees(30);
 const STILL_ANGLE = degrees(0.4);
 const STILL_MS = 1200;
@@ -191,6 +194,9 @@ export class ViewTracker {
     #anchor: Quat | null = null;
     #stillSince = 0;
     #rested = false;
+    #lastFeed = 0;
+    #restless = -Infinity;
+    #followLater = false;
 
     constructor(mount: Mount) {
         this.#mount = mount;
@@ -222,9 +228,12 @@ export class ViewTracker {
     }
 
     feed(raw: Quat, now: number) {
+        const speed = this.#raw ? angleBetween(this.#raw, raw) / Math.max(1, now - this.#lastFeed) : 0;
+        if (speed > RESTLESS) this.#restless = now;
         this.#raw = raw;
+        this.#lastFeed = now;
         if (!this.#hand) this.calibrate(this.#hold, true);
-        if (this.#table) {
+        if (this.#table && speed < SLICE_SPEED) {
             const lift = (this.#tiltFromTable(this.#pose!) - LIFT_START) / (LIFT_END - LIFT_START);
             this.#lifted = Math.max(this.#lifted, Math.min(1, lift));
         }
@@ -253,6 +262,17 @@ export class ViewTracker {
     }
 
     followHand() {
+        this.#followLater = true;
+    }
+
+    settle(now: number): boolean {
+        if (!this.#followLater || now - this.#restless < CALM_MS) return false;
+        this.#followLater = false;
+        this.#easeHand();
+        return true;
+    }
+
+    #easeHand() {
         const pose = this.#pose;
         if (!pose || !this.#hand || this.#lifted < 1) return;
         const hold = nearestHold(this.view).quat;

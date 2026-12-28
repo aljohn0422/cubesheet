@@ -5,6 +5,7 @@ import {
     DEFAULT_MOUNT,
     findHold,
     fromAxisAngle,
+    IDENTITY,
     HOLDS,
     MOUNT_POSES,
     multiply,
@@ -86,7 +87,7 @@ describe("table and hand", () => {
         layStill(tracker, hold, 200);
         let before = tracker.view;
         for (let n = 1; n <= 56; n++) {
-            tracker.feed(raw(multiply(multiply(tip(-n / 2), fromAxisAngle([0, 1, 0], degrees((n * 12) / 56))), hold)), 3000 + n);
+            tracker.feed(raw(multiply(multiply(tip(-n / 2), fromAxisAngle([0, 1, 0], degrees((n * 12) / 56))), hold)), 3000 + n * 20);
             expect(angleBetween(before, tracker.view)).toBeLessThan(degrees(4));
             before = tracker.view;
         }
@@ -99,6 +100,13 @@ describe("table and hand", () => {
         const turned = multiply(fromAxisAngle([0, 1, 0], degrees(60)), hold);
         tracker.feed(raw(turned), 3000);
         expect(off(tracker, turned)).toBeLessThan(0.01);
+    });
+
+    it("stays on the table through a slice turn", () => {
+        const tracker = calibratedInHand();
+        layStill(tracker, hold, 200);
+        for (let n = 0; n <= 90; n += 15) tracker.feed(raw(multiply(tip(n), hold)), 3000 + n * 1.5);
+        expect(off(tracker, multiply(tip(90), hold))).toBeLessThan(0.01);
     });
 
     it("does not take a cube held still for one on the table", () => {
@@ -121,8 +129,31 @@ describe("table and hand", () => {
         const tracker = calibratedInHand();
         const later = multiply(tip(-15), inHand);
         tracker.feed(raw(later), 100);
-        for (let i = 0; i < 40; i++) tracker.followHand();
+        for (let i = 1; i <= 40; i++) {
+            tracker.followHand();
+            tracker.settle(100 + i * 200);
+        }
         expect(off(tracker, hold)).toBeLessThan(1);
+    });
+});
+
+describe("following the hand", () => {
+    it("waits until a slice turn is over", () => {
+        const tracker = new ViewTracker(DEFAULT_MOUNT);
+        const at = (n: number) => fromAxisAngle([1, 0, 0], degrees(n));
+        let now = 0;
+        tracker.feed(at(0), now);
+        tracker.calibrate(IDENTITY, true);
+        for (let time = 0; time < 30; time++) {
+            for (let n = 0; n <= 90; n += 15) {
+                tracker.feed(at(time * 90 + n), (now += 20));
+                if (n === 75) tracker.followHand();
+                tracker.settle(now);
+            }
+            for (let i = 0; i < 20; i++) tracker.feed(at(time * 90 + 90), (now += 20));
+            tracker.settle(now);
+        }
+        expect(angleBetween(tracker.view, at(30 * 90))).toBeLessThan(degrees(0.1));
     });
 });
 

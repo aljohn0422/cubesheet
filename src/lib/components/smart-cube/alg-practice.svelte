@@ -56,7 +56,7 @@
 
     function refresh() {
         shown = read();
-        cube?.orient(practice.view);
+        cube?.place(practice.view);
         cube?.demonstrate(shown.undo.length > MAX_UNDO ? [] : practice.demonstration, practiceSettings.speed);
     }
 
@@ -89,7 +89,7 @@
             shown = read();
             return;
         }
-        cube?.show(message.facelets, null);
+        cube?.show(message.facelets, []);
         refresh();
     }
 

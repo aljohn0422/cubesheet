@@ -13,11 +13,15 @@
     let failed = $state(false);
 
     export function orient(quat: Quat) {
-        if (renderer) renderer.orientation = quat;
+        renderer?.aim(quat, performance.now());
     }
 
-    export function show(next: string, move: string | null) {
-        renderer?.show(next, move, performance.now());
+    export function place(quat: Quat) {
+        renderer?.place(quat);
+    }
+
+    export function show(next: string, moves: string[]) {
+        renderer?.show(next, moves, performance.now());
     }
 
     export function demonstrate(parts: Part[], speed: number) {

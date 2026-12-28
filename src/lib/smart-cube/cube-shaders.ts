@@ -8,19 +8,18 @@ const SHAPE = `
 const vec3 SUN = vec3(-0.348, 0.735, 0.581);
 uniform vec4 body;
 uniform vec3 turnAxis;
-uniform float turnAngle;
-uniform vec3 turnLayers;
+uniform vec3 turnAngles;
 
 vec3 toBody(vec3 v) {
     return turn(vec4(-body.xyz, body.w), v);
 }
 
 float shape(vec3 p) {
-    vec3 turned = turn(vec4(-turnAxis * sin(turnAngle * 0.5), cos(turnAngle * 0.5)), p);
     vec3 halfSize = vec3(1.5) - abs(turnAxis);
     float best = 100.0;
     for (int i = 0; i < 3; i++) {
-        vec3 q = turnLayers[i] > 0.5 ? turned : p;
+        float angle = turnAngles[i] * 0.5;
+        vec3 q = angle == 0.0 ? p : turn(vec4(-turnAxis * sin(angle), cos(angle)), p);
         vec3 d = abs(q - turnAxis * (float(i) - 1.0)) - halfSize;
         best = min(best, length(max(d, 0.0)) + min(max(d.x, max(d.y, d.z)), 0.0));
     }
@@ -145,7 +144,7 @@ void main() {
     float dark = mix(0.35, 0.97, groove) * (1.0 - open);
     float facingSun = dot(n, SUN);
     float shade = 0.0;
-    if (abs(turnAngle) > 0.01 && facingSun > 0.0) {
+    if (dot(abs(turnAngles), vec3(1.0)) > 0.01 && facingSun > 0.0) {
         shade = (1.0 - sunlight(at + bodyNormal * 0.03, toBody(SUN), 7.0)) * smoothstep(0.0, 0.25, facingSun);
     }
 

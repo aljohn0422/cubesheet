@@ -1,25 +1,8 @@
 import { FACELET_FACES, pieceMesh, PIECES, roundedCube, type Piece } from "./cube-geometry";
 import type { Part } from "./alg-steps";
 import { FRAGMENT_SHADER, GROUND_FRAGMENT_SHADER, GROUND_VERTEX_SHADER, VERTEX_SHADER } from "./cube-shaders";
-import {
-    angleBetween,
-    blend,
-    conjugate,
-    FACE_NORMALS,
-    fromAxisAngle,
-    IDENTITY,
-    multiply,
-    rotate,
-    type Quat,
-    type Vec3,
-} from "./orientation";
-import { parseMove } from "./scramble-tracker";
-
-interface Shape {
-    axis: Vec3;
-    layers: number[];
-    angle: number;
-}
+import { CubeMotion, type Shape } from "./cube-motion";
+import { conjugate, FACE_NORMALS, fromAxisAngle, IDENTITY, multiply, rotate, type Quat, type Vec3 } from "./orientation";
 
 interface Demo {
     progress: string;
@@ -30,15 +13,6 @@ interface Demo {
 interface Program {
     program: WebGLProgram;
     uniform: (name: string) => WebGLUniformLocation | null;
-}
-
-const WHOLE: Shape = { axis: [1, 0, 0], layers: [], angle: 0 };
-
-interface Turn {
-    axis: number;
-    layer: number;
-    from: number;
-    start: number;
 }
 
 const PLASTIC: Record<string, Vec3> = {
@@ -58,9 +32,6 @@ const FLAT = 0.9;
 const GROUND_GAP = 0.02;
 const VIEW = multiply(fromAxisAngle([1, 0, 0], 0.737), fromAxisAngle([0, 1, 0], -0.52));
 const CORE_SIZE = 1.32;
-const TURN_MS = 180;
-const FOLLOW_MS = 45;
-const STILL = 0.0005;
 const DEMO_WAIT = 700;
 const DEMO_QUARTER = 650;
 const DEMO_GAP = 150;
@@ -117,8 +88,6 @@ function addGround(gl: WebGL2RenderingContext, program: WebGLProgram) {
     return array;
 }
 
-const axisVector = (axis: number): Vec3 => [0, 1, 2].map((i) => (i === axis ? 1 : 0)) as Vec3;
-
 export class CubeRenderer {
     #gl: WebGL2RenderingContext;
     #pieces!: ReturnType<typeof addMesh>[];
@@ -127,13 +96,10 @@ export class CubeRenderer {
     #ground!: Program;
     #groundArray!: WebGLVertexArrayObject;
     #facelets: string;
-    #target: Quat = IDENTITY;
-    #shown: Quat = IDENTITY;
-    #turn: Turn | null = null;
+    #motion = new CubeMotion();
     #demo: { parts: Part[]; start: number; speed: number } | null = null;
     #demoProgress = "";
     #dirty = true;
-    #lastFrame = 0;
     #calm: boolean;
 
     constructor(gl: WebGL2RenderingContext, facelets: string, calm: boolean) {
@@ -173,24 +139,20 @@ export class CubeRenderer {
         this.#dirty = true;
     }
 
-    set orientation(quat: Quat) {
-        this.#target = quat;
+    aim(quat: Quat, now: number) {
+        this.#motion.aim(quat, now);
     }
 
-    show(facelets: string, move: string | null, now: number) {
+    place(quat: Quat) {
+        this.#motion.place(quat);
+        this.#dirty = true;
+    }
+
+    show(facelets: string, moves: string[], now: number) {
         this.#facelets = facelets;
         this.#dirty = true;
-        if (!move || this.#calm) {
-            this.#turn = null;
-            return;
-        }
-        const { face, quarters } = parseMove(move);
-        const normal = FACE_NORMALS[face];
-        const axis = normal.findIndex((part) => part !== 0);
-        const layer = normal[axis];
-        const clockwise = quarters === 3 ? -1 : quarters;
-        const pending = this.#turn?.axis === axis && this.#turn.layer === layer ? this.#angle(now) : 0;
-        this.#turn = { axis, layer, from: pending + (layer * clockwise * Math.PI) / 2, start: now };
+        if (moves.length === 0 || this.#calm) this.#motion.stop();
+        else for (const move of moves) this.#motion.turn(move, now);
     }
 
     demonstrate(parts: Part[], speed: number, now: number) {
@@ -216,8 +178,9 @@ export class CubeRenderer {
         const { axis, layers, quarters } = parts[moving];
         const shape = {
             axis: axis.map(Math.round) as Vec3,
-            layers,
-            angle: ((progress[moving] % 1) * quarters * Math.PI) / 2,
+            angles: [-1, 0, 1].map((layer) =>
+                layers.includes(layer) ? ((progress[moving] % 1) * quarters * Math.PI) / 2 : 0,
+            ) as Vec3,
         };
         const rotations = PIECES.map((piece) =>
             parts.reduce<Quat>((rotation, { axis, layers, quarters }, i) => {
@@ -229,24 +192,9 @@ export class CubeRenderer {
         return { progress: progress.join(), rotations, shape };
     }
 
-    #angle(now: number): number {
-        if (!this.#turn) return 0;
-        const progress = Math.min(1, Math.max(0, (now - this.#turn.start) / TURN_MS));
-        return this.#turn.from * (1 - progress) ** 2;
-    }
-
     frame(now: number) {
-        const elapsed = Math.min(100, now - this.#lastFrame);
-        this.#lastFrame = now;
-        if (angleBetween(this.#shown, this.#target) > STILL) {
-            this.#shown = blend(this.#shown, this.#target, 1 - Math.exp(-elapsed / FOLLOW_MS));
-            this.#dirty = true;
-        }
-        if (this.#turn) {
-            this.#dirty = true;
-            if (now - this.#turn.start >= TURN_MS) this.#turn = null;
-        }
-        const demo = this.#turn ? null : this.#demoRotations(now);
+        if (this.#motion.step(now)) this.#dirty = true;
+        const demo = this.#motion.turning ? null : this.#demoRotations(now);
         const demoProgress = demo?.progress ?? "";
         if (demoProgress !== this.#demoProgress) this.#dirty = true;
         if (!this.#dirty || this.#gl.canvas.width === 0 || this.#gl.isContextLost()) return;
@@ -258,25 +206,18 @@ export class CubeRenderer {
     #draw(now: number, demo: Demo | null) {
         const gl = this.#gl;
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        const view = multiply(VIEW, this.#shown);
-        const turn = this.#turn;
-        const turned = turn && { axis: axisVector(turn.axis), layers: [turn.layer], angle: this.#angle(now) };
-        const shape = turned ?? demo?.shape ?? WHOLE;
-
+        const view = multiply(VIEW, this.#motion.orientation);
+        const shape = demo?.shape ?? this.#motion.shape(now);
         this.#drawGround(view, shape);
         gl.useProgram(this.#cube.program);
         this.#setShape(this.#cube, view, shape);
         this.#drawCore(view);
 
-        const turning = turned ? multiply(view, fromAxisAngle(turned.axis, turned.angle)) : view;
+        const layers = shape.angles.map((angle) => (angle === 0 ? view : multiply(view, fromAxisAngle(shape.axis, angle))));
+        const axis = shape.axis.findIndex((part) => part !== 0);
         gl.uniform1f(this.#uniform("size"), 1);
         for (const [i, piece] of PIECES.entries()) {
-            if (demo) {
-                this.#drawPiece(i, piece, multiply(view, demo.rotations[i]));
-                continue;
-            }
-            const moves = turn !== null && piece.position[turn.axis] === turn.layer;
-            this.#drawPiece(i, piece, moves ? turning : view);
+            this.#drawPiece(i, piece, demo ? multiply(view, demo.rotations[i]) : layers[piece.position[axis] + 1]);
         }
     }
 
@@ -284,17 +225,16 @@ export class CubeRenderer {
         return this.#cube.uniform(name);
     }
 
-    #setShape({ uniform }: Program, view: Quat, { axis, layers, angle }: Shape) {
+    #setShape({ uniform }: Program, view: Quat, { axis, angles }: Shape) {
         const gl = this.#gl;
         gl.uniform4fv(uniform("body"), view);
         gl.uniform3fv(uniform("turnAxis"), axis);
-        gl.uniform1f(uniform("turnAngle"), angle);
-        gl.uniform3fv(uniform("turnLayers"), [-1, 0, 1].map((layer) => (layers.includes(layer) ? 1 : 0)));
+        gl.uniform3fv(uniform("turnAngles"), angles);
     }
 
     #drawGround(view: Quat, shape: Shape) {
         const gl = this.#gl;
-        const up = rotate(conjugate(this.#shown), FACE_NORMALS.U);
+        const up = rotate(conjugate(this.#motion.outerOrientation), FACE_NORMALS.U);
         const reach = up.reduce((sum, part) => sum + Math.abs(part) * 1.5, 0);
         const flat = Math.max(0, (Math.max(...up.map(Math.abs)) - FLAT) / (1 - FLAT));
         if (flat === 0) return;
