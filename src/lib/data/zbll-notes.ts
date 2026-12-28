@@ -1,3 +1,4 @@
+import { algTokens } from "$lib/cube/alg-steps";
 import { invertAlg, stickersAfter } from "$lib/cube/cube-state";
 import { FACES, type Face } from "$lib/cube/orientation";
 import type { AlgCase, AlgSection } from "./types";
@@ -186,8 +187,15 @@ export const zbllNotes: Record<string, GroupNote> = {
     },
 };
 
-export function inNoteColors(section: AlgSection): AlgSection {
-    if (!zbllNotes[section.header]) return section;
-    const algorithms = section.algorithms.map((c) => (isCase(c) ? { ...c, setup: sameColors(c.setup ?? invertAlg(c.alg)) } : c));
+const moves = (alg: string) => algTokens(alg).filter((move) => !/^[xyz]/.test(move)).join(" ").replaceAll("2'", "2");
+
+export function asInNote(section: AlgSection): AlgSection {
+    const noted = zbllNotes[section.header]?.rows.flatMap((row) => row.cases) ?? [];
+    const algorithms = section.algorithms.map((c) => {
+        const same = isCase(c) && noted.find(({ name }) => name === c.name);
+        if (!same) return c;
+        const others = [c.alg, ...(c.alternatives ?? [])].filter((alg) => moves(alg) !== moves(same.alg));
+        return { ...c, alg: same.alg, setup: same.setup, alternatives: others };
+    });
     return { ...section, algorithms };
 }

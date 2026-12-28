@@ -4,7 +4,7 @@ import { invertAlg, stickersAfter } from "$lib/cube/cube-state";
 import { FACES } from "$lib/cube/orientation";
 import { isCase } from "./util";
 import { zbllSubsets } from "./zbll";
-import { edgesSeen, inNoteColors, RIGHT_SIDE, zbllNotes } from "./zbll-notes";
+import { asInNote, edgesSeen, RIGHT_SIDE, zbllNotes } from "./zbll-notes";
 
 const AUFS = ["", "U", "U2", "U'"];
 const FACE = (sticker: number) => FACES[Math.floor(sticker / 9)];
@@ -46,19 +46,17 @@ describe.each(Object.entries(zbllNotes))("the note for %s", (header, note) => {
         expect(solves(`${c.setup} ${c.alg}`)).toBe(true);
     });
 
-    it("draws the cards below in the same colours, and every formula ends as it did", () => {
-        const topLayer = (setup: string) => {
-            const faces = stickersAfter(`x2 ${setup}`).map(FACE);
-            return [0, 9, 18, 36, 45].flatMap((face) => faces.slice(face, face + (face ? 3 : 9))).join("");
-        };
-        const listedInColors = inNoteColors(sections.find((section) => section.header === header)!).algorithms.filter(isCase);
-        for (const [i, c] of listedInColors.entries()) {
-            expect(topLayer(c.setup!), c.name).toBe(topLayer(named(c.name).setup!));
-            for (const alg of [c.alg, ...(c.alternatives ?? [])]) {
-                const left = (setup: string) => AUFS.find((auf) => solves(`${setup} ${alg} ${auf}`));
-                expect(left(c.setup!), alg).toBeDefined();
-                expect(left(c.setup!), alg).toBe(left(listed[i].setup!));
-            }
+    it("puts its picture and its formula first on the cards below, and keeps the other formulas", () => {
+        const cards = asInNote(sections.find((section) => section.header === header)!).algorithms.filter(isCase);
+        expect(cards.map((c) => c.name)).toEqual(listed.map((c) => c.name));
+        for (const [i, c] of cards.entries()) {
+            const lines = [c.alg, ...c.alternatives!];
+            const before = [listed[i].alg, ...(listed[i].alternatives ?? [])];
+            expect([c.alg, c.setup]).toEqual([named(c.name).alg, named(c.name).setup]);
+            const plain = (algs: string[]) => new Set(algs.map((alg) => turns(alg).join(" ")));
+            expect(plain(lines)).toEqual(plain([named(c.name).alg, ...before]));
+            expect(plain(lines).size).toBe(lines.length);
+            for (const alg of lines) expect(AUFS.some((auf) => solves(`${c.setup} ${alg} ${auf}`)), alg).toBe(true);
         }
     });
 
