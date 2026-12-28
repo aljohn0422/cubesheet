@@ -6,15 +6,9 @@
     import { FACE_COLORS } from "$lib/cube/faces";
 
     const BODY = "#26282e";
-    const F2L_HIDDEN = "#747983";
     const UNSEEN = "unseen";
-    const ASKED = "asked";
-    const PAINT: Record<string, string> = {
-        ...FACE_COLORS,
-        [HIDDEN]: "#8a8f9a",
-        [UNSEEN]: "#e2e2e3",
-        [ASKED]: "#ffffff",
-    };
+    const PAINT: Record<string, string> = { ...FACE_COLORS, [HIDDEN]: "#8a8f9a", [UNSEEN]: "#e2e2e3" };
+    const F2L_HIDDEN = "#747983";
     const LIGHT: Record<string, { fill: string; opacity: number }> = {
         U: { fill: "#fff", opacity: 0.1 },
         F: { fill: "#000", opacity: 0.05 },
@@ -27,23 +21,17 @@
         arrow = "",
         size,
         only,
-        ask = [],
-    }: { setup: string; stage?: Stage; arrow?: string; size: number; only?: number[]; ask?: number[] } = $props();
+    }: { setup: string; stage?: Stage; arrow?: string; size: number; only?: number[] } = $props();
 
     const f2l = $derived(stage === "f2l");
     const layout = $derived(diagramLayout(f2l ? "corner" : "top"));
     const arrows = $derived(diagramArrows(arrow));
-
-    function colorAt(facelet: number, color: string) {
-        if (ask.includes(facelet)) return ASKED;
-        return !only || color === "D" || only.includes(facelet) ? color : UNSEEN;
-    }
-
     const colors = $derived.by(() => {
         const [state, stickers] = [stickersAfter(setup), stageStickers(stage)];
         const paths = new Map<string, string>();
         for (const { facelet, path } of layout.stickers) {
-            const color = colorAt(facelet, stickers[state[facelet]]);
+            const real = stickers[state[facelet]];
+            const color = !only || real === "D" || only.includes(facelet) ? real : UNSEEN;
             paths.set(color, (paths.get(color) ?? "") + path);
         }
         return [...paths];
@@ -58,7 +46,7 @@
         <path
             d={path}
             fill={f2l && color === HIDDEN ? F2L_HIDDEN : PAINT[color]}
-            stroke={color === "U" || color === ASKED ? F2L_HIDDEN : undefined}
+            stroke={color === "U" ? F2L_HIDDEN : undefined}
             stroke-width="0.05"
         />
     {/each}

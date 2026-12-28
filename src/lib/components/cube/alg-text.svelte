@@ -6,18 +6,12 @@
         current,
         mistake = false,
         onpick,
-        tinted,
-    }: { alg: string; current?: number[]; mistake?: boolean; onpick?: (index: number) => void; tinted?: (moves: string[]) => boolean } = $props();
+    }: { alg: string; current?: number[]; mistake?: boolean; onpick?: (index: number) => void } = $props();
 
     const LONGEST_UNBROKEN = 8;
 
-    const groups = $derived(
-        algGroups(alg).map((group) =>
-            group.bracketed && tinted?.(group.moves.map(({ text }) => text)) ? { ...group, bracketed: false, tint: true } : { ...group, tint: false },
-        ),
-    );
-    const groupClass = ({ bracketed, moves, tint }: AlgGroup & { tint: boolean }) =>
-        tint ? "alg-group alg-tint" : bracketed && moves.length <= LONGEST_UNBROKEN ? "alg-group" : "";
+    const groups = $derived(algGroups(alg));
+    const groupClass = ({ bracketed, moves }: AlgGroup) => (bracketed && moves.length <= LONGEST_UNBROKEN ? "alg-group" : "");
 
     function moveClass(index: number, marked: boolean) {
         if (marked) return `alg-move ${mistake ? "text-errata underline decoration-2 underline-offset-4" : "bg-brand"}`;

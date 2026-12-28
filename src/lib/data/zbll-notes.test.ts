@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { algGroups, algTokens } from "$lib/cube/alg-steps";
+import { algTokens } from "$lib/cube/alg-steps";
 import { invertAlg, stickersAfter } from "$lib/cube/cube-state";
 import { FACES } from "$lib/cube/orientation";
-import { EDGE_COLORS, edgesSeen, GUIDES, isSandwich, zbllNotes, type NoteCase } from "./zbll-notes";
 import { isCase } from "./util";
 import { zbllSubsets } from "./zbll";
+import { edgesSeen, RIGHT_SIDE, zbllNotes } from "./zbll-notes";
 
 const AUFS = ["", "U", "U2", "U'"];
 const FACE = (sticker: number) => FACES[Math.floor(sticker / 9)];
@@ -28,40 +28,54 @@ const sections = zbllSubsets.flatMap((subset) => subset.sections);
 
 describe.each(Object.entries(zbllNotes))("the note for %s", (header, note) => {
     const listed = sections.find((section) => section.header === header)!.algorithms.filter(isCase);
-    const cases = note.families.flatMap((family) => family.cases);
+    const cases = note.rows.flatMap((row) => row.cases);
+    const named = (name: string) => cases.find((c) => c.name === name)!;
 
     it("covers every case of the group once", () => {
-        expect(cases.map((c) => c.zbll).sort()).toEqual(listed.map((c) => c.name).sort());
+        expect(cases.map((c) => c.name).sort()).toEqual(listed.map((c) => c.name).sort());
+        expect(note.chains.flat().sort()).toEqual(cases.map((c) => c.name).sort());
     });
 
     it.each(cases.map((c) => [c.name, c] as const))("%s is the ZBLL case it names, and its algorithm solves it", (_, c) => {
-        expect(shape(c.setup!)).toBe(shape(listed.find(({ name }) => name === c.zbll)!.setup!));
+        expect(shape(c.setup!)).toBe(shape(listed.find(({ name }) => name === c.name)!.setup!));
         const solved = stickersAfter(`x2 ${c.setup} ${c.alg}`).map(FACE);
         for (let face = 0; face < 6; face++) expect(new Set(solved.slice(face * 9, face * 9 + 9)).size).toBe(1);
     });
 
-    it("shows every case from the same side, told apart by two edges", () => {
-        const corners = cases.map((c) => GUIDES.map((facelet) => FACE(stickersAfter(`x2 ${c.setup}`)[facelet])).join(""));
-        expect(new Set(corners).size).toBe(1);
-        const edges = cases.map((c) => edgesSeen(c));
-        expect(new Set(edges.map(({ right, front }) => right + front)).size).toBe(cases.length);
-        const known = EDGE_COLORS.map(({ face }) => face);
-        for (const { right, front } of edges) expect(known).toEqual(expect.arrayContaining([right, front]));
+    it("shows every case from the same side", () => {
+        const corners = RIGHT_SIDE.filter((facelet) => facelet !== 10);
+        const seen = cases.map((c) => corners.map((facelet) => FACE(stickersAfter(`x2 ${c.setup}`)[facelet])).join(""));
+        expect(new Set(seen).size).toBe(1);
     });
 
-    const related = note.families.flatMap(({ cases: [first, ...rest] }) => rest.map((c) => [c.name, first, c] as const));
-
-    it.each(related)("%s follows from the first algorithm of its family", (_, first: NoteCase, c: NoteCase) => {
-        const back = turns(invertAlg(first.alg));
-        const expected = { 倒轉: back, 反手: opposite(turns(first.alg)), 倒轉反手: opposite(back) }[c.relation!];
-        expect(turns(c.alg)).toEqual(expected);
+    it("finds the row by the right edge and the case by the front edge", () => {
+        for (const row of note.rows) {
+            const edges = row.cases.map(edgesSeen);
+            expect(edges.map(({ right }) => right)).toEqual(row.cases.map(() => row.right));
+            expect(new Set(edges.map(({ front }) => front)).size).toBe(row.cases.length);
+        }
     });
 
-    it("tints only turns of the bottom layer out and back", () => {
-        for (const { moves } of cases.flatMap((c) => algGroups(c.alg)).filter(({ bracketed, moves }) => bracketed && isSandwich(moves.map(({ text }) => text)))) {
-            const [out, , , , back] = moves.map(({ text }) => text);
-            expect(moves).toHaveLength(5);
-            expect(opposite([out])).toEqual([back]);
+    const related = cases.flatMap((c) => (c.from ? [[`${c.name} ${c.from.relation} ${c.from.name}`, c, c.from] as const] : []));
+
+    it.each(related)("%s, line by line and next to it in the chart", (_, c, from) => {
+        const first = named(from.name);
+        const lines = from.relation === "反手" ? first.lines.map((line) => opposite(turns(line))) : [...first.lines].reverse().map((line) => turns(invertAlg(line)));
+        expect(c.lines.map(turns)).toEqual(lines);
+
+        const place = (name: string) => {
+            const row = note.rows.findIndex(({ cases }) => cases.some((other) => other.name === name));
+            return [row, note.rows[row].cases.findIndex((other) => other.name === name)];
+        };
+        const [[row, column], [firstRow, firstColumn]] = [place(c.name), place(first.name)];
+        expect([row - firstRow, column - firstColumn].map(Math.abs).sort()).toEqual([0, 1]);
+    });
+
+    it("links every neighbour in a chain", () => {
+        for (const chain of note.chains) {
+            for (const [i, name] of chain.slice(1).entries()) {
+                expect([named(name).from?.name === chain[i], named(chain[i]).from?.name === name]).toContain(true);
+            }
         }
     });
 });

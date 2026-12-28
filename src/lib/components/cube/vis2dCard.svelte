@@ -11,10 +11,8 @@
         stage,
         arrow,
         rows = 1,
-        aside,
-        tinted,
         ...item
-    }: AlgCase & { stage?: Stage; rows?: number; aside?: string; tinted?: (moves: string[]) => boolean } = $props();
+    }: AlgCase & { stage?: Stage; rows?: number } = $props();
 
     const view = $derived(presentCase(item));
 </script>
@@ -34,15 +32,10 @@
             <CaseDiagram setup={view.main.setup} {stage} {arrow} size={80} />
             <div class="flex min-h-20 min-w-0 flex-1 flex-col justify-center">
                 <p class="flex items-baseline justify-between gap-3 text-base font-semibold leading-6 text-fg">
-                    <span>
-                        {name}
-                        {#if aside}
-                            <span class="ml-1 text-xs font-normal text-fg-2">{aside}</span>
-                        {/if}
-                    </span>
+                    {name}
                     {@render count(view.main)}
                 </p>
-                <p class="mt-0.5 text-balance text-base leading-[1.625rem]"><AlgText alg={view.main.alg} {tinted} /></p>
+                <p class="mt-0.5 text-balance text-base leading-[1.625rem]"><AlgText alg={view.main.alg} /></p>
             </div>
         </Dialog.Trigger>
         <CaseDialog title={name} line={view.main} {stage} />

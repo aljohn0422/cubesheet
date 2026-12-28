@@ -10,17 +10,22 @@ ZBLL has 472 cases in 40 subgroups, listed as plain algorithms. The user had dra
 ## Decision
 
 - **A subgroup can have a note**, written by hand in `$lib/data/zbll-notes.ts` and shown above its cases. Pi 5 is the first.
-- **One start position.** Every diagram of a note has the same corners in the same colours, so cases differ only in what has to be looked at. `sameColors` picks the `y` that puts those colours in place. The `y` in front of an algorithm is counted from that position.
-- **Recognition is two edges**, the ones on the right and front faces, which are the faces a solver sees. Each is one of four colours, named by the corners. The two can never be equal, so the table is 4×4 with an empty diagonal and 12 cases.
-- **Algorithms are chosen to follow from each other**, not to be the shortest. Pi 49 uses the inverse of Pi 59; the faster-looking one with `F` stays in the list below.
-- **Brackets match across a family**, so an inverse reads as the same blocks backwards.
-- **One building block is tinted**: `D' R U R' D` and its variants, in 9 of the 12 algorithms.
+- **One chart does both jobs.** The row is the right edge and the cell is the front edge, the two faces a solver sees. The rows and cells are ordered so that every related pair of cases is next to each other, and a pill on the line between them says 倒轉 or 反手. Six cells are tinted: those are memorised, the rest follow from a neighbour.
+- **One start position.** Every diagram has the same corners in the same colours. `sameColors` picks the `y` that puts those colours in place. The `y` in front of an algorithm is counted from that position.
+- **Algorithms are chosen to follow from each other**, not to be the shortest. Pi 49 uses the inverse of Pi 59; the one with `F` stays in the list below.
+- **Three lines per algorithm, cut at the same moves in a chain**, so an inverse reads as the same lines from the bottom up.
+- **On a phone the cells are one column in chain order**, because three columns of formulas do not fit. Related cases stay next to each other and the row heads are left out.
+
+## Tried and dropped
+
+- Two sections, 怎麼認 (a 4×4 table of the two edges) and 怎麼背 (cards per family, named 甲 to 己). Each case appeared twice, and the names were a detour between the picture and the algorithm.
+- Diagrams from the angle of the hand. The user found that the arrangement was the problem, not the single picture.
 
 ## Checks
 
-`zbll-notes.test.ts` checks that a note covers its subgroup once, that each algorithm solves the case it names, that all cases share the guide corners and differ in the two edges, and that each 倒轉 and 反手 is one, move by move.
+`zbll-notes.test.ts` checks that a note covers its subgroup once, that each algorithm solves the case it names, that rows and cells are told apart by the two edges, that each 倒轉 and 反手 is one, line by line, and that related cases are neighbours in the chart.
 
 ## Consequences
 
-- The relations can be computed for other subgroups. The recognition step has to be found for each one, and the table only fits a subgroup that is told apart by the right and front edges.
-- A family that spans subgroups needs one note for all of them. That is not built.
+- The relations can be computed for other subgroups, but the order of the chart has to be found for each one, and another subgroup may not have one where every related pair is adjacent.
+- A chain that spans subgroups needs one note for all of them. That is not built.
