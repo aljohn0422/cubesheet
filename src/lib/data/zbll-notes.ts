@@ -54,6 +54,155 @@ const noteCase = (name: string, alg: string, from?: NoteCase["from"]): NoteCase 
 const otherSide = (name: string, alg: string): NoteCase => ({ ...noteCase(name, alg), otherSide: true });
 
 export const zbllNotes: Record<string, GroupNote> = {
+    U6: {
+        rows: [
+            {
+                right: "L",
+                says: "三格同色",
+                cases: [
+                    noteCase("U 61", "y' R U R' U R U2 R' U R U2 R' U' R U' R'"),
+                    noteCase("U 62", "y R' U' R U' R' U2 R U' R' U2 R U R' U R", {
+                        name: "U 61",
+                        relation: "反手",
+                    }),
+                    noteCase("U 72", "y2 R U2 R' U' R U' R' L' U2 L U L' U L"),
+                ],
+            },
+            {
+                right: "B",
+                says: "中間是藍色",
+                cases: [
+                    noteCase("U 63", "y2 R U2 R' U' R U' R' U' R U R' U R U2 R'"),
+                    noteCase("U 68", "y R' U' R U' R U2 R2 U' R2 U' R2 U R", {
+                        name: "U 67",
+                        relation: "反手",
+                    }),
+                    noteCase("U 69", "y R' U' R U' R' U2 R2 U R' U R U2 R'", {
+                        name: "U 70",
+                        relation: "反手",
+                    }),
+                ],
+            },
+            {
+                right: "F",
+                says: "中間是綠色",
+                cases: [
+                    noteCase("U 65", "y2 R' U2 R U R' U R U R' U' R U' R' U2 R", {
+                        name: "U 63",
+                        relation: "反手",
+                    }),
+                    noteCase("U 67", "y' R U R' U R' U2 R2 U R2 U R2 U' R'"),
+                    noteCase("U 70", "y' R U R' U R U2 R2 U' R U' R' U2 R"),
+                ],
+            },
+            {
+                right: "R",
+                says: "中間是對面色",
+                cases: [
+                    noteCase("U 64", "y2 R' U2 R2 U R2 U R U' R U R' U' R U' R'", {
+                        name: "U 66",
+                        relation: "反手",
+                    }),
+                    noteCase("U 66", "y2 R U2 R2 U' R2 U' R' U R' U' R U R' U R"),
+                    noteCase("U 71", "y' R' U2 R U R' U R U2 R U2 R2 U' R2 U' R2 U2 R"),
+                ],
+            },
+        ],
+        chains: [
+            ["U 61", "U 62"],
+            ["U 72"],
+            ["U 63", "U 65"],
+            ["U 67", "U 68"],
+            ["U 70", "U 69"],
+            ["U 66", "U 64"],
+            ["U 71"],
+        ],
+    },
+    T6: {
+        rows: [
+            {
+                right: "L",
+                says: "三格同色",
+                cases: [
+                    noteCase("T 61", "R' U' R U' R' U2 R U R' U2 R U R' U R", {
+                        name: "T 62",
+                        relation: "反手",
+                    }),
+                    noteCase("T 62", "R U R' U R U2 R' U' R U2 R' U' R U' R'", {
+                        name: "U 61",
+                        relation: "倒轉",
+                    }),
+                    noteCase("T 72", "y2 L' U' L U' L' U2 L R U R' U R U2 R'", {
+                        name: "U 72",
+                        relation: "倒轉",
+                    }),
+                ],
+            },
+            {
+                right: "B",
+                says: "中間是藍色",
+                cases: [
+                    noteCase("T 63", "R U R' U R U' R' U R' U' R2 U' R2 U2 R", {
+                        name: "T 65",
+                        relation: "反手",
+                    }),
+                    noteCase("T 68", "R U R2 U' R2 U' R2 U2 R U' R U' R'", {
+                        name: "U 67",
+                        relation: "倒轉",
+                    }),
+                    noteCase("T 69", "y R U2 R' U' R U' R2 U2 R U R' U R", {
+                        name: "T 70",
+                        relation: "反手",
+                    }),
+                ],
+            },
+            {
+                right: "F",
+                says: "中間是綠色",
+                cases: [
+                    noteCase("T 65", "R' U' R U' R' U R U' R U R2 U R2 U2 R'", {
+                        name: "U 66",
+                        relation: "倒轉",
+                    }),
+                    noteCase("T 67", "R' U' R2 U R2 U R2 U2 R' U R' U R", {
+                        name: "T 68",
+                        relation: "反手",
+                    }),
+                    noteCase("T 70", "y' R' U2 R U R' U R2 U2 R' U' R U' R'", {
+                        name: "U 70",
+                        relation: "倒轉",
+                    }),
+                ],
+            },
+            {
+                right: "R",
+                says: "中間是對面色",
+                cases: [
+                    noteCase("T 64", "y R U2 R' U' R U' R' U R U R' U R U2 R'", {
+                        name: "U 63",
+                        relation: "倒轉",
+                    }),
+                    noteCase("T 66", "y' R' U2 R U R' U R U' R' U' R U' R' U2 R", {
+                        name: "T 64",
+                        relation: "反手",
+                    }),
+                    noteCase("T 71", "y R' U2 R2 U R2 U R2 U2 R' U2 R' U' R U' R' U2 R", {
+                        name: "U 71",
+                        relation: "倒轉",
+                    }),
+                ],
+            },
+        ],
+        chains: [
+            ["T 62", "T 61"],
+            ["T 72"],
+            ["T 64", "T 66"],
+            ["T 68", "T 67"],
+            ["T 70", "T 69"],
+            ["T 65", "T 63"],
+            ["T 71"],
+        ],
+    },
     U4: {
         rows: [
             {

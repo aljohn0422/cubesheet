@@ -16,7 +16,7 @@ ZBLL has 472 cases in 40 subgroups, listed as plain algorithms. The user had dra
 - **H3 and H4 show four cases twice.** These subgroups have 8 cases, and H looks the same after half a turn, so four of them can be met from either side. Both views have a cell, which fills all 12, with the same letter and the same moves after another `y`.
 - **L5 and L6 have two relations each that no order can put side by side** (every order of rows and cells was tried). On a wide screen the pill then stands beside the name and says which case it follows from, such as `L 54 倒轉`. On a phone the related cases are always next to each other.
 - **Five formulas are new** (U 27, U 55, L 53, L 55, L 59): the site had none that match their partner, so they are the 倒轉 or 反手 of a listed one. The listed formulas stay on the cards below. F moves have no 反手 here, because the mirror of `F` is `B'`, so those pairs use 倒轉.
-- **A subgroup whose relations lead to another one still has its own chart**, because a solver first sees which subgroup it is. U4 and T4 are the first such pair: 7 of their 24 cases are memorised, all in U4. A T4 cell says which U4 case it is the 倒轉 of, in a pill that links to that cell, and a chain has the same letter in both charts. Every T4 cell sits where the U4 case with the same number sits.
+- **A subgroup whose relations lead to another one still has its own chart**, because a solver first sees which subgroup it is. U4–T4 and U6–T6 are done: 7 of the 24 cases in each pair are memorised, all in the U subgroup. A T4 cell says which U4 case it is the 倒轉 of, in a pill that links to that cell, and a chain has the same letter in both charts. Every T4 cell sits where the U4 case with the same number sits, and likewise in T6 and U6.
 - **Chains are lettered A, B, C** in the order of the chart, by the user's choice (not 甲乙丙). The letters are in the text face and formulas in the mono face, so `B`, `D` and `F` do not read as moves.
 - **One start position.** Every diagram has the same corners in the same colours. `sameColors` picks the `y` that puts those colours in place. The `y` in front of an algorithm is counted from that position. The cards below the chart are drawn from it too, so where the site drew a group from another side (T3 and T5), the `y` in front of every other formula on the card is worked out again.
 - **Algorithms are chosen to follow from each other**, not to be the shortest. Pi 49 uses the inverse of Pi 59; the one with `F` stays in the list below.
@@ -34,4 +34,4 @@ ZBLL has 472 cases in 40 subgroups, listed as plain algorithms. The user had dra
 
 ## Consequences
 
-- The other 28 subgroups with relations to another one do not have a note yet.
+- The other 26 subgroups with relations to another one do not have a note yet.
