@@ -29,9 +29,9 @@ describe("pieces", () => {
 });
 
 describe("meshes", () => {
-    it.each([
+    it.each<[string, Float32Array]>([
         ["core", roundedCube(0.5, 0.1, 3)],
-        ...PIECES.map((piece) => [`piece ${piece.position}`, pieceMesh(piece.position)] as const),
+        ...PIECES.map((piece) => [`piece ${piece.position}`, pieceMesh(piece.position)] as [string, Float32Array]),
     ])("%s faces outward everywhere and stays inside its size", (_, mesh) => {
         for (let i = 0; i < mesh.length; i += 18) {
             const [a, b, c] = [0, 6, 12].map((at) => [...mesh.slice(i + at, i + at + 3)]);
