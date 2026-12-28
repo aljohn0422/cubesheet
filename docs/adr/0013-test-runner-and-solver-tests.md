@@ -37,8 +37,15 @@ The repo had no test runner. The cross solver was rewritten heavily in each of i
 - Every case has a name, and its algorithm, displayed algorithm, setup and alternatives are text cubing.js can parse. No section lists a case twice.
 - Looking a case up by name (`lookup`, and `picker` built on it) throws on a name that does not exist. A typo in a data file or a teaching figure therefore fails when the module loads, and the build fails with it, instead of drawing an empty card and counting it.
 
+### Blindfold tests (`src/lib/blindfold/blindfold.test.ts`)
+- The cube model came from another project with no tests ([0007](0007-blindfold-trainer-model.md)). The tests compare it with cubing.js on every turn and on seeded scrambles. The sticker layout and the Speffz letters are written out in the test, not imported, and the results of `R` and `U` are written out by hand so the comparison itself has a fixed point.
+- On every scramble a trace must send each sticker to where cubing.js says it belongs, visit each displaced piece once, start at the buffer when the buffer piece is away, and list exactly the pieces that are home but turned.
+- The recognition drill must show every sticker from all four angles and never a mirrored corner.
+
+### Every push is checked (`.github/workflows/check.yml`)
+GitHub Actions runs lint, the type check, the tests and the build on every push to any branch. A newer push to the same branch cancels the older run. It only reports: nothing blocks a merge unless the repository's branch rules require it.
+
 ## Consequences
 
 - Changing the cost rule, `MAX_SOLUTIONS` or the hold rotation means changing the test and the record that decided it.
-- There is no CI workflow, so the tests run only when someone runs `npm test`.
 - The page's own flow (drawing scrambles until one qualifies, dropping overtaken requests) is not covered. It stays in the page until a second caller or the XCross cut-off from 0012 gives it a reason to move.
