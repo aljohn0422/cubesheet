@@ -41,6 +41,57 @@ export function bestSingle(results: readonly Result[]): number | null {
     return best;
 }
 
+export interface AverageWindow {
+    average: number;
+    start: number;
+    end: number;
+}
+
+export function bestAverage(results: readonly Result[], n: number): AverageWindow | null {
+    let best: AverageWindow | null = null;
+    for (let end = n; end <= results.length; end++) {
+        const value = average(results.slice(end - n, end));
+        if (typeof value === "number" && (best === null || value < best.average)) best = { average: value, start: end - n, end };
+    }
+    return best;
+}
+
+export type Target = { kind: "more"; count: number } | { kind: "any" } | { kind: "never" } | { kind: "within"; ms: number };
+
+function withinShown(limit: number): Target {
+    const ms = Math.floor((limit - 9) / 10) * 10;
+    return ms > 0 ? { kind: "within", ms } : { kind: "never" };
+}
+
+export function singleTarget(best: number | null): Target {
+    return best === null ? { kind: "more", count: 1 } : withinShown(best - 1);
+}
+
+export function averageTarget(results: readonly Result[], n: number, best: number | null): Target {
+    if (results.length < n) return { kind: "more", count: n - results.length };
+    const kept = results.slice(-(n - 1));
+    const beats = (time: number) => {
+        const value = average([...kept, time]);
+        return typeof value === "number" && (best === null || value < best);
+    };
+    if (!beats(0)) return { kind: "never" };
+    let low = 0;
+    let high = (best ?? 0) * n;
+    if (beats(high)) return { kind: "any" };
+    while (high - low > 1) {
+        const middle = Math.floor((low + high) / 2);
+        if (beats(middle)) low = middle;
+        else high = middle;
+    }
+    return withinShown(low);
+}
+
+export function formatTarget(target: Target): string {
+    if (target.kind === "more") return `再 ${target.count} 次`;
+    if (target.kind === "any") return "都可以";
+    return target.kind === "never" ? "—" : formatMs(target.ms);
+}
+
 export interface SessionStats {
     ao5: Result | null;
     ao12: Result | null;

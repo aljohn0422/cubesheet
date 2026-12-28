@@ -12,6 +12,7 @@ export interface Chapter {
     wide?: boolean;
     lede?: string;
     fullscreen?: boolean;
+    subpages?: { title: string; url: string }[];
 }
 
 export interface NavGroup {
@@ -98,6 +99,7 @@ export const navGroups: NavGroup[] = [
                 url: "/timer",
                 summary: "按住空白鍵或螢幕，放開開始計時。",
                 fullscreen: true,
+                subpages: [{ title: "成績", url: "/timer/results" }],
             },
         ],
     },
@@ -110,8 +112,11 @@ export const chapterPages = [
 
 export function findNav(pathname: string) {
     for (const group of navGroups) {
-        const item = group.items.find((item) => item.url === pathname);
-        if (item) return { group, item };
+        for (const item of group.items) {
+            if (item.url === pathname) return { group, item };
+            const subpage = item.subpages?.find((page) => page.url === pathname);
+            if (subpage) return { group, item: { ...item, ...subpage } };
+        }
     }
     return undefined;
 }

@@ -1,16 +1,31 @@
 <script lang="ts">
     import { onMount } from "svelte";
-    import { Check, ChevronDown, ChevronUp, House, Moon, RotateCw, Sun } from "lucide-svelte";
+    import { ChevronDown, ChevronRight, ChevronUp, House, Moon, RotateCw, Sun } from "lucide-svelte";
+    import SessionMenu from "$lib/components/timer/session-menu.svelte";
+    import SolveButtons from "$lib/components/timer/solve-buttons.svelte";
+    import TimerFonts from "$lib/components/timer/timer-fonts.svelte";
     import { tap } from "$lib/timer/haptics";
     import { elapsed, HOLD_MS, REST, step, type Input, type Phase } from "$lib/timer/machine";
-    import { localPrefs, type RecentWindow, type Theme } from "$lib/timer/prefs";
-    import { IndexedDbRepository } from "$lib/timer/repository";
+    import type { RecentWindow } from "$lib/timer/prefs";
     import { ScrambleQueue } from "$lib/timer/scrambles";
-    import { MAX_NAME_LENGTH, type EventId } from "$lib/timer/schema";
-    import { formatMs, formatResult, formatSolve, result, trimmedIndexes } from "$lib/timer/stats";
-    import { openTimerStore, type TimerStore } from "$lib/timer/store.svelte";
+    import type { Solve } from "$lib/timer/schema";
+    import {
+        averageTarget,
+        bestAverage,
+        formatMs,
+        formatResult,
+        formatSolve,
+        formatTarget,
+        result,
+        singleTarget,
+        trimmedIndexes,
+    } from "$lib/timer/stats";
+    import { sharedTimerStore } from "$lib/timer/shared";
+    import type { TimerStore } from "$lib/timer/store.svelte";
+    import "$lib/timer/theme.css";
+    import { timerTheme } from "$lib/timer/theme.svelte";
 
-    const EVENT_LABEL: Record<EventId, string> = { "333": "3×3" };
+    const KIND_LABEL = { now: "目前", best: "最佳" };
     const PLACEHOLDER_SCRAMBLE = "R2 U' F2 D B2 L2 U2 R' F' U2 L F2 R U' B D2 R' F2 U2 L";
 
     let store = $state<TimerStore>();
@@ -25,9 +40,6 @@
     const queue = new ScrambleQueue();
 
     let menuOpen = $state(false);
-    let menuMode = $state<"list" | "new" | "rename">("list");
-    let draft = $state("");
-    let menuBox = $state<HTMLElement>();
 
     let copied = $state(false);
     let copiedTimer: ReturnType<typeof setTimeout> | undefined;
@@ -54,26 +66,10 @@
         }
     }
 
-    let systemDark = $state(false);
-    let savedTheme = $state<Theme>("system");
-    const theme = $derived<Theme>(store?.prefs.theme ?? savedTheme);
-    const dark = $derived(theme === "dark" || (theme === "system" && systemDark));
+    const theme = timerTheme(() => store);
 
     onMount(() => {
-        savedTheme = localPrefs.read().theme;
-        const query = matchMedia("(prefers-color-scheme: dark)");
-        systemDark = query.matches;
-        const follow = (e: MediaQueryListEvent) => (systemDark = e.matches);
-        query.addEventListener("change", follow);
-        return () => query.removeEventListener("change", follow);
-    });
-
-    function toggleTheme() {
-        store?.setTheme(dark ? "light" : "dark");
-    }
-
-    onMount(() => {
-        openTimerStore(() => new IndexedDbRepository(), localPrefs).then((opened) => {
+        sharedTimerStore().then((opened) => {
             store = opened.store;
             loadFailed = !opened.persistent;
         });
@@ -152,13 +148,7 @@
 
     function onkeydown(e: KeyboardEvent) {
         if (sheetOpen) return;
-        if (menuOpen) {
-            if (e.key !== "Escape") return;
-            if (menuMode !== "list") menuMode = "list";
-            else closeMenu(true);
-            return;
-        }
-        if (isTyping(e)) return;
+        if (menuOpen || isTyping(e)) return;
         if (phase.name === "running") {
             e.preventDefault();
             feed({ type: "press", at: e.timeStamp });
@@ -193,22 +183,19 @@
     }
 
     function windowDown(e: PointerEvent) {
-        if (menuOpen && menuBox && !menuBox.contains(e.target as Node)) closeMenu();
         if (phase.name === "running") feed({ type: "press", at: e.timeStamp });
     }
 
-    function withSolve(action: (s: TimerStore, id: string) => void) {
-        if (store && shown) action(store, shown.id);
-    }
-
     let undoId = $state<string | null>(null);
+    let undoShown = false;
     let undoTimer: ReturnType<typeof setTimeout> | undefined;
 
-    function deleteShown() {
-        if (!store || !shown) return;
-        const id = shown.id;
+    function deleteSolve(id: string) {
+        if (!store) return;
         store.deleteSolve(id);
-        shownId = null;
+        undoShown = shownId === id;
+        if (undoShown) shownId = null;
+        pickedId = null;
         undoId = id;
         clearTimeout(undoTimer);
         undoTimer = setTimeout(() => (undoId = null), 4000);
@@ -217,7 +204,8 @@
     function undoDelete() {
         if (!store || !undoId) return;
         store.restoreSolve(undoId);
-        shownId = undoId;
+        if (undoShown) shownId = undoId;
+        pickedId = undoId;
         undoId = null;
         clearTimeout(undoTimer);
     }
@@ -226,58 +214,63 @@
         store?.setWindow(recentWindow === w ? "none" : w);
     }
 
-    function openMenu() {
-        menuMode = "list";
-        menuOpen = !menuOpen;
-    }
-
-    let menuButton = $state<HTMLButtonElement>();
-
-    function closeMenu(refocus = false) {
-        menuOpen = false;
-        menuMode = "list";
-        if (refocus) menuButton?.focus();
-    }
-
-    function leaveMenu(e: FocusEvent) {
-        const next = e.relatedTarget as Node | null;
-        if (menuOpen && next && !menuBox?.contains(next)) closeMenu();
-    }
-
-    function startDraft(mode: "new" | "rename") {
-        menuMode = mode;
-        draft = mode === "rename" ? (store?.current?.name ?? "") : "";
-    }
-
-    function submitDraft(e: SubmitEvent) {
-        e.preventDefault();
-        if (!store || !draft.trim()) return;
-        if (menuMode === "new") store.createSession(draft);
-        else if (store.current) store.renameSession(store.current.id, draft);
-        shownId = null;
-        closeMenu();
-    }
-
-    function pickSession(id: string) {
-        store?.selectSession(id);
-        shownId = null;
-        closeMenu();
-    }
-
-    function deleteSession() {
-        const current = store?.current;
-        if (!store || !current) return;
-        const count = store.currentSolves.length;
-        if (!confirm(`刪除「${current.name}」和裡面的 ${count} 次成績？`)) return;
-        store.deleteSession(current.id);
-        shownId = null;
-        closeMenu();
-    }
-
     let sheet = $state<HTMLDialogElement>();
     let sheetOpen = $state(false);
 
+    let pickedId = $state<string | null>(null);
+    const picked = $derived.by(() => {
+        const solves = store?.currentSolves ?? [];
+        const at = pickedId ? solves.findIndex((s) => s.id === pickedId) : -1;
+        const index = at >= 0 ? at : solves.length - 1;
+        return index >= 0 ? { solve: solves[index], number: index + 1 } : null;
+    });
+
+    function pick(id: string) {
+        pickedId = id;
+        undoId = null;
+    }
+
+    type AverageSize = 5 | 12;
+    type AverageKind = "now" | "best";
+    let look = $state<{ n: AverageSize; kind: AverageKind }>({ n: 12, kind: "now" });
+
+    const sheetStats = $derived.by(() => {
+        if (!store || !sheetOpen) return null;
+        const solves = store.currentSolves;
+        const results = solves.map(result);
+        const best = store.stats.best;
+        const averages = ([5, 12] as const).map((n) => {
+            const fastest = bestAverage(results, n);
+            return {
+                n,
+                now: n === 5 ? store!.stats.ao5 : store!.stats.ao12,
+                best: fastest?.average ?? null,
+                windows: { now: results.length < n ? null : { start: results.length - n, end: results.length }, best: fastest },
+                target: formatTarget(averageTarget(results, n, fastest?.average ?? null)),
+            };
+        });
+        const chosen = averages.find((a) => a.n === look.n)!;
+        const range = chosen.windows[look.kind];
+        const { start, end } = range ?? { start: Math.max(0, solves.length - look.n), end: solves.length };
+        const trimmed = range ? trimmedIndexes(results.slice(start, end)) : new Set<number>();
+        return {
+            count: solves.length,
+            latest: solves.at(-1),
+            best: best === null ? undefined : solves[results.indexOf(best)],
+            singleTarget: formatTarget(singleTarget(best)),
+            averages,
+            title: range ? `${KIND_LABEL[look.kind]} ao${look.n} 的 ${look.n} 次` : solves.length ? `目前 ${solves.length} 次` : "",
+            made: solves.slice(start, end).map((solve, i) => ({
+                id: solve.id,
+                number: start + i + 1,
+                text: formatSolve(solve),
+                trimmed: trimmed.has(i),
+            })),
+        };
+    });
+
     function openSheet() {
+        pickedId = null;
         sheet?.showModal();
         sheetOpen = true;
     }
@@ -300,159 +293,46 @@
         return () => wide.removeEventListener("change", closeSheet);
     });
 
-    function focusOnMount(node: HTMLInputElement) {
-        node.focus();
-        node.select();
-    }
-
     const statCells = $derived([
         { key: "ao5" as const, label: "ao5", value: formatResult(stats?.ao5 ?? null) },
         { key: "ao12" as const, label: "ao12", value: formatResult(stats?.ao12 ?? null) },
         { key: null, label: "最佳", value: formatResult(stats?.best ?? null) },
-        { key: null, label: "次數", value: String(stats?.count ?? 0) },
+        { key: null, label: "次數", value: String(stats?.count ?? 0), href: "/timer/results" },
     ]);
 </script>
 
-<svelte:head>
-    <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Martian+Mono:wght@500;600;700&display=swap"
-    />
-</svelte:head>
+<TimerFonts />
 
 <svelte:window {onkeydown} {onkeyup} onpointerdown={windowDown} onpointerup={(e) => feed({ type: "release", at: e.timeStamp })} onpointercancel={() => feed({ type: "cancel" })} />
 
-{#snippet solveActions()}
-    {#if phase.name === "rest" && undoId && !shown}
-        <span class="undo-note muted">已刪除</span>
-        <button type="button" class="text-button strong" onclick={undoDelete}>復原</button>
-    {:else if phase.name === "rest" && shown && store}
-        <button type="button" class="text-button" class:on={shown.penalty === "+2"} aria-pressed={shown.penalty === "+2"} onclick={() => withSolve((s, id) => s.togglePenalty(id, "+2"))}>+2</button>
-        <button type="button" class="text-button" class:on={shown.penalty === "DNF"} aria-pressed={shown.penalty === "DNF"} onclick={() => withSolve((s, id) => s.togglePenalty(id, "DNF"))}>DNF</button>
-        <button
-            type="button"
-            class="tool-button"
-            class:on={shown.favorite}
-            aria-pressed={shown.favorite}
-            aria-label={shown.favorite ? "取消最愛" : "加入最愛"}
-            onclick={() => withSolve((s, id) => s.toggleFavorite(id))}
+{#snippet singleCell(kind: AverageKind, solve: Solve | undefined)}
+    <td class={kind}>
+        <button type="button" aria-label="{KIND_LABEL[kind]}單次 {solve ? formatSolve(solve) : '—'}，選這一次" disabled={!solve} onclick={() => solve && pick(solve.id)}
+            >{solve ? formatSolve(solve) : "—"}</button
         >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill={shown.favorite ? "currentColor" : "none"} stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"
-                ><path d="M12 3.6l2.55 5.2 5.75.85-4.15 4.05.98 5.7L12 16.7l-5.13 2.7.98-5.7L3.7 9.65l5.75-.85z" /></svg
-            >
-        </button>
-        <button type="button" class="tool-button" aria-label="刪除這次成績" onclick={deleteShown}>
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-                ><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" /></svg
-            >
-        </button>
-    {/if}
+    </td>
 {/snippet}
 
-{#snippet recentSolves()}
-    {#if recent.length}
-        <ol class="recent" aria-label="最近 {recent.length} 次成績">
-            {#each recent as r (r.id)}
-                <li class:muted={r.trimmed}>{r.trimmed ? `(${r.text})` : r.text}</li>
-            {/each}
-        </ol>
-    {/if}
-{/snippet}
-
-{#snippet statGrid()}
-    <section class="stats" aria-label="統計">
-        {#each statCells as cell (cell.label)}
-            <div class="stat">
-                <span class="stat-label">
-                    {cell.label}
-                    {#if cell.key}
-                        {@const on = recentWindow === cell.key}
-                        <button
-                            type="button"
-                            class="eye"
-                            class:on
-                            aria-pressed={on}
-                            aria-label="{on ? '隱藏' : '顯示'}計入 {cell.label} 的成績"
-                            onclick={() => toggleWindow(cell.key!)}
-                        >
-                            {#if on}
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-                                    ><path d="M2.5 12C5 7.8 8.2 5.8 12 5.8s7 2 9.5 6.2C19 16.2 15.8 18.2 12 18.2S5 16.2 2.5 12z" /><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none" /></svg
-                                >
-                            {:else}
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-                                    ><path d="M3 10.5c2.5 3.2 5.5 4.8 9 4.8s6.5-1.6 9-4.8" /><path d="M6.6 14.2 5.3 16.4M12 15.4v2.6M17.4 14.2l1.3 2.2" /></svg
-                                >
-                            {/if}
-                        </button>
-                    {/if}
-                </span>
-                <span class="stat-value">{cell.value}</span>
-            </div>
-        {/each}
-    </section>
+{#snippet undoButtons()}
+    <span class="undo-note muted">已刪除</span>
+    <button type="button" class="text-button strong" onclick={undoDelete}>復原</button>
 {/snippet}
 
 <div
-    class="timer-page"
+    class="timer-page timer-theme"
     class:is-running={running}
-    data-theme={theme}
+    data-theme={theme.name}
     role="presentation"
     onselectstart={(e) => isTyping(e) || e.preventDefault()}
     oncontextmenu={(e) => isTyping(e) || e.preventDefault()}
     ondragstart={(e) => e.preventDefault()}
 >
     <header class="top">
-        <div class="session" bind:this={menuBox} onfocusout={leaveMenu}>
-            <button
-                type="button"
-                class="session-button"
-                bind:this={menuButton}
-                aria-expanded={menuOpen}
-                aria-controls="session-menu"
-                onclick={openMenu}
-                disabled={!store}
-            >
-                <span class="muted">{EVENT_LABEL[store?.current?.event ?? "333"]}</span>
-                <span class="session-name">{store?.current?.name ?? ""}</span>
-                <span class="muted"><ChevronDown class="size-4" aria-hidden="true" /></span>
-            </button>
-
-            {#if menuOpen && store}
-                <div id="session-menu" class="menu">
-                    {#if menuMode === "list"}
-                        <ul>
-                            {#each store.liveSessions as s (s.id)}
-                                <li>
-                                    <button type="button" class="menu-item" aria-current={s.id === store.current?.id} onclick={() => pickSession(s.id)}>
-                                        <span class="truncate">{s.name}</span>
-                                        {#if s.id === store.current?.id}<Check class="size-4" aria-hidden="true" />{/if}
-                                    </button>
-                                </li>
-                            {/each}
-                        </ul>
-                        <div class="menu-actions">
-                            <button type="button" class="menu-item" onclick={() => startDraft("new")}>新增</button>
-                            <button type="button" class="menu-item" onclick={() => startDraft("rename")}>重新命名</button>
-                            <button type="button" class="menu-item danger" onclick={deleteSession}>刪除</button>
-                        </div>
-                    {:else}
-                        <form class="menu-form" onsubmit={submitDraft}>
-                            <label class="sr-only" for="session-draft">{menuMode === "new" ? "新 session 名稱" : "session 名稱"}</label>
-                            <input id="session-draft" bind:value={draft} maxlength={MAX_NAME_LENGTH} autocomplete="off" use:focusOnMount />
-                            <div class="menu-form-actions">
-                                <button type="button" class="text-button" onclick={() => (menuMode = "list")}>取消</button>
-                                <button type="submit" class="text-button strong" disabled={!draft.trim()}>{menuMode === "new" ? "新增" : "儲存"}</button>
-                            </div>
-                        </form>
-                    {/if}
-                </div>
-            {/if}
-        </div>
+        <SessionMenu {store} bind:open={menuOpen} onswitch={() => (shownId = null)} />
 
         <div class="top-tools">
-            <button type="button" class="tool-button" aria-label={dark ? "切換成淺色" : "切換成深色"} onclick={toggleTheme} disabled={!store}>
-                {#if dark}<Sun class="size-5" aria-hidden="true" />{:else}<Moon class="size-5" aria-hidden="true" />{/if}
+            <button type="button" class="tool-button" aria-label={theme.dark ? "切換成淺色" : "切換成深色"} onclick={theme.toggle} disabled={!store}>
+                {#if theme.dark}<Sun class="size-5" aria-hidden="true" />{:else}<Moon class="size-5" aria-hidden="true" />{/if}
             </button>
             <a href="/" class="tool-button" aria-label="回筆記首頁"><House class="size-5" aria-hidden="true" /></a>
         </div>
@@ -482,6 +362,7 @@
 
     <div
         class="surface {timerTone}"
+        class:covered={sheetOpen}
         role="timer"
         aria-live="off"
         aria-label="計時器：按住空白鍵或螢幕，放開開始，再按一下停止"
@@ -490,11 +371,57 @@
         <span class="digits">{display}{#if plusTwo}<span class="plus">+</span>{/if}</span>
     </div>
 
-    <div class="actions">{@render solveActions()}</div>
+    <div class="actions">
+        {#if phase.name === "rest" && undoId && !shown}
+            {@render undoButtons()}
+        {:else if phase.name === "rest" && shown}
+            <SolveButtons {store} solve={shown} ondelete={deleteSolve} />
+        {/if}
+    </div>
 
     <div class="bottom">
-        {@render recentSolves()}
-        {@render statGrid()}
+        {#if recent.length}
+            <ol class="recent" aria-label="最近 {recent.length} 次成績">
+                {#each recent as r (r.id)}
+                    <li class:muted={r.trimmed}>{r.trimmed ? `(${r.text})` : r.text}</li>
+                {/each}
+            </ol>
+        {/if}
+        <section class="stats" aria-label="統計">
+            {#each statCells as cell (cell.label)}
+                <div class="stat">
+                    <span class="stat-label">
+                        {#if cell.href}
+                            <a href={cell.href} class="stat-link" aria-label="看全部 {cell.value} 次成績">{cell.label}<ChevronRight class="size-3.5" aria-hidden="true" /></a>
+                        {:else}
+                            {cell.label}
+                        {/if}
+                        {#if cell.key}
+                            {@const on = recentWindow === cell.key}
+                            <button
+                                type="button"
+                                class="eye"
+                                class:on
+                                aria-pressed={on}
+                                aria-label="{on ? '隱藏' : '顯示'}計入 {cell.label} 的成績"
+                                onclick={() => toggleWindow(cell.key!)}
+                            >
+                                {#if on}
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+                                        ><path d="M2.5 12C5 7.8 8.2 5.8 12 5.8s7 2 9.5 6.2C19 16.2 15.8 18.2 12 18.2S5 16.2 2.5 12z" /><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none" /></svg
+                                    >
+                                {:else}
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+                                        ><path d="M3 10.5c2.5 3.2 5.5 4.8 9 4.8s6.5-1.6 9-4.8" /><path d="M6.6 14.2 5.3 16.4M12 15.4v2.6M17.4 14.2l1.3 2.2" /></svg
+                                    >
+                                {/if}
+                            </button>
+                        {/if}
+                    </span>
+                    <span class="stat-value">{cell.value}</span>
+                </div>
+            {/each}
+        </section>
     </div>
 
     <button type="button" class="strip" aria-haspopup="dialog" aria-label="成績：ao5 {statCells[0].value}，ao12 {statCells[1].value}" onclick={openSheet} disabled={!store}>
@@ -509,39 +436,85 @@
             <button type="button" class="tool-button sheet-close" aria-label="收起成績" onclick={closeSheet}>
                 <ChevronDown class="size-5" aria-hidden="true" />
             </button>
-            {@render statGrid()}
-            {@render recentSolves()}
-            <div class="sheet-actions">{@render solveActions()}</div>
+            {#if sheetStats}
+                <div class="picked">
+                    {#if undoId && !pickedId}
+                        {@render undoButtons()}
+                    {:else if picked}
+                        <div class="picked-solve">
+                            <span class="small-label">第 {picked.number} 次</span>
+                            <span class="picked-time" class:long={formatSolve(picked.solve).length > 6}>{formatSolve(picked.solve)}</span>
+                        </div>
+                        <div class="picked-actions"><SolveButtons {store} solve={picked.solve} ondelete={deleteSolve} /></div>
+                    {:else}
+                        <span class="undo-note muted">還沒有成績</span>
+                    {/if}
+                </div>
+
+                <table class="compare">
+                    <thead>
+                        <tr>
+                            <th scope="col"><a href="/timer/results" class="all-solves" aria-label="看全部 {sheetStats.count} 次成績">共 {sheetStats.count} 次<ChevronRight class="size-3.5" aria-hidden="true" /></a></th>
+                            <th scope="col">目前</th>
+                            <th scope="col">最佳</th>
+                            <th scope="col">下次要</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <th scope="row">單次</th>
+                            {@render singleCell("now", sheetStats.latest)}
+                            {@render singleCell("best", sheetStats.best)}
+                            <td class="target">{sheetStats.singleTarget}</td>
+                        </tr>
+                        {#each sheetStats.averages as a (a.n)}
+                            <tr>
+                                <th scope="row">ao{a.n}</th>
+                                {#each ["now", "best"] as const as kind (kind)}
+                                    {@const on = look.n === a.n && look.kind === kind && a.windows[kind] !== null}
+                                    <td class={kind}>
+                                        <button
+                                            type="button"
+                                            class:on
+                                            aria-pressed={on}
+                                            aria-label="{KIND_LABEL[kind]} ao{a.n} {formatResult(a[kind])}，看是哪幾次"
+                                            disabled={a.windows[kind] === null}
+                                            onclick={() => (look = { n: a.n, kind })}>{formatResult(a[kind])}</button
+                                        >
+                                    </td>
+                                {/each}
+                                <td class="target">{a.target}</td>
+                            </tr>
+                        {/each}
+                    </tbody>
+                </table>
+
+                <div>
+                    <p class="small-label" id="made-title">{sheetStats.title}</p>
+                    <ol class="made" aria-labelledby="made-title">
+                        {#each sheetStats.made as m (m.id)}
+                            {@const on = !undoId && picked?.solve.id === m.id}
+                            <li>
+                                <button type="button" class:on class:muted={m.trimmed} aria-pressed={on} aria-label="第 {m.number} 次，{m.text}" onclick={() => pick(m.id)}
+                                    >{m.trimmed ? `(${m.text})` : m.text}</button
+                                >
+                            </li>
+                        {/each}
+                    </ol>
+                </div>
+            {/if}
         </div>
     </dialog>
 </div>
 
 <style>
     .timer-page {
-        --bg: light-dark(#fafafa, #282c34);
-        --ink: light-dark(#383a42, #dcdfe4);
-        --muted: light-dark(#696c77, #9da5b4);
-        --line: light-dark(#e5e5e6, #3e4451);
-        --panel: light-dark(#ffffff, #21252b);
-        --hover: light-dark(rgb(56 58 66 / 0.06), rgb(220 223 228 / 0.08));
-        --hold: light-dark(oklab(63.91% 0.1577 0.0851), oklab(67.09% 0.1385 0.0423));
-        --ready: light-dark(oklab(63.81% -0.114 0.0845), oklab(76.83% -0.0752 0.0807));
-        --star: light-dark(#c18401, #e5c07b);
-        --danger: light-dark(#ca1243, #e88a92);
-        --focus: light-dark(#a16207, #e5c07b);
-        --shadow: light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.45));
-        --ui: "Inter Tight", "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
-        --mono: "Martian Mono", ui-monospace, monospace;
         position: relative;
         min-height: 100dvh;
         display: flex;
         flex-direction: column;
         padding: clamp(16px, 3vw, 32px) clamp(20px, 4vw, 48px) clamp(28px, 5vh, 56px);
-        background: var(--bg);
-        color: var(--ink);
-        font-family: var(--ui);
         overflow: hidden;
-        color-scheme: light dark;
         user-select: none;
         -webkit-user-select: none;
         -webkit-touch-callout: none;
@@ -549,22 +522,6 @@
         touch-action: manipulation;
     }
 
-    .timer-page :global(:focus-visible) {
-        outline-color: var(--focus);
-    }
-
-    .timer-page[data-theme="light"] {
-        color-scheme: light;
-    }
-
-    .timer-page[data-theme="dark"] {
-        color-scheme: dark;
-    }
-
-
-    .muted {
-        color: var(--muted);
-    }
 
     .top,
     .scramble,
@@ -580,9 +537,8 @@
     .top a,
     .scramble button,
     .scramble a,
-    .actions button,
-    .bottom,
-    .menu {
+    .actions :global(button),
+    .bottom {
         pointer-events: auto;
     }
 
@@ -598,155 +554,6 @@
         display: flex;
         gap: 4px;
         margin-right: -12px;
-    }
-
-    .session {
-        position: relative;
-        min-width: 0;
-        margin-left: -8px;
-    }
-
-    .session-button {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        min-height: 44px;
-        max-width: 100%;
-        padding: 0 8px;
-        border-radius: 8px;
-        font: 500 15px/1 var(--ui);
-    }
-
-    .session-name {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .menu {
-        position: absolute;
-        top: calc(100% + 4px);
-        left: 0;
-        z-index: 10;
-        width: min(280px, calc(100vw - 40px));
-        padding: 6px;
-        border: 1px solid var(--line);
-        border-radius: 12px;
-        background: var(--panel);
-        box-shadow: 0 12px 32px var(--shadow);
-        font-size: 15px;
-    }
-
-    .menu ul {
-        max-height: 50dvh;
-        overflow-y: auto;
-    }
-
-    .menu-item {
-        display: flex;
-        width: 100%;
-        min-height: 44px;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 0 10px;
-        border-radius: 8px;
-        text-align: left;
-    }
-
-    .menu-item:focus-visible {
-        outline-offset: -2px;
-    }
-
-    .menu-item:hover {
-        background: var(--hover);
-    }
-
-    .menu-item[aria-current="true"] {
-        font-weight: 600;
-    }
-
-    .menu-item.danger {
-        color: var(--danger);
-    }
-
-    .menu-actions {
-        margin-top: 6px;
-        padding-top: 6px;
-        border-top: 1px solid var(--line);
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-    }
-
-    .menu-actions .menu-item {
-        justify-content: center;
-        color: var(--muted);
-    }
-
-    .menu-actions .menu-item.danger {
-        color: var(--danger);
-    }
-
-    .menu-form {
-        display: grid;
-        gap: 6px;
-        padding: 4px;
-    }
-
-    .menu-form input {
-        user-select: text;
-        -webkit-user-select: text;
-        -webkit-touch-callout: default;
-        min-height: 44px;
-        padding: 0 12px;
-        border: 1px solid var(--line);
-        border-radius: 8px;
-        background: var(--bg);
-        color: var(--ink);
-        font: inherit;
-    }
-
-    .menu-form-actions {
-        display: flex;
-        justify-content: flex-end;
-    }
-
-    .tool-button {
-        width: 44px;
-        height: 44px;
-        display: grid;
-        place-items: center;
-        border-radius: 10px;
-        color: var(--muted);
-    }
-
-    .tool-button.on {
-        color: var(--star);
-    }
-
-    .text-button {
-        min-width: 44px;
-        min-height: 44px;
-        padding: 0 10px;
-        border-radius: 8px;
-        font: 500 15px/1 var(--ui);
-        color: var(--muted);
-        text-decoration-thickness: 2px;
-        text-underline-offset: 7px;
-    }
-
-    .text-button.on,
-    .text-button.strong {
-        color: var(--ink);
-        font-weight: 600;
-    }
-
-    .text-button.on {
-        text-decoration-line: underline;
-    }
-
-    .text-button:disabled {
-        opacity: 0.4;
     }
 
     .warning {
@@ -822,7 +629,12 @@
         color: var(--ready);
     }
 
+    .covered .digits {
+        opacity: 0;
+    }
+
     .digits {
+        transition: opacity 0.15s;
         font: 500 clamp(72px, 12.5vw, 196px) / 1 var(--mono);
         font-variant-numeric: tabular-nums;
         letter-spacing: -0.06em;
@@ -899,6 +711,24 @@
         line-height: 1;
         letter-spacing: 0.04em;
         color: var(--muted);
+    }
+
+    .stat-link {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+    }
+
+    .stat-link::after {
+        content: "";
+        position: absolute;
+        inset: -14px -16px -36px;
+        border-radius: 10px;
+    }
+
+    .stat-link:hover {
+        color: var(--ink);
     }
 
     .eye {
@@ -1015,22 +845,150 @@
             width: 64px;
         }
 
-        .sheet-actions {
+        .picked {
             display: flex;
-            min-height: 44px;
+            min-height: 56px;
             align-items: center;
-            justify-content: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .picked-solve {
+            display: grid;
             gap: 4px;
+            white-space: nowrap;
         }
 
-        .sheet .stats {
+        .picked-actions {
+            display: flex;
+            margin-right: -12px;
+        }
+
+        .small-label,
+        .compare thead th {
+            font: 500 12px/16px var(--ui);
+            letter-spacing: 0.04em;
+            color: var(--muted);
+        }
+
+        .small-label {
+            min-height: 16px;
+            margin: 0;
+        }
+
+        .picked-time,
+        .compare td,
+        .made {
+            font-family: var(--mono);
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.04em;
+            white-space: nowrap;
+        }
+
+        .picked-time {
+            font-size: 28px;
+            font-weight: 600;
+            line-height: 34px;
+        }
+
+        .picked-time.long {
+            font-size: clamp(19px, 6vw, 23px);
+        }
+
+        .compare {
             width: 100%;
+            table-layout: fixed;
+            border-collapse: collapse;
         }
 
-        .sheet .recent {
-            max-width: 350px;
-            margin: 0 auto;
-            column-gap: 9px;
+        .compare th {
+            padding: 0;
+            text-align: left;
+        }
+
+        .compare thead th {
+            width: 26%;
+            padding: 0 8px 4px 0;
+            text-align: right;
+        }
+
+        .compare thead th:first-child {
+            width: 22%;
+            text-align: left;
+        }
+
+        .all-solves {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            white-space: nowrap;
+        }
+
+        .all-solves::after {
+            content: "";
+            position: absolute;
+            inset: -20px -12px -8px;
+        }
+
+        .compare tbody tr {
+            border-top: 1px solid var(--line);
+        }
+
+        .compare tbody th {
+            font: 500 14px/1 var(--ui);
+            color: var(--muted);
+        }
+
+        .compare td {
+            padding: 0;
+            text-align: right;
+            font-size: clamp(13px, 4vw, 15px);
+            font-weight: 500;
+        }
+
+        .compare .now {
+            font-size: clamp(14px, 4.5vw, 17px);
+            font-weight: 600;
+        }
+
+        .compare .target {
+            padding-right: 8px;
+            color: var(--muted);
+        }
+
+        .compare button {
+            width: 100%;
+            height: 44px;
+            padding-right: 8px;
+            border-radius: 8px;
+            text-align: right;
+        }
+
+        .made {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            align-content: start;
+            min-height: 132px;
+            margin: 6px -8px 0;
+            font-size: clamp(12px, 3.7vw, 14px);
+            font-weight: 500;
+        }
+
+        .made button {
+            width: 100%;
+            height: 44px;
+            border-radius: 8px;
+        }
+
+        .compare button:focus-visible,
+        .made button:focus-visible {
+            outline-offset: -2px;
+        }
+
+        .compare button.on,
+        .made button.on {
+            background: var(--hover);
         }
     }
 

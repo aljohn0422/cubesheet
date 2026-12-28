@@ -1,0 +1,76 @@
+:where(.timer-theme) {
+    --bg: light-dark(#fafafa, #282c34);
+    --ink: light-dark(#383a42, #dcdfe4);
+    --muted: light-dark(#696c77, #9da5b4);
+    --line: light-dark(#e5e5e6, #3e4451);
+    --panel: light-dark(#ffffff, #21252b);
+    --mark: light-dark(rgb(105 108 119 / 0.76), rgb(157 165 180 / 0.62));
+    --hover: light-dark(rgb(56 58 66 / 0.06), rgb(220 223 228 / 0.08));
+    --hold: light-dark(oklab(63.91% 0.1577 0.0851), oklab(67.09% 0.1385 0.0423));
+    --ready: light-dark(oklab(63.81% -0.114 0.0845), oklab(76.83% -0.0752 0.0807));
+    --star: light-dark(#c18401, #e5c07b);
+    --danger: light-dark(#ca1243, #e88a92);
+    --focus: light-dark(#a16207, #e5c07b);
+    --shadow: light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.45));
+    --ui: "Inter Tight", "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
+    --mono: "Martian Mono", ui-monospace, monospace;
+    color-scheme: light dark;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--ui);
+    -webkit-tap-highlight-color: transparent;
+}
+
+:where(.timer-theme[data-theme="light"]) {
+    color-scheme: light;
+}
+
+:where(.timer-theme[data-theme="dark"]) {
+    color-scheme: dark;
+}
+
+.timer-theme :focus-visible {
+    outline-color: var(--focus);
+}
+
+:where(.timer-theme) .muted {
+    color: var(--muted);
+}
+
+:where(.timer-theme) .tool-button {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    color: var(--muted);
+}
+
+:where(.timer-theme) .tool-button.on {
+    color: var(--star);
+}
+
+:where(.timer-theme) .text-button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 10px;
+    border-radius: 8px;
+    font: 500 15px/1 var(--ui);
+    color: var(--muted);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 7px;
+}
+
+:where(.timer-theme) .text-button.on,
+:where(.timer-theme) .text-button.strong {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+:where(.timer-theme) .text-button.on {
+    text-decoration-line: underline;
+}
+
+:where(.timer-theme) .text-button:disabled {
+    opacity: 0.4;
+}
