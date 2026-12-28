@@ -11,10 +11,10 @@ Children practise algorithms with the cube in their hands. A wrong turn has to b
 ## Decision
 
 - **Every line on every case card can be practised.** The button is in the dialog that plays the animation, so new alg sets get it for free.
-- **Notation and a moving cube are always shown together.** A line of words for each step (右邊往上) was tried and removed at the user's request; it is kept only as the cube's label for screen readers. A message appears only for a mistake or a finished round, in a space that is always reserved so the cube does not move. The cube shows the real state of the cube in the hand, in a fixed view, and repeats the next step. The gyro is not used here: a fixed picture shows how to hold the cube.
+- **Notation and a moving cube are always shown together.** A line of words for each step (右邊往上) was tried and removed at the user's request; it is kept only as the cube's label for screen readers. Counts, praise and the hold were also shown as text, and removed for the same reason: only the algorithm, the cube and the controls stay. A finished round has its own sound. A message appears only for a mistake, in a space that is always reserved so the cube does not move. The cube shows the real state of the cube in the hand, in a fixed view, and repeats the next step. The gyro is not used here: a fixed picture shows how to hold the cube.
 - **Only the turn to do next is animated.** At first the player's own turns were animated too, and it was unclear which movement was an instruction. Now the picture jumps to the state after the turn, then shows the next step, or the way back after a mistake. Halfway through a slice the picture stays on the slice being shown.
 - **Algorithms are translated into face turns.** `algSteps` follows the hold through the algorithm. A slice or wide move turns the outer layers against the centres, and then the hold changes. Rotations join the next move, since the cube cannot report them. A test runs every line on the site through cubing.js and compares the two.
-- **Not everything unexpected is a mistake.** Half turns count either way round. The two sides of a slice, and moves on opposite faces, count in any order. Going back over the last turn asks for it again but does not break the streak.
+- **Not everything unexpected is a mistake.** Half turns count either way round. The two sides of a slice, and moves on opposite faces, count in any order. Going back over the last turn asks for it again without the warning sound.
 - **After a mistake the cube shows how to undo it,** one turn at a time, and practice goes on from the same step. Past four turns it suggests starting over.
 - **The hold is fixed: yellow up, blue in front.** A choice of front colour, and switching by itself after three turns that fit another hold, were both tried and removed at the user's request. One rule is easier for a child, and every turn can be judged from the first one.
 - **Practice does not need the case set up.** It follows the turns from any state, so repeating does not need a solved cube.
@@ -23,4 +23,4 @@ Children practise algorithms with the cube in their hands. A wrong turn has to b
 ## Consequences
 
 - Rotations inside an algorithm cannot be checked, only shown.
-- Counts last until the dialog is closed. Nothing about practice is stored yet.
+- Nothing about practice is counted or stored.

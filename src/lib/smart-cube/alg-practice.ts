@@ -22,7 +22,6 @@ class Follower {
     at = 0;
     turned = new Map<Face, number>();
     extra: FaceTurn[] = [];
-    mistakes = 0;
     #last: FaceTurn | null = null;
 
     constructor(alg: string) {
@@ -45,7 +44,6 @@ class Follower {
             const before = this.#extraTurns;
             this.#addExtra(face, direction);
             if (this.#extraTurns < before) return "undone";
-            this.mistakes++;
             return "wrong";
         }
 
@@ -66,7 +64,6 @@ class Follower {
         this.#addExtra(face, direction);
         const last = this.#last;
         if (this.turned.size === 0 && last?.face === face && last.quarters === -direction) return "back";
-        this.mistakes++;
         return need === -direction && before === 0 ? "reversed" : "wrong";
     }
 
@@ -92,8 +89,6 @@ class Follower {
 export class AlgPractice {
     #alg: string;
     #main!: Follower;
-    #streak = 0;
-    #times = 0;
 
     constructor(alg: string) {
         this.#alg = alg;
@@ -114,20 +109,8 @@ export class AlgPractice {
 
     #quarter(face: Face, direction: number): TurnResult {
         const result = this.#main.turn(face, direction);
-        if (result === "finished") {
-            this.#times++;
-            this.#streak = this.#main.mistakes === 0 ? this.#streak + 1 : 0;
-            this.restart();
-        }
+        if (result === "finished") this.restart();
         return result;
-    }
-
-    get times(): number {
-        return this.#times;
-    }
-
-    get streak(): number {
-        return this.#streak;
     }
 
     get step(): Step {

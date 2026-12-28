@@ -53,7 +53,7 @@ describe("every algorithm on the site", () => {
         const bad = lines.filter((alg) => {
             const practice = new AlgPractice(alg);
             const results = turnsOf(alg, yellowBlue).map((move) => practice.turn(move));
-            return results.at(-1) !== "finished" || results.slice(0, -1).some((r) => r !== "right") || practice.streak !== 1;
+            return results.at(-1) !== "finished" || results.slice(0, -1).some((r) => r !== "right");
         });
         expect(bad).toEqual([]);
     });
@@ -69,7 +69,6 @@ describe("practice, yellow up and blue in front", () => {
         expect(practice.undo.map((t) => t.face)).toEqual(["L", "F"]);
         expect(follow(practice, "L' F'")).toEqual(["undone", "undone"]);
         expect(follow(practice, "R' D'")).toEqual(["right", "finished"]);
-        expect([practice.times, practice.streak]).toEqual([1, 0]);
     });
 
     it("tells the wrong way round from the wrong side", () => {
@@ -81,13 +80,11 @@ describe("practice, yellow up and blue in front", () => {
         for (const moves of ["R R", "R' R'", "R2"]) expect(follow(new AlgPractice("R2 U"), moves).at(-1)).toBe("right");
         const practice = new AlgPractice("R2 U");
         expect(follow(practice, "R R' R' R' D")).toEqual(["right", "back", "right", "right", "finished"]);
-        expect(practice.streak).toBe(1);
     });
 
-    it("does not count wavering on the last turn as a mistake", () => {
+    it("does not warn about wavering on the last turn", () => {
         const practice = new AlgPractice("R U R'");
         expect(follow(practice, "R R' R D R'")).toEqual(["right", "back", "undone", "right", "finished"]);
-        expect(practice.streak).toBe(1);
     });
 
     it("hears each turn back from a double mistake as undoing", () => {
@@ -95,13 +92,12 @@ describe("practice, yellow up and blue in front", () => {
         expect(follow(practice, "F F F' F' D R")).toEqual(["wrong", "wrong", "undone", "undone", "right", "finished"]);
     });
 
-    it("counts a new mistake made after wavering", () => {
+    it("warns about a mistake made after wavering", () => {
         const practice = new AlgPractice("R U R'");
         expect(follow(practice, "R R' F F' R D R'")).toEqual(["right", "back", "wrong", "undone", "undone", "right", "finished"]);
-        expect(practice.streak).toBe(0);
     });
 
-    it("counts turning too far as a mistake", () => {
+    it("warns about turning too far", () => {
         expect(follow(new AlgPractice("R U R'"), "R R")).toEqual(["right", "wrong"]);
     });
 

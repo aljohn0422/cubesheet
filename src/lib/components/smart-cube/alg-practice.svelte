@@ -29,8 +29,6 @@
             at: practice.step.tokens[0],
             undo: practice.undo.map((turn) => ({ ...turn, face: practice.playerFace(turn.face) })),
             left: practice.left?.map((turn) => ({ ...turn, face: practice.playerFace(turn.face) })) ?? null,
-            times: practice.times,
-            streak: practice.streak,
         };
     }
 
@@ -50,7 +48,6 @@
             return "轉錯了，先轉回來，再看看是不是藍色朝自己";
         }
         if (off) return mistaken === "reversed" ? "轉反了，先轉回來" : "轉錯了，先轉回來";
-        if (last === "finished") return shown.streak > 0 ? "做對了！再來一次" : "完成了！再一次，試試看都不轉錯";
         return "";
     });
 
@@ -116,7 +113,6 @@
 <svelte:window onpointerdown={allowSound} />
 
 {#if !connected}
-    <p class="leading-7">連上智能方塊後，每轉一步都會告訴你對不對，轉錯會教你轉回來。</p>
     <div><CubeConnector quick /></div>
 {:else}
     <p class="alg flex flex-wrap justify-center gap-x-1 gap-y-1 text-lg" data-testid="practice-alg">
@@ -139,29 +135,19 @@
 
     <div class="flex min-h-11 items-center justify-center" role="status" data-testid="practice-notice">
         {#if notice}
-            <p
-                class="w-full text-balance rounded-lg px-4 py-2 text-center font-semibold {off
-                    ? 'bg-errata text-white'
-                    : 'bg-brand-soft'}"
-            >
+            <p class="w-full text-balance rounded-lg bg-errata px-4 py-2 text-center font-semibold text-white">
                 {notice}
             </p>
         {/if}
     </div>
 
     <div class="mx-auto w-full max-w-64">
-        <LiveCube bind:this={cube} facelets={smartCube.facelets} label="示範：{words}" />
+        <LiveCube bind:this={cube} facelets={smartCube.facelets} label="黃色朝上，藍色朝自己。示範：{words}" />
     </div>
-
-    <p class="text-center text-sm font-semibold" data-testid="practice-hold">黃色朝上，藍色朝自己</p>
 
     <SpeedPicker value={practiceSettings.speed} onselect={useSpeed} />
 
-    <div class="flex items-center justify-between gap-3 border-t border-divider pt-3">
-        <p class="text-sm tabular-nums text-fg-2" data-testid="practice-count">
-            <span class="inline-block">完成 {shown.times} 次</span>
-            <span class="ml-1 inline-block">連續做對 <span class="font-semibold text-fg">{shown.streak}</span> 次</span>
-        </p>
+    <div class="flex items-center justify-end gap-3 border-t border-divider pt-3">
         <div class="flex shrink-0 gap-2">
             <button type="button" class="icon-button" onclick={toggleSound} aria-label="聲音" aria-pressed={practiceSettings.sound}>
                 {#if practiceSettings.sound}
