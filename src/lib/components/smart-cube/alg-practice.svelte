@@ -2,6 +2,7 @@
     import { onMount, untrack } from "svelte";
     import { RotateCcw, Volume2, VolumeX } from "lucide-svelte";
     import CubeConnector from "./cube-connector.svelte";
+    import SpeedPicker from "$lib/components/cube/speed-picker.svelte";
     import LiveCube from "./live-cube.svelte";
     import { AlgPractice, type TurnResult } from "$lib/smart-cube/alg-practice";
     import { algTokens, moveWords, readToken } from "$lib/smart-cube/alg-steps";
@@ -56,7 +57,7 @@
     function refresh() {
         shown = read();
         cube?.orient(practice.view);
-        cube?.demonstrate(shown.undo.length > MAX_UNDO ? [] : practice.demonstration);
+        cube?.demonstrate(shown.undo.length > MAX_UNDO ? [] : practice.demonstration, practiceSettings.speed);
     }
 
     function restart() {
@@ -89,6 +90,11 @@
             return;
         }
         cube?.show(message.facelets, null);
+        refresh();
+    }
+
+    function useSpeed(speed: number) {
+        practiceSettings.speed = speed;
         refresh();
     }
 
@@ -148,6 +154,8 @@
     </div>
 
     <p class="text-center text-sm font-semibold" data-testid="practice-hold">黃色朝上，藍色朝自己</p>
+
+    <SpeedPicker value={practiceSettings.speed} onselect={useSpeed} />
 
     <div class="flex items-center justify-between gap-3 border-t border-divider pt-3">
         <p class="text-sm tabular-nums text-fg-2" data-testid="practice-count">

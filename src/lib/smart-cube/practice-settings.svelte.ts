@@ -1,1 +1,1 @@
-export const practiceSettings = $state({ sound: true });
+export const practiceSettings = $state({ sound: true, speed: 1 });

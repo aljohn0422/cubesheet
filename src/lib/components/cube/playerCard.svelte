@@ -9,7 +9,7 @@
     import type { TwistyAlgViewer, TwistyPlayer } from "cubing/twisty";
     import "cubing/twisty";
     import { Playback } from "./playback.svelte";
-    import Segmented from "$lib/components/segmented.svelte";
+    import SpeedPicker from "./speed-picker.svelte";
     import { onMount } from "svelte";
 
     let {
@@ -26,8 +26,6 @@
         mask?: string;
     } = $props();
 
-    const SPEEDS = ["0.5", "0.8", "1", "1.5", "2"];
-
     let twistyPlayer: TwistyPlayer;
     let playButton: HTMLButtonElement;
 
@@ -36,7 +34,7 @@
         if (dialog?.contains(document.activeElement) && document.activeElement !== playButton) playButton.focus();
     });
     let algViewer: TwistyAlgViewer;
-    let speed = $state("1");
+    let speed = $state(1);
     const playback = new Playback();
 
     $effect(() => {
@@ -103,15 +101,5 @@
         <twisty-alg-viewer bind:this={algViewer as any}></twisty-alg-viewer>
     </div>
 
-    <div class="flex items-center gap-2 text-sm">
-        <span class="text-fg-2" aria-hidden="true">速度</span>
-        <Segmented
-            label="播放速度"
-            class="border-b-0"
-            tabClass="min-w-11 justify-center px-2 tabular-nums"
-            options={SPEEDS.map((value) => ({ value, label: `${value}×` }))}
-            value={speed}
-            onselect={(value) => (speed = value)}
-        />
-    </div>
+    <SpeedPicker value={speed} onselect={(value) => (speed = value)} />
 </div>

@@ -18,8 +18,8 @@
         renderer?.show(next, move, performance.now());
     }
 
-    export function demonstrate(parts: Part[]) {
-        renderer?.demonstrate(parts, performance.now());
+    export function demonstrate(parts: Part[], speed: number) {
+        renderer?.demonstrate(parts, speed, performance.now());
     }
 
     onMount(() => {

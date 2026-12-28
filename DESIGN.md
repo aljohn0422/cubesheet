@@ -272,9 +272,12 @@ Soft, consistent corners in three steps plus the pill. 12px for framed panels (r
 - **Play button:** the one yellow icon button in a control row, widened to 56px; it takes initial focus in the dialog.
 - **Focus:** global 2px Amber Ink outline at 2px offset.
 
+### Speed picker
+- **Style:** a row of 44px text buttons. The chosen speed sits on a Brand Yellow chip, like the current move in smart cube practice. No underline and no bottom rule. Used under both the animation and the practice cube.
+
 ### Tabs (filter and segmented rows)
 - **Style:** a row of 44px-tall text tabs on a hairline bottom rule. Idle Secondary Grey, hover Text Grey.
-- **Active:** `aria-pressed="true"`, Text Grey label and a 2px rounded Brand Yellow underline that overlaps the rule. Tabs may carry a 12px count. The same pattern, without the rule, is the playback speed selector.
+- **Active:** `aria-pressed="true"`, Text Grey label and a 2px rounded Brand Yellow underline that overlaps the rule. Tabs may carry a 12px count.
 
 ### Chips
 - **Code chip:** Soft Panel, 8px corners, mono semibold alg type; holds scrambles, the dialog alg viewer and step formulas.

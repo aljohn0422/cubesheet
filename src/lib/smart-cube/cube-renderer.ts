@@ -85,7 +85,7 @@ export class CubeRenderer {
     #target: Quat = IDENTITY;
     #shown: Quat = IDENTITY;
     #turn: Turn | null = null;
-    #demo: { parts: Part[]; start: number } | null = null;
+    #demo: { parts: Part[]; start: number; speed: number } | null = null;
     #dirty = true;
     #lastFrame = 0;
     #calm: boolean;
@@ -147,18 +147,19 @@ export class CubeRenderer {
         this.#turn = { axis, layer, from: pending + (layer * clockwise * Math.PI) / 2, start: now };
     }
 
-    demonstrate(parts: Part[], now: number) {
-        this.#demo = parts.length > 0 ? { parts, start: now + DEMO_WAIT } : null;
+    demonstrate(parts: Part[], speed: number, now: number) {
+        this.#demo = parts.length > 0 ? { parts, start: now + DEMO_WAIT / speed, speed } : null;
         this.#dirty = true;
     }
 
     #demoRotations(now: number): { rotations: Quat[]; open: number } | null {
         if (!this.#demo || now < this.#demo.start) return null;
-        const { parts, start } = this.#demo;
+        const { parts, start, speed } = this.#demo;
+        const elapsed = (now - start) * speed;
         const lengths = parts.map((part) => DEMO_QUARTER * (Math.abs(part.quarters) === 2 ? 1.6 : 1) + DEMO_GAP);
         const length = lengths.reduce((sum, part) => sum + part, 0) + DEMO_HOLD + DEMO_WAIT;
-        if (this.#calm && now - start > length) return null;
-        let left = (now - start) % length;
+        if (this.#calm && elapsed > length) return null;
+        let left = elapsed % length;
         if (left > length - DEMO_WAIT) return null;
         const progress = parts.map((_, i) => {
             const share = Math.min(1, Math.max(0, left / (lengths[i] - DEMO_GAP)));
