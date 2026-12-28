@@ -60,7 +60,7 @@
 
 {#snippet playerDialog(title: string, playAlg: string)}
     <Dialog.Content class="w-[calc(100vw-1.5rem)] max-w-sm gap-3 px-5 pb-5 pt-4">
-        <Dialog.Header class="border-b border-divider pb-3 pr-12 text-left">
+        <Dialog.Header class="border-b border-divider pb-3 pr-24 text-left">
             <Dialog.Title class="text-xl font-semibold leading-8 tracking-[-0.01em] text-fg">{title}</Dialog.Title>
         </Dialog.Header>
         <CaseDialogBody {loadPlayer} alg={playAlg} {puzzle} player={view.player} />

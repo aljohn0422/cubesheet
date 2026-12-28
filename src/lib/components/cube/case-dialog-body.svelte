@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { Bluetooth, SquarePlay } from "lucide-svelte";
     import type { CasePresentation } from "$lib/case-presentation";
 
     let {
@@ -22,11 +23,26 @@
     </p>
 {/snippet}
 
+{#if puzzle === "3x3x3"}
+    {@const Icon = practising ? SquarePlay : Bluetooth}
+    <button
+        type="button"
+        class="absolute right-14 top-3 inline-flex size-11 items-center justify-center rounded-lg text-fg-2 transition-colors hover:bg-mute hover:text-fg"
+        aria-label={practising ? "回到動畫" : "用智能方塊練習"}
+        title={practising ? "回到動畫" : "用智能方塊練習"}
+        onclick={() => (practising = !practising)}
+    >
+        <span class="grid size-8 place-items-center rounded-lg border border-line">
+            <Icon class="size-5" aria-hidden="true" />
+        </span>
+    </button>
+{/if}
+
 {#if practising}
     {#await import("$lib/components/smart-cube/alg-practice.svelte")}
         <div class="h-[224px]" aria-hidden="true"></div>
     {:then { default: AlgPractice }}
-        <AlgPractice {alg} onback={() => (practising = false)} />
+        <AlgPractice {alg} />
     {:catch}
         {@render failed()}
     {/await}
@@ -34,14 +50,7 @@
     {#await loadPlayer()}
         <div class="h-[224px]" aria-hidden="true"></div>
     {:then { default: PlayerCard }}
-        <PlayerCard
-            {alg}
-            {puzzle}
-            mask={player.mask}
-            setup={player.setup}
-            anchor={player.anchor}
-            onpractise={puzzle === "3x3x3" ? () => (practising = true) : undefined}
-        />
+        <PlayerCard {alg} {puzzle} mask={player.mask} setup={player.setup} anchor={player.anchor} />
     {:catch}
         {@render failed()}
     {/await}

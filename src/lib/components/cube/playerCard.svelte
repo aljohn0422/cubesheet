@@ -1,6 +1,5 @@
 <script lang="ts">
     import {
-        Bluetooth,
         Pause,
         Play,
         RotateCcw,
@@ -19,14 +18,12 @@
         setup,
         anchor,
         mask = undefined as string | undefined,
-        onpractise,
     }: {
         alg: string;
         puzzle?: string;
         setup: string;
         anchor: "start" | "end";
         mask?: string;
-        onpractise?: () => void;
     } = $props();
 
     let twistyPlayer: TwistyPlayer;
@@ -98,11 +95,6 @@
         >
             <StepForward class="size-5" aria-hidden="true" />
         </button>
-        {#if onpractise}
-            <button type="button" class="icon-button" onclick={onpractise} aria-label="用智能方塊練習" title="用智能方塊練習">
-                <Bluetooth class="size-5" aria-hidden="true" />
-            </button>
-        {/if}
     </div>
 
     <div class="w-full rounded-lg bg-soft px-4 py-2.5 alg text-center text-balance">
