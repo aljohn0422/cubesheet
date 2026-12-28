@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { untrack } from "svelte";
+    import BigTime from "$lib/components/timer/big-time.svelte";
     import {
         averageOf,
         axisLabel,
@@ -21,23 +23,45 @@
         type Row,
         type Unit,
     } from "$lib/timer/history";
+    import { RANGES, type Range } from "$lib/timer/place";
     import { dotPath, linePath, scrubber, type Pick } from "$lib/timer/plot";
     import { formatMs, formatResult, formatSolve } from "$lib/timer/stats";
 
-    let { rows, onopen }: { rows: Row[]; onopen: (id: string) => void } = $props();
+    let {
+        rows,
+        onopen,
+        onopenperiod,
+        range = $bindable(),
+        size = $bindable(),
+        goal = $bindable(),
+        solve = $bindable(),
+    }: {
+        rows: Row[];
+        onopen: (id: string) => void;
+        onopenperiod: (id: string) => void;
+        range: Range;
+        size: AverageSize;
+        goal: number | null;
+        solve: string | null;
+    } = $props();
 
-    const RANGES = [50, 100, "all"] as const;
+    const OPEN_PERIOD: Record<Unit, string> = { day: "看這天", week: "看這週", month: "看這月" };
     const UNIT_TITLE: Record<Unit, string> = { day: "每天", week: "每週", month: "每月" };
     const PERIOD = { top: 22, base: 120, foot: 200, bar: 48, height: 222 };
     const HIST = { base: 200, tall: 170, height: 222 };
 
-    let range = $state<(typeof RANGES)[number]>("all");
-    let size = $state<AverageSize>(12);
-    let solvePick = $state.raw<Pick>(null);
+    const from = $derived(range === "all" ? 0 : Math.max(0, rows.length - range));
+    let solvePick = $state.raw<Pick>(untrack(startPick));
     let periodPick = $state.raw<Pick>(null);
     let sharePick = $state.raw<Pick>(null);
 
+    function startPick(): Pick {
+        const index = rows.findIndex((r) => r.solve.id === solve) - from;
+        return index >= 0 ? { index, pinned: true } : null;
+    }
+
     function clear() {
+        solve = null;
         solvePick = null;
         periodPick = null;
         sharePick = null;
@@ -50,7 +74,7 @@
         else sharePick = pick;
     }
 
-    function setRange(next: typeof range) {
+    function setRange(next: Range) {
         range = next;
         clear();
     }
@@ -61,14 +85,13 @@
     let shareWidth = $state(350);
     let warmWidth = $state(350);
 
-    const from = $derived(range === "all" ? 0 : Math.max(0, rows.length - range));
     const list = $derived(rows.slice(from));
     const times = $derived(list.map((r) => r.result).filter(isTime));
     const averages = $derived(list.map((r) => averageOf(r, size)));
     const last = $derived(averages[averages.length - 1] ?? null);
 
     const roomy = $derived(trendWidth >= 600);
-    const lineWidth = $derived(roomy ? 2 : 1.6);
+    const lineWidth = $derived(roomy ? 2.5 : 2);
 
     const inPeriods = $derived(periods(rows, from, Math.floor((periodWidth - 32) / 3)));
     const means = $derived(inPeriods.list.map((p) => p.mean).filter(isTime));
@@ -127,7 +150,7 @@
                 return Math.max(0, Math.min(list.length - 1, i));
             },
             dots: dotPath(list.flatMap((r, i) => (isTime(r.result) ? [{ x: x(i), y: y(r.result) }] : []))),
-            dotSize: list.length > 120 ? (roomy ? 5 : 3.6) : roomy ? 7 : 5.6,
+            dotSize: list.length > 120 ? (roomy ? 4.4 : 3.2) : roomy ? 6 : 5,
             misses: list.flatMap((r, i) => (isTime(r.result) ? [] : [x(i)])),
             line: linePath(averages.map((a, i) => (isTime(a) ? { x: x(i), y: y(a) } : null))),
             best:
@@ -145,25 +168,16 @@
 
     const solveAt = $derived(solvePick && solvePick.index < list.length ? solvePick.index : null);
     const hero = $derived.by(() => {
-        const name = `ao${size}`;
         if (solveAt !== null) {
             const row = list[solveAt];
             return {
                 label: `第 ${row.number} 次 · ${dateLabel(row.solve.createdAt)}`,
                 number: formatSolve(row.solve),
-                note: `當時 ${name} ${formatResult(averages[solveAt])}`,
             };
         }
         const latest = list[list.length - 1];
-        if (last === null) return { label: `第 ${latest.number} 次`, number: formatSolve(latest.solve), note: `再 ${size - rows.length} 次就有 ${name}` };
-        const first = averages.find(isTime);
-        const start = range === "all" ? "一開始" : "這段開頭";
-        let note = "";
-        if (list.length > size && isTime(last) && first !== undefined) {
-            const gain = first - last;
-            note = gain === 0 ? `和${start}一樣` : `比${start}${gain > 0 ? "快" : "慢"} ${formatMs(Math.abs(gain))} 秒`;
-        }
-        return { label: `目前 ${name}`, number: formatResult(last), note };
+        if (last === null) return { label: `第 ${latest.number} 次`, number: formatSolve(latest.solve) };
+        return { label: `目前 ao${size}`, number: formatResult(last) };
     });
 
     const facts = $derived.by(() => {
@@ -202,7 +216,7 @@
     });
     const periodAt = $derived(periodPick ? (inPeriods.list[periodPick.index] ?? null) : null);
     const periodNote = $derived(
-        periodAt ? `${periodLabel(periodAt.start, byPeriod.unit)} · 平均 ${periodAt.mean === null ? "DNF" : formatMs(periodAt.mean)} · ${periodAt.count} 次` : "上面平均，下面次數",
+        periodAt ? `${periodLabel(periodAt.start, byPeriod.unit)} · ${periodWidth < 300 ? "" : "平均 "}${periodAt.mean === null ? "DNF" : formatMs(periodAt.mean)} · ${periodAt.count} 次` : "",
     );
 
     const spread = $derived.by(() => {
@@ -233,7 +247,6 @@
     });
 
     const target = $derived(goals(rows));
-    let goal = $state<number | null>(null);
     const under = $derived(goal ?? target.usual);
     const goalText = (ms: number) => (ms < 60000 ? `${axisLabel(ms)} 秒` : axisLabel(ms));
 
@@ -254,7 +267,7 @@
         };
     });
     const shareAt = $derived(sharePick ? (share.points[sharePick.index] ?? null) : null);
-    const shareNote = $derived(shareAt ? `${dateLabel(shareAt.row.solve.createdAt)} · ${Math.round(shareAt.percent)}%` : "最近 100 次的比例");
+    const shareNote = $derived(shareAt ? `${dateLabel(shareAt.row.solve.createdAt)} · ${Math.round(shareAt.percent)}%` : "");
 
     const warm = $derived.by(() => {
         const { sittings, offsets } = warmUp(rows);
@@ -314,12 +327,12 @@
         <div class="hero">
             <span class="hero-label">{hero.label}</span>
             <div class="hero-row">
-                <span class="hero-number" class:long={hero.number.length > 7}>{hero.number}</span>
+                <span class="hero-number" class:long={hero.number.length > 7}><BigTime text={hero.number} /></span>
                 {#if solveAt !== null}
                     <button type="button" class="text-button strong open-solve" onclick={() => onopen(list[solveAt].solve.id)}>看這一次</button>
                 {/if}
             </div>
-            <span class="hero-label">{hero.note}</span>
+            {#if solveAt !== null}<span class="hero-label">ao{size} {formatResult(averages[solveAt])}</span>{/if}
         </div>
 
         <div class="plot" data-scrub role="presentation" bind:clientWidth={trendWidth} {...solveScrub}>
@@ -376,7 +389,9 @@
     <div class="more">
         {#if inPeriods.list.length > 1}
             <section>
-                <div class="title"><h2>{UNIT_TITLE[byPeriod.unit]}</h2><span class:picked={periodAt !== null}>{periodNote}</span></div>
+                <div class="title"><h2>{UNIT_TITLE[byPeriod.unit]}</h2><span
+                        >{periodNote}{#if periodAt && periodPick?.pinned}<button type="button" class="open-solve open-period" onclick={() => onopenperiod(periodAt.last)}>{OPEN_PERIOD[byPeriod.unit]}</button>{/if}</span
+                    ></div>
                 <div class="plot" data-scrub role="presentation" bind:clientWidth={periodWidth} {...periodScrub}>
                     <svg width={periodWidth} height={PERIOD.height} role="img" aria-label="{UNIT_TITLE[byPeriod.unit]}的平均和次數">
                         {#each periodScale.ticks as t (t)}
@@ -410,7 +425,7 @@
 
         {#if times.length >= 5}
             <section>
-                <div class="title"><h2>分布</h2><span>{spread.unit}</span></div>
+                <div class="title"><h2>分布</h2></div>
                 <div class="plot" bind:clientWidth={histWidth}>
                     <svg width={histWidth} height={HIST.height} role="img" aria-label="成績分布，{spread.unit}">
                         {#each spread.bars as b (b.from)}
@@ -426,7 +441,7 @@
 
         {#if rows.length >= 200}
             <section>
-                <div class="title"><h2>低於 {goalText(under)}</h2><span class:picked={shareAt !== null}>{shareNote}</span></div>
+                <div class="title"><h2>低於 {goalText(under)}</h2><span>{shareNote}</span></div>
                 <div class="plot" data-scrub role="presentation" bind:clientWidth={shareWidth} {...shareScrub}>
                     <svg width={shareWidth} height={HIST.height} role="img" aria-label="每 100 次裡低於 {goalText(under)}的比例，現在 {Math.round(share.now)}%">
                         {#each [0, 50, 100] as t (t)}
@@ -465,7 +480,7 @@
 
         {#if warm.sittings >= 10}
             <section>
-                <div class="title"><h2>暖身</h2><span>和平常差幾秒 · {warm.sittings} 輪平均</span></div>
+                <div class="title"><h2>暖身</h2></div>
                 <div class="plot" bind:clientWidth={warmWidth}>
                     <svg width={warmWidth} height={HIST.height} role="img" aria-label="一輪練習裡每 5 次和平常差幾秒：{warm.points.map((p) => p.text).join('、')}">
                         <line x1="0" x2={warm.end} y1={warm.zero} y2={warm.zero} class="grid" />
@@ -503,7 +518,6 @@
     }
 
     .hero-label {
-        min-height: 20px;
         font: 500 14px/20px var(--ui);
         font-variant-numeric: tabular-nums;
         color: var(--muted);
@@ -530,6 +544,20 @@
     .choice {
         font-size: 14px;
         white-space: nowrap;
+    }
+
+    .open-period {
+        position: relative;
+        margin-left: 12px;
+        font: 600 13px/20px var(--ui);
+        text-decoration: underline;
+        text-underline-offset: 4px;
+    }
+
+    .open-period::after {
+        content: "";
+        position: absolute;
+        inset: -12px -10px;
     }
 
     .plot {
@@ -578,6 +606,13 @@
         letter-spacing: 0;
     }
 
+    text.ink {
+        paint-order: stroke;
+        stroke: var(--bg);
+        stroke-width: 4px;
+        stroke-linejoin: round;
+    }
+
     .miss {
         font: 600 12px/1 sans-serif;
     }
@@ -593,7 +628,7 @@
     }
 
     .dots {
-        stroke: var(--mark);
+        stroke: var(--dot);
     }
 
     .grid {
@@ -679,18 +714,18 @@
         gap: 12px;
         font: 500 13px/20px var(--ui);
         font-variant-numeric: tabular-nums;
-        color: var(--muted);
     }
 
     .title h2 {
         flex: none;
         margin: 0;
         font: 600 16px/20px var(--ui);
-        color: var(--ink);
     }
 
-    .picked {
-        color: var(--ink);
+    @media (max-width: 360px) {
+        dd {
+            font-size: 17px;
+        }
     }
 
     @media (min-width: 700px) {

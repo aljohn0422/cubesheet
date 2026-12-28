@@ -28,14 +28,25 @@ The 計時器 page records solves. Today they stay on one device, but the record
 ### Storage
 - Records live in IndexedDB (`cubesheet-timer`, stores `sessions` and `solves`, keyed by `id`). localStorage would rewrite every solve on every save and has a ~5 MB cap.
 - `TimerRepository` is the seam: `IndexedDbRepository` in the browser, `MemoryRepository` in tests. A syncing repository can wrap the IndexedDB one later.
-- Device-only settings (the chosen session, which window's solves are shown, light or dark) are not records. They live in localStorage under `cubesheet.timer.prefs` and never sync.
+- Device-only settings (the chosen session, light or dark) are not records. They live in localStorage under `cubesheet.timer.prefs` and never sync.
 - A failed save keeps its records pending and sends them again with the next save. `saveFailed` turns on when a save fails and off only when nothing is pending, so a later success cannot hide an earlier loss. Records still pending when the page closes are lost.
 - If IndexedDB cannot be opened or read, `openTimerStore` falls back to a `MemoryRepository`: the timer works, nothing is kept, and the page says so.
+- The scramble on screen is kept in sessionStorage until it is solved or skipped. Otherwise a visit to the results page would replace it, and a cube already scrambled would be saved under the wrong scramble.
 - Reading and writing the prefs never throws; blocked or full localStorage means default prefs.
+
+### Backup and import
+- 備份 (`$lib/timer/transfer.ts`) is one JSON file with every live session and solve, marked `app: "cubesheet-timer"` and `format: 1`. Deleted records are left out.
+- 匯入 reads that file or a csTimer export. From csTimer it takes the 3×3 sessions (`333`, `333oh`, `333ni`, `333ft`, `333o`), with time, penalty, scramble and date; comments and splits are dropped. Other events are counted and skipped.
+- An import only adds. A record already here stays unless the file has a newer version. A record deleted here comes back, as a newer version: a backup is what people reach for after deleting by mistake. This differs from `newerOf`, which a sync should still use.
+- Ids of csTimer solves are hashed from the date, time and scramble, so the same or a longer export can be imported again without doubles.
+- Records are written 1,000 at a time and shown only once all are stored. Chrome needs 13 to 40 s for 50,000 records, and a page closed before the end would have lost what it already showed. An import cut short is completed by running it again.
+- A record edited while an import is being stored is saved once more at the end, so the older copy from the file cannot replace it.
+- An empty 練習 session is removed when an import brings solves, so a new device does not end up with a spare one.
+- With solves stored, the page asks the browser to keep its storage (`navigator.storage.persist`). Safari can still clear a site that has not been opened for a while, so the backup file is the real safeguard.
 
 ### Stats
 - `result` is the raw time plus 2 s for +2, or DNF. ao5 and ao12 drop 5% from each end, rounded up (one each), as csTimer and the WCA do; a DNF counts as the worst. A DNF left after trimming makes the average DNF.
-- Singles are shown truncated to hundredths, averages are rounded to the nearest hundredth, as the WCA does.
+- A single is cut to hundredths before anything is worked out from it, and averages are rounded to the nearest hundredth, as the WCA and csTimer do. Averaging the raw milliseconds could differ by 0.01 from the times on screen. The raw milliseconds stay in the record.
 - The results page derives everything from the solves on each change (`$lib/timer/history.ts`): rolling averages, filters, days, bins, the share under a goal and the warm-up curve. Nothing derived is stored, so a penalty or a delete can never leave a stale average.
 - The timer and the results page share one open store (`sharedTimerStore`), so a solve whose save is still pending is on both.
 - Standard deviation is the sample one (n − 1) over the finished solves.
@@ -44,7 +55,8 @@ The 計時器 page records solves. Today they stay on one device, but the record
 - `step(phase, input)` (`machine.ts`) is a pure state machine: rest → holding → ready (after 500 ms, `HOLD_MS`; 300 ms felt too quick) → running → stopping → rest. The stopping state waits for the key or finger that stopped the clock to lift, so that release cannot start a new hold.
 - A release after `HOLD_MS` starts the clock even if the "ready" tick never arrived. Browsers pause `requestAnimationFrame` in hidden tabs, and a timeout can fire late.
 - Times come from the events' `timeStamp`, not from when the handler runs.
-- While running, any key or any press anywhere stops the clock.
+- While running, any key or any press anywhere stops the clock. Repeats of a held key count for nothing: with two hands on the keyboard, the second key would stop the clock as soon as the space bar let it start.
+- Leaving the window, or a touch the system takes over, ends a hold and the wait after a stop, because the release may never arrive. A running clock goes on.
 - When a hold that began with a touch turns ready, `tap()` (`haptics.ts`) gives a short vibration. Android has `navigator.vibrate`. iOS Safari has no vibration API, so on iOS 18 and later the page clicks a hidden `<input type="checkbox" switch>`, whose toggle plays the system haptic; older iOS gives nothing. Keyboard holds never vibrate: on a desktop browser without `vibrate` the hidden switch would be clicked for nothing.
 - Scrambles are WCA random-state from `cubing/scramble` ([0008](0008-browser-only-dependencies.md)). `ScrambleQueue` (`$lib/scrambles.ts`) keeps the next one ready while you solve.
 
@@ -52,8 +64,10 @@ The 計時器 page records solves. Today they stay on one device, but the record
 - `TimerStore` uses getters with a small cache instead of `$derived` fields. vitest compiles `.svelte.ts` for the server, where a `$derived` field is computed once and never updates, so a store built on `$derived` cannot be tested in node.
 
 ### The page and its parts
-- The page owns the timing: the phase machine, the keyboard and touch input, the scramble and the shown solve. The session menu, the stat grid and the recent solves are components in `$lib/components/timer`. The last two are for wide screens; the sheet on a phone has its own table. The results page (`/timer/results`) uses the same session menu and solve buttons.
-- The page handles Escape and calls the menu's `back()`. With a key listener of its own in the menu, the two would depend on which one ran first.
+- The page owns the timing: the phase machine, the keyboard and touch input, the scramble and the shown solve. The session menu and the stat grid are components in `$lib/components/timer`. The stat grid is for wide screens; the sheet on a phone has its own table. The results page (`/timer/results`) uses the same session menu and solve buttons.
+- The page has the only key listener. It calls the menu's `back()` for Escape and passes the rest to the results list's `handleKey()`. With listeners of their own, they would depend on which one ran first, and a key meant for the open menu could delete a solve behind it.
+- On the timer a running clock takes a key before the menu does: an import can finish, and open its report, in the middle of a solve.
+- The results page keeps its state in the address (`$lib/timer/place.ts`) and its scroll position in a SvelteKit snapshot. The address is written 300 ms after the last change, because Safari limits how often a page may do so.
 - `.muted`, `.tool-button` and `.text-button` are shared by the page and its components, so `$lib/timer/theme.css` declares them, with the colours, as `:where(.timer-theme) …`. `:where` keeps their specificity low, so a component's own rule still wins.
 
 ## Consequences

@@ -1,19 +1,32 @@
+@font-face {
+    font-family: "Timer Zero";
+    src: url("./zero/timer-zero.woff2") format("woff2");
+    font-weight: 500 700;
+    font-display: swap;
+    unicode-range: U+30;
+}
+
+:where(html):has(.timer-theme) {
+    scroll-padding-top: 0;
+}
+
 :where(.timer-theme) {
-    --bg: light-dark(#fafafa, #282c34);
-    --ink: light-dark(#383a42, #dcdfe4);
-    --muted: light-dark(#696c77, #9da5b4);
-    --line: light-dark(#e5e5e6, #3e4451);
-    --panel: light-dark(#ffffff, #21252b);
-    --mark: light-dark(rgb(105 108 119 / 0.76), rgb(157 165 180 / 0.62));
-    --hover: light-dark(rgb(56 58 66 / 0.06), rgb(220 223 228 / 0.08));
-    --hold: light-dark(oklab(63.91% 0.1577 0.0851), oklab(67.09% 0.1385 0.0423));
-    --ready: light-dark(oklab(63.81% -0.114 0.0845), oklab(76.83% -0.0752 0.0807));
-    --star: light-dark(#c18401, #e5c07b);
+    --bg: light-dark(#f4f5f6, #23282d);
+    --ink: light-dark(#15181b, #d5dade);
+    --muted: light-dark(#5e666d, #9aa3ab);
+    --line: light-dark(#dfe2e4, #3a4147);
+    --panel: light-dark(#ffffff, #1b1f23);
+    --mark: light-dark(rgb(94 102 109 / 0.76), rgb(154 163 171 / 0.62));
+    --dot: light-dark(rgb(94 102 109 / 0.4), rgb(154 163 171 / 0.36));
+    --hover: light-dark(rgb(21 24 27 / 0.06), rgb(213 218 222 / 0.08));
+    --dim: light-dark(#a9aeb3, #14171a);
+    --star: light-dark(#b37a00, #f4be48);
+    --best: light-dark(#8a5c00, #f4be48);
     --danger: light-dark(#ca1243, #e88a92);
-    --focus: light-dark(#a16207, #e5c07b);
+    --focus: light-dark(#8a5c00, #f4be48);
     --shadow: light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.45));
     --ui: "Inter Tight", "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
-    --mono: "Martian Mono", ui-monospace, monospace;
+    --mono: "Timer Zero", "Martian Mono", ui-monospace, monospace;
     color-scheme: light dark;
     background: var(--bg);
     color: var(--ink);

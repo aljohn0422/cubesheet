@@ -2,27 +2,51 @@
     import { onMount, tick, untrack } from "svelte";
     import { MediaQuery } from "svelte/reactivity";
     import { ChevronDown } from "lucide-svelte";
+    import BigTime from "$lib/components/timer/big-time.svelte";
     import MiniTrend from "$lib/components/timer/mini-trend.svelte";
     import SolveButtons from "$lib/components/timer/solve-buttons.svelte";
     import { arrange, clockLabel, dateLabel, daySums, groupByDay, matches, type Filter, type Held, type Order, type Row } from "$lib/timer/history";
+    import { solveKey } from "$lib/timer/keys";
+    import type { Show } from "$lib/timer/place";
     import { bestSingle, formatMs, formatResult, formatSolve } from "$lib/timer/stats";
     import type { TimerStore } from "$lib/timer/store.svelte";
 
-    let { store, rows, ondelete }: { store: TimerStore; rows: Row[]; ondelete: (id: string) => Promise<void> } = $props();
+    let {
+        store,
+        rows,
+        ondelete,
+        page,
+        undoing,
+        show = $bindable(),
+        solve = $bindable(),
+        limit = $bindable(),
+        panelHeight = $bindable(),
+    }: {
+        store: TimerStore;
+        rows: Row[];
+        ondelete: (id: string) => Promise<void>;
+        page: number;
+        undoing: boolean;
+        show: Show;
+        solve: string | null;
+        limit: number;
+        panelHeight: number;
+    } = $props();
 
-    const PAGE = 120;
-    const VIEWS: { label: string; filter: Filter; order: Order }[] = [
-        { label: "最新", filter: "all", order: "newest" },
-        { label: "最快", filter: "all", order: "fastest" },
-        { label: "最愛", filter: "favorite", order: "newest" },
-        { label: "+2 / DNF", filter: "penalty", order: "newest" },
+    const VIEWS: { key: Show; label: string; filter: Filter; order: Order }[] = [
+        { key: "newest", label: "最新", filter: "all", order: "newest" },
+        { key: "fastest", label: "最快", filter: "all", order: "fastest" },
+        { key: "favorite", label: "最愛", filter: "favorite", order: "newest" },
+        { key: "penalty", label: "+2 / DNF", filter: "penalty", order: "newest" },
     ];
+
+    const UNDO_ROOM = 64;
 
     const wide = new MediaQuery("min-width: 1040px");
 
-    let view = $state(VIEWS[0]);
-    let limit = $state(PAGE);
-    let held = $state.raw<Held | null>(null);
+    const view = $derived(VIEWS.find((v) => v.key === show) ?? VIEWS[0]);
+    const heldOf = (row: Row | undefined): Held | null => (row ? { id: row.solve.id, result: row.result } : null);
+    let held = $state.raw<Held | null>(untrack(() => heldOf(rows.find((r) => r.solve.id === solve))));
 
     const arranged = $derived(arrange(rows, view.filter, view.order, held));
     const shown = $derived(arranged.slice(0, limit));
@@ -30,12 +54,19 @@
     const selected = $derived(rows.find((r) => r.solve.id === held?.id) ?? (wide.current ? arranged[0] : undefined));
     const stop = $derived(shown.some((r) => r === selected) ? selected : shown[0]);
 
+    let height = $state(0);
+    $effect(() => {
+        panelHeight = selected && !wide.current ? height : 0;
+        return () => (panelHeight = 0);
+    });
+
     const sums = $derived(daySums(rows));
     const best = $derived(bestSingle(rows.map((r) => r.result)));
     const long = $derived(rows.some((r) => r.result !== "DNF" && r.result >= 60000));
 
     function hold(row: Row | undefined) {
-        held = row ? { id: row.solve.id, result: row.result } : null;
+        held = heldOf(row);
+        solve = row?.solve.id ?? null;
         copied = false;
     }
 
@@ -46,9 +77,9 @@
         if (!same) clearPanel(cell(row.solve.id));
     }
 
-    function setView(next: typeof view) {
-        view = next;
-        limit = PAGE;
+    function setView(next: Show) {
+        show = next;
+        limit = page;
         hold(undefined);
         window.scrollTo(0, 0);
     }
@@ -58,9 +89,9 @@
     const cell = (id: string) => root?.querySelector<HTMLElement>(`[data-solve="${id}"]`);
 
     function clearPanel(button: HTMLElement | null | undefined) {
-        const panel = wide.current ? null : root?.querySelector(".detail");
+        const panel = wide.current ? null : root?.querySelector<HTMLElement>(".detail");
         if (!button || !panel) return;
-        const hidden = button.getBoundingClientRect().bottom + 12 - panel.getBoundingClientRect().top;
+        const hidden = button.getBoundingClientRect().bottom + (undoing ? UNDO_ROOM : 12) - (window.innerHeight - panel.offsetHeight);
         if (hidden > 0) window.scrollBy(0, hidden);
     }
 
@@ -75,10 +106,18 @@
     export function reveal(id: string, block: ScrollLogicalPosition) {
         const row = rows.find((r) => r.solve.id === id);
         if (!row) return;
-        if (!matches(row, view.filter)) view = VIEWS[0];
+        if (!matches(row, view.filter)) show = "newest";
         hold(row);
         limit = Math.max(limit, arranged.indexOf(row) + 10);
         focusRow(id, block);
+    }
+
+    export async function revealDay(id: string) {
+        limit = Math.max(limit, arranged.findIndex((r) => r.solve.id === id) + page);
+        await tick();
+        const button = cell(id);
+        button?.focus({ preventScroll: true });
+        button?.closest(".day")?.scrollIntoView({ block: "start" });
     }
 
     function neighbour(from: HTMLElement, key: string): HTMLElement | undefined {
@@ -115,8 +154,15 @@
         if (id) focusRow(id, "nearest");
     }
 
-    function onkeydown(e: KeyboardEvent) {
-        if (e.key !== "Escape" || !(e.target instanceof Element)) return;
+    export function handleKey(e: KeyboardEvent) {
+        if (!(e.target instanceof Element)) return;
+        const key = solveKey(e);
+        if (key && key !== "undo" && selected && (e.target === document.body || root?.contains(e.target))) {
+            e.preventDefault();
+            if (key === "delete") remove(selected.solve.id);
+            else store.togglePenalty(selected.solve.id, key);
+        }
+        if (e.key !== "Escape") return;
         if (e.target.closest(".detail") || (held && !wide.current && e.target.closest("[data-solve]"))) close();
     }
 
@@ -146,7 +192,7 @@
     function loadMore(node: HTMLElement) {
         const observer = new IntersectionObserver(
             (entries) => {
-                if (entries.some((e) => e.isIntersecting)) limit = untrack(() => limit) + PAGE;
+                if (entries.some((e) => e.isIntersecting)) limit = untrack(() => limit) + page;
             },
             { rootMargin: "600px" },
         );
@@ -155,10 +201,8 @@
     }
 
     const when = (row: Row) => `${dateLabel(row.solve.createdAt)} ${clockLabel(row.solve.createdAt)}`;
-    const label = (row: Row) => `第 ${row.number} 次，${formatSolve(row.solve)}${row.solve.favorite ? "，最愛" : ""}`;
+    const label = (row: Row) => `第 ${row.number} 次，${formatSolve(row.solve)}${row.result === best ? "，最快" : ""}${row.solve.favorite ? "，最愛" : ""}`;
 </script>
-
-<svelte:window {onkeydown} />
 
 {#snippet detail(row: Row)}
     <div class="detail-top">
@@ -168,7 +212,7 @@
         {/if}
     </div>
     <div class="detail-main">
-        <span class="detail-time" class:long={formatSolve(row.solve).length > 7}>{formatSolve(row.solve)}</span>
+        <span class="detail-time" class:long={formatSolve(row.solve).length > (wide.current ? 7 : 6)}><BigTime text={formatSolve(row.solve)} /></span>
         <div class="buttons"><SolveButtons {store} solve={row.solve} ondelete={remove} /></div>
     </div>
     <button type="button" class="scramble" aria-label="複製打亂 {row.solve.scramble}" onclick={() => copyScramble(row.solve.scramble)}>{row.solve.scramble}</button>
@@ -183,7 +227,7 @@
     <section aria-label="每次成績">
         <div class="views" role="group" aria-label="看哪些">
             {#each VIEWS as v (v.label)}
-                <button type="button" class="text-button view" class:strong={view.label === v.label} aria-pressed={view.label === v.label} onclick={() => setView(v)}>{v.label}</button>
+                <button type="button" class="text-button view" class:strong={show === v.key} aria-pressed={show === v.key} onclick={() => setView(v.key)}>{v.label}</button>
             {/each}
         </div>
 
@@ -231,7 +275,7 @@
     </section>
 
     {#if selected}
-        <aside class="detail" class:side={wide.current} aria-label="選到的成績">
+        <aside class="detail" class:side={wide.current} class:edge={undoing} aria-label="選到的成績" bind:offsetHeight={height}>
             {@render detail(selected)}
             {#if wide.current}<MiniTrend {rows} at={selected.number - 1} best={selected.result === best} />{/if}
         </aside>
@@ -265,6 +309,7 @@
     }
 
     .day {
+        scroll-margin-top: 60px;
         padding-bottom: 36px;
     }
 
@@ -274,13 +319,12 @@
         justify-content: space-between;
         gap: 12px;
         margin: 0 0 6px;
-        font: 600 16px/24px var(--ui);
+        font: 500 13px/20px var(--ui);
+        color: var(--muted);
     }
 
     h2 span {
-        font: 500 13px/20px var(--ui);
         font-variant-numeric: tabular-nums;
-        color: var(--muted);
     }
 
     .cells {
@@ -303,7 +347,7 @@
         font-variant-numeric: tabular-nums;
         letter-spacing: -0.04em;
         white-space: nowrap;
-        scroll-margin-block: 24px;
+        scroll-margin-block: 60px 24px;
     }
 
     .cell.on {
@@ -311,6 +355,7 @@
     }
 
     .cell.best {
+        color: var(--best);
         font-weight: 700;
     }
 
@@ -349,6 +394,18 @@
         border-radius: 20px 20px 0 0;
         background: var(--panel);
         box-shadow: 0 -8px 32px var(--shadow);
+        animation: panel-up 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .edge {
+        border-top: 1px solid var(--line);
+        box-shadow: none;
+    }
+
+    @keyframes panel-up {
+        from {
+            translate: 0 100%;
+        }
     }
 
     .detail-top {
@@ -371,14 +428,14 @@
     }
 
     .detail-time {
-        font: 500 34px/44px var(--mono);
+        font: 500 clamp(28px, 8.72vw, 34px) / 44px var(--mono);
         font-variant-numeric: tabular-nums;
         letter-spacing: -0.06em;
         white-space: nowrap;
     }
 
     .detail-time.long {
-        font-size: 26px;
+        font-size: clamp(21px, 6.7vw, 26px);
     }
 
     .buttons {
@@ -416,7 +473,7 @@
 
     .side {
         position: sticky;
-        top: 24px;
+        top: 44px;
         bottom: auto;
         left: auto;
         width: auto;
@@ -425,8 +482,10 @@
         padding: 16px 0 0;
         transform: none;
         border-radius: 0;
+        border: 0;
         background: none;
         box-shadow: none;
+        animation: none;
     }
 
     .side .detail-main {
@@ -452,5 +511,17 @@
 
     .side .scramble {
         font-size: 17px;
+    }
+
+    @media (min-width: 601px) {
+        h2 {
+            justify-content: flex-start;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .detail {
+            animation: none;
+        }
     }
 </style>

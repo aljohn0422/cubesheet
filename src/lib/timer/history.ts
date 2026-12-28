@@ -1,5 +1,5 @@
 import type { Solve } from "./schema";
-import { average, result, type Result } from "./stats";
+import { averageAt, result, type Result } from "./stats";
 
 export interface Row {
     solve: Solve;
@@ -20,7 +20,7 @@ export function isTime(r: Result | null): r is number {
 }
 
 export function rollingAverage(results: readonly Result[], n: number): (Result | null)[] {
-    return results.map((_, i) => (i + 1 < n ? null : average(results.slice(i + 1 - n, i + 1))));
+    return results.map((_, i) => averageAt(results, i + 1 - n, i + 1));
 }
 
 export function history(solves: readonly Solve[]): Row[] {
@@ -110,6 +110,7 @@ export interface Period {
     start: Date;
     count: number;
     mean: number | null;
+    last: string;
 }
 
 function slotOf(at: number, unit: Unit): number {
@@ -137,16 +138,22 @@ export function periods(rows: readonly Row[], from: number, maxSlots: number): {
     const first = slotOf(rows[from].solve.createdAt, unit);
     let start = from;
     while (start > 0 && slotOf(rows[start - 1].solve.createdAt, unit) === first) start--;
-    const bySlot = new Map<number, Result[]>();
+    const bySlot = new Map<number, Row[]>();
     for (const row of rows.slice(start)) {
         const slot = slotOf(row.solve.createdAt, unit);
-        const results = bySlot.get(slot);
-        if (results) results.push(row.result);
-        else bySlot.set(slot, [row.result]);
+        const inSlot = bySlot.get(slot);
+        if (inSlot) inSlot.push(row);
+        else bySlot.set(slot, [row]);
     }
     const list = [...bySlot]
         .sort((a, b) => a[0] - b[0])
-        .map(([slot, results]) => ({ slot, start: slotStart(slot, unit), count: results.length, mean: mean(results) }));
+        .map(([slot, inSlot]) => ({
+            slot,
+            start: slotStart(slot, unit),
+            count: inSlot.length,
+            mean: mean(inSlot.map((r) => r.result)),
+            last: inSlot[inSlot.length - 1].solve.id,
+        }));
     return { unit, list };
 }
 

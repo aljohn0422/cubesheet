@@ -1,6 +1,7 @@
 <script lang="ts">
     import { Check, ChevronDown } from "lucide-svelte";
     import { focusAndSelect } from "$lib/focus";
+    import { backupName, backupText, readTransfer, TransferError, type TransferProblem } from "$lib/timer/transfer";
     import { MAX_NAME_LENGTH, type EventId } from "$lib/timer/schema";
     import type { TimerStore } from "$lib/timer/store.svelte";
 
@@ -16,7 +17,7 @@
 
     const EVENT_LABEL: Record<EventId, string> = { "333": "3×3" };
 
-    let mode = $state<"list" | "new" | "rename">("list");
+    let mode = $state<"list" | "new" | "rename" | "report">("list");
     let draft = $state("");
     let box = $state<HTMLElement>();
     let button = $state<HTMLButtonElement>();
@@ -32,7 +33,7 @@
     }
 
     export function back() {
-        if (mode !== "list") {
+        if (mode !== "list" && !importing) {
             mode = "list";
             return;
         }
@@ -57,9 +58,10 @@
     function submitDraft(e: SubmitEvent) {
         e.preventDefault();
         if (!store || !draft.trim()) return;
-        if (mode === "new") store.createSession(draft);
-        else if (store.current) store.renameSession(store.current.id, draft);
-        onchange();
+        if (mode === "new") {
+            store.createSession(draft);
+            onchange();
+        } else if (store.current) store.renameSession(store.current.id, draft);
         close();
     }
 
@@ -67,6 +69,62 @@
         store?.selectSession(id);
         onchange();
         close();
+    }
+
+    const PROBLEM: Record<TransferProblem, string> = {
+        unreadable: "讀不懂這個檔案。可以匯入這裡的備份，或 csTimer 匯出的檔案。",
+        newer: "這個備份來自比較新的版本，請重新整理頁面再試一次。",
+        empty: "這個檔案裡沒有成績。",
+    };
+
+    let report = $state<{ title: string; notes: string[] }>({ title: "", notes: [] });
+    let fileInput = $state<HTMLInputElement>();
+    let importing = $state(false);
+    const view = $derived(importing ? "report" : mode);
+
+    const amount = (n: number) => n.toLocaleString("en-US");
+
+    function backUp() {
+        if (!store) return;
+        const url = URL.createObjectURL(new Blob([backupText(store.sessions, store.solves)], { type: "application/json" }));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = backupName();
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        close();
+    }
+
+    async function importFile(e: Event & { currentTarget: HTMLInputElement }) {
+        const file = e.currentTarget.files?.[0];
+        e.currentTarget.value = "";
+        if (!file || !store) return;
+        importing = true;
+        open = true;
+        report = { title: "正在讀檔案…", notes: [] };
+        let saving = false;
+        try {
+            const incoming = readTransfer(await file.text());
+            saving = true;
+            const before = store.current?.id;
+            const { added, known } = await store.importRecords(incoming, (saved, total) => {
+                report = { title: `正在存 ${amount(saved)} / ${amount(total)}`, notes: ["存好之前先不要離開這一頁。"] };
+            });
+            if (store.current?.id !== before) onchange();
+            report = {
+                title: added ? `加入 ${amount(added)} 次成績` : "沒有新的成績",
+                notes: [
+                    known ? `${amount(known)} 次原本就有` : "",
+                    incoming.otherEvents ? `${amount(incoming.otherEvents)} 次不是 3×3，沒有加入` : "",
+                    incoming.broken ? `${amount(incoming.broken)} 次讀不懂，沒有加入` : "",
+                ].filter(Boolean),
+            };
+        } catch (error) {
+            report = { title: "沒有匯入", notes: [error instanceof TransferError ? PROBLEM[error.problem] : saving ? "成績沒有存完。請確認瀏覽器允許儲存資料，再匯入一次。" : "讀不到這個檔案，請再試一次。"] };
+        }
+        importing = false;
+        mode = "report";
+        open = true;
     }
 
     function deleteSession() {
@@ -80,7 +138,7 @@
     }
 </script>
 
-<svelte:window onpointerdown={closeOutside} />
+<svelte:window onpointerdown={closeOutside} onbeforeunload={(e) => importing && e.preventDefault()} />
 
 <div class="session" bind:this={box} onfocusout={leaveMenu}>
     <button
@@ -97,9 +155,11 @@
         <span class="muted"><ChevronDown class="size-4" aria-hidden="true" /></span>
     </button>
 
+    <input type="file" class="hidden" accept=".json,.txt,application/json,text/plain" aria-label="選擇要匯入的檔案" bind:this={fileInput} onchange={importFile} />
+
     {#if open && store}
         <div id="session-menu" class="menu">
-            {#if mode === "list"}
+            {#if view === "list"}
                 <ul>
                     {#each store.liveSessions as s (s.id)}
                         <li>
@@ -114,6 +174,18 @@
                     <button type="button" class="menu-item" onclick={() => startDraft("new")}>新增</button>
                     <button type="button" class="menu-item" onclick={() => startDraft("rename")}>重新命名</button>
                     <button type="button" class="menu-item danger" onclick={deleteSession}>刪除</button>
+                </div>
+                <div class="menu-actions files">
+                    <button type="button" class="menu-item" disabled={store.liveCount === 0} onclick={backUp}>備份全部成績</button>
+                    <button type="button" class="menu-item" onclick={() => fileInput?.click()}>匯入成績</button>
+                </div>
+            {:else if view === "report"}
+                <div class="report" role="status">
+                    <p class="report-title">{report.title}</p>
+                    {#each report.notes as note (note)}<p class="muted">{note}</p>{/each}
+                </div>
+                <div class="menu-form-actions">
+                    <button type="button" class="text-button strong" disabled={importing} onclick={close}>好</button>
                 </div>
             {:else}
                 <form class="menu-form" onsubmit={submitDraft}>
@@ -216,6 +288,27 @@
 
     .menu-actions .menu-item.danger {
         color: var(--danger);
+    }
+
+    .menu-actions.files {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .menu-item:disabled {
+        opacity: 0.4;
+    }
+
+    .report {
+        display: grid;
+        gap: 6px;
+        padding: 10px 10px 4px;
+        font-size: 14px;
+        line-height: 20px;
+    }
+
+    .report-title {
+        font-size: 15px;
+        font-weight: 600;
     }
 
     .menu-form {

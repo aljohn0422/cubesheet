@@ -1,12 +1,8 @@
-export const WINDOWS = ["none", "ao5", "ao12"] as const;
-export type RecentWindow = (typeof WINDOWS)[number];
-
 export const THEMES = ["system", "light", "dark"] as const;
 export type Theme = (typeof THEMES)[number];
 
 export interface Prefs {
     sessionId: string | null;
-    window: RecentWindow;
     theme: Theme;
 }
 
@@ -15,14 +11,13 @@ export interface PrefStorage {
     write(prefs: Prefs): void;
 }
 
-export const DEFAULT_PREFS: Prefs = { sessionId: null, window: "ao5", theme: "system" };
+export const DEFAULT_PREFS: Prefs = { sessionId: null, theme: "system" };
 
 export function parsePrefs(raw: string | null): Prefs {
     try {
         const o = JSON.parse(raw ?? "{}");
         return {
             sessionId: typeof o.sessionId === "string" ? o.sessionId : null,
-            window: WINDOWS.includes(o.window) ? o.window : DEFAULT_PREFS.window,
             theme: THEMES.includes(o.theme) ? o.theme : DEFAULT_PREFS.theme,
         };
     } catch {

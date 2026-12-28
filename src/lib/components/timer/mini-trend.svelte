@@ -52,13 +52,13 @@
     }
 
     .dots {
-        stroke: var(--mark);
-        stroke-width: 5;
+        stroke: var(--dot);
+        stroke-width: 4.4;
     }
 
     .line {
         stroke: var(--ink);
-        stroke-width: 2;
+        stroke-width: 2.5;
     }
 
     circle {
