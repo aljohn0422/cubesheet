@@ -1,27 +1,26 @@
 <script lang="ts">
     import * as Dialog from "$lib/components/ui/dialog/index.js";
-    import { presentCase, stageStickers, type CaseLine } from "$lib/case-presentation";
+    import { presentCase, type CaseLine } from "$lib/case-presentation";
     import type { AlgCase, Stage } from "$lib/data/types";
     import AlgText from "./alg-text.svelte";
-    import CaseDialogBody from "./case-dialog-body.svelte";
+    import CaseDialog from "./case-dialog.svelte";
     import CaseDiagram from "./case-diagram.svelte";
 
-    let { name, stage, arrow, rows = 1, ...item }: AlgCase & { stage?: Stage; rows?: number } = $props();
+    let {
+        name,
+        stage,
+        arrow,
+        rows = 1,
+        aside,
+        tinted,
+        ...item
+    }: AlgCase & { stage?: Stage; rows?: number; aside?: string; tinted?: (moves: string[]) => boolean } = $props();
 
     const view = $derived(presentCase(item));
 </script>
 
 {#snippet count(line: CaseLine)}
     <span class="shrink-0 text-xs font-normal tabular-nums text-fg-2">{line.moves} 步</span>
-{/snippet}
-
-{#snippet playerDialog(title: string, line: CaseLine)}
-    <Dialog.Content class="w-[calc(100vw-1rem)] max-w-md gap-2 px-4 pb-3 pt-4 sm:px-6 sm:pb-4">
-        <Dialog.Header class="pr-24 text-left">
-            <Dialog.Title class="text-xl font-semibold leading-8 tracking-[-0.01em] text-fg">{title}</Dialog.Title>
-        </Dialog.Header>
-        <CaseDialogBody {line} stickers={stageStickers(stage)} />
-    </Dialog.Content>
 {/snippet}
 
 <div
@@ -35,13 +34,18 @@
             <CaseDiagram setup={view.main.setup} {stage} {arrow} size={80} />
             <div class="flex min-h-20 min-w-0 flex-1 flex-col justify-center">
                 <p class="flex items-baseline justify-between gap-3 text-base font-semibold leading-6 text-fg">
-                    {name}
+                    <span>
+                        {name}
+                        {#if aside}
+                            <span class="ml-1 text-xs font-normal text-fg-2">{aside}</span>
+                        {/if}
+                    </span>
                     {@render count(view.main)}
                 </p>
-                <p class="mt-0.5 text-balance text-base leading-[1.625rem]"><AlgText alg={view.main.alg} /></p>
+                <p class="mt-0.5 text-balance text-base leading-[1.625rem]"><AlgText alg={view.main.alg} {tinted} /></p>
             </div>
         </Dialog.Trigger>
-        {@render playerDialog(name, view.main)}
+        <CaseDialog title={name} line={view.main} {stage} />
     </Dialog.Root>
 
     {#each view.alternatives as alternative}
@@ -55,7 +59,7 @@
                     {@render count(alternative)}
                 </span>
             </Dialog.Trigger>
-            {@render playerDialog(`${name}（替代公式）`, alternative)}
+            <CaseDialog title="{name}（替代公式）" line={alternative} {stage} />
         </Dialog.Root>
     {/each}
 </div>

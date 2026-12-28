@@ -71,6 +71,10 @@
   .alg-text > :not(:last-child) {
     margin-right: 0.18em;
   }
+  .alg-tint {
+    @apply rounded bg-brand-soft;
+    padding: 0.1em 0.3em;
+  }
   .alg-bracket {
     @apply font-normal text-fg-2;
     margin-inline: -0.05em;
