@@ -134,11 +134,12 @@
             </p>
             <button
                 type="button"
-                class="button-outline self-start"
+                class="icon-button bg-white self-start"
                 onclick={newScramble}
+                aria-label="換一組"
+                title="換一組"
             >
-                <Shuffle class="size-4" aria-hidden="true" />
-                換一組
+                <Shuffle class="size-5" aria-hidden="true" />
             </button>
         </div>
         {#if failed}

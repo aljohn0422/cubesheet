@@ -97,6 +97,22 @@ describe("practice, yellow up and blue in front", () => {
         expect(follow(practice, "R R' F F' R D R'")).toEqual(["right", "back", "wrong", "undone", "undone", "right", "finished"]);
     });
 
+    it("sounds a mistake once, however many turns it takes to get back", () => {
+        const practice = new AlgPractice("R U R' U'");
+        const hear = (moves: string) => moves.split(" ").map((move) => practice.receive([move], false).heard);
+        expect(hear("R F L B B' L' F'")).toEqual(["right", "wrong", null, null, null, null, "right"]);
+        expect(hear("F F'")).toEqual(["wrong", "right"]);
+        expect(hear("D' D")).toEqual(["wrong", "right"]);
+        expect(hear("D R' D'")).toEqual(["right", "right", "finished"]);
+    });
+
+    it("sounds a wrong slice once, and a mistake made after wavering", () => {
+        const slice = new AlgPractice("U R");
+        expect(slice.receive(["F", "B'"], false).heard).toBe("wrong");
+        const wavering = new AlgPractice("R U R'");
+        expect(["R", "R'", "F"].map((move) => wavering.receive([move], false).heard)).toEqual(["right", null, "wrong"]);
+    });
+
     it("warns about turning too far", () => {
         expect(follow(new AlgPractice("R U R'"), "R R")).toEqual(["right", "wrong"]);
     });

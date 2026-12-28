@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount, untrack } from "svelte";
-    import { RotateCcw, Volume2, VolumeX } from "lucide-svelte";
+    import { ArrowLeft, RotateCcw, Volume2, VolumeX } from "lucide-svelte";
     import CubeConnector from "./cube-connector.svelte";
     import SpeedPicker from "$lib/components/cube/speed-picker.svelte";
     import LiveCube from "./live-cube.svelte";
@@ -12,7 +12,7 @@
     import { allowSound, playFinished, playRight, playWrong, restSound } from "$lib/smart-cube/sounds";
     import { practiceSettings } from "$lib/smart-cube/practice-settings.svelte";
 
-    let { alg }: { alg: string } = $props();
+    let { alg, onback }: { alg: string; onback: () => void } = $props();
 
     const SOUNDS = { right: playRight, wrong: playWrong, finished: playFinished };
 
@@ -20,6 +20,7 @@
     const tokens = $derived(algTokens(alg));
 
     let cube = $state<LiveCube>();
+    let back: HTMLButtonElement;
     let shown = $state.raw(read());
 
     function read() {
@@ -81,6 +82,7 @@
     }
 
     onMount(() => {
+        back.focus();
         wakeSound();
         const stop = smartCube.listen({ onturn: receive, onconnect: restart });
         return () => {
@@ -97,7 +99,7 @@
 <svelte:window onpointerdown={wakeSound} />
 
 {#if !connected}
-    <div><CubeConnector quick /></div>
+    <CubeConnector />
 {:else}
     <p class="alg flex flex-wrap justify-center gap-x-1 gap-y-1 text-lg" data-testid="practice-alg">
         {#each tokens as token, i}
@@ -117,31 +119,35 @@
         {/each}
     </p>
 
-    <div class="flex min-h-11 items-center justify-center" role="status" data-testid="practice-notice">
-        {#if notice}
-            <p class="w-full text-balance rounded-lg bg-errata px-4 py-2 text-center font-semibold text-white">
-                {notice}
-            </p>
-        {/if}
+    <div class="-my-2 mx-auto w-full max-w-64">
+        <LiveCube bind:this={cube} initialFacelets={smartCube.facelets} {notice} label="黃色朝上，藍色朝自己。示範：{words}" />
     </div>
+{/if}
 
-    <div class="mx-auto w-full max-w-64">
-        <LiveCube bind:this={cube} initialFacelets={smartCube.facelets} label="黃色朝上，藍色朝自己。示範：{words}" />
-    </div>
-
-    <SpeedPicker value={practiceSettings.speed} onselect={useSpeed} />
-
-    <div class="flex justify-end gap-2 border-t border-divider pt-3">
-        <button type="button" class="icon-button" onclick={toggleSound} aria-label="聲音" aria-pressed={practiceSettings.sound}>
+<div class="flex justify-center gap-2">
+    <button type="button" class="icon-button" onclick={onback} aria-label="回到動畫" title="回到動畫" bind:this={back}>
+        <ArrowLeft class="size-5" aria-hidden="true" />
+    </button>
+    {#if connected}
+        <button
+            type="button"
+            class={shown.mistake === "lost" ? "icon-button-brand" : "icon-button"}
+            onclick={restart}
+            aria-label="從頭來"
+            title="從頭來"
+        >
+            <RotateCcw class="size-5" aria-hidden="true" />
+        </button>
+        <button type="button" class="icon-button" onclick={toggleSound} aria-label="聲音" title="聲音" aria-pressed={practiceSettings.sound}>
             {#if practiceSettings.sound}
                 <Volume2 class="size-5" aria-hidden="true" />
             {:else}
                 <VolumeX class="size-5" aria-hidden="true" />
             {/if}
         </button>
-        <button type="button" class="button-alt" onclick={restart}>
-            <RotateCcw class="size-4" aria-hidden="true" />
-            從頭來
-        </button>
-    </div>
+    {/if}
+</div>
+
+{#if connected}
+    <SpeedPicker value={practiceSettings.speed} onselect={useSpeed} />
 {/if}

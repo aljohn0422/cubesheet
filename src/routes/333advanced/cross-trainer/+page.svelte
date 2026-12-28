@@ -187,9 +187,8 @@
             </span>
         {/if}
     </p>
-    <button type="button" class="button-outline self-start" onclick={newScramble}>
-        <Shuffle class="size-4" aria-hidden="true" />
-        換一組
+    <button type="button" class="icon-button bg-white self-start" onclick={newScramble} aria-label="換一組" title="換一組">
+        <Shuffle class="size-5" aria-hidden="true" />
     </button>
 </div>
 {#if failed}
@@ -381,12 +380,13 @@
 
 <button
     type="button"
-    class="button-brand fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-30 shadow-float transition duration-200 ease-out motion-reduce:transition-none {scrambleInView
+    class="icon-button-brand size-14 fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-30 shadow-float transition duration-200 ease-out motion-reduce:transition-none {scrambleInView
         ? 'pointer-events-none translate-y-3 opacity-0'
         : ''}"
     inert={scrambleInView}
     onclick={nextFromBottom}
+    aria-label="換一組"
+    title="換一組"
 >
-    <Shuffle class="size-4" aria-hidden="true" />
-    換一組
+    <Shuffle class="size-6" aria-hidden="true" />
 </button>

@@ -4,7 +4,7 @@
     import type { Part } from "$lib/smart-cube/alg-steps";
     import type { Quat } from "$lib/smart-cube/orientation";
 
-    let { initialFacelets, label }: { initialFacelets: string; label: string } = $props();
+    let { initialFacelets, label, notice = "" }: { initialFacelets: string; label: string; notice?: string } = $props();
 
     const MAX_RATIO = 2;
 
@@ -54,8 +54,15 @@
     });
 </script>
 
-<div role="img" aria-label={label}>
-    <canvas bind:this={canvas} class="mx-auto block aspect-square w-full max-w-[26rem]" aria-hidden="true"></canvas>
+<div class="relative">
+    <div role="img" aria-label={label}>
+        <canvas bind:this={canvas} class="mx-auto block aspect-square w-full max-w-[26rem]" aria-hidden="true"></canvas>
+    </div>
+    <div class="pointer-events-none absolute inset-x-0 top-0 flex justify-center" role="status" data-testid="notice">
+        {#if notice}
+            <p class="rounded-full bg-errata px-4 py-1 text-center text-sm font-semibold text-white">{notice}</p>
+        {/if}
+    </div>
 </div>
 {#if failed}
     <p class="text-center text-sm text-fg-2">這個瀏覽器沒有開啟 WebGL，無法顯示立體方塊。</p>

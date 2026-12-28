@@ -269,6 +269,7 @@ Soft, consistent corners in three steps plus the pill. 12px for framed panels (r
 - **Primary (button-brand):** Brand Yellow fill, Text Grey 14px semibold label, 20px side padding; hover goes to Pressed Yellow.
 - **Alt (button-alt):** Soft Panel fill, hover Pressed Panel.
 - **Icon button:** Soft Panel circle with a 20px Lucide icon; disabled uses `aria-disabled` with Disabled Grey and no pointer events.
+- **Icon or words:** an action with a widely known sign (restart, sound, back, shuffle, rename, remove, close) is an icon button with the same words in `aria-label` and `title`. Words stay for the first step of a flow (連線), for confirming a removal, and for actions no icon explains (校正).
 - **Play button:** the one yellow icon button in a control row, widened to 56px; it takes initial focus in the dialog.
 - **Focus:** global 2px Amber Ink outline at 2px offset.
 
@@ -311,7 +312,7 @@ Soft, consistent corners in three steps plus the pill. 12px for framed panels (r
 - **Mobile:** 48px sticky local bar (選單 left, 本頁目錄 right), sheet slides from the left, closes on navigation.
 
 ### Case Player Dialog (signature)
-A 384px white dialog with 12px corners and the Float shadow. The case name heads it over a hairline; a 224px 3D twisty player sits above one control row (restart, step back, yellow play, step forward), the code-chip alg viewer with the current move shown in greyscale, and a speed tab row (0.5× to 2×). The player module lazy-loads on idle.
+A 384px white dialog with 12px corners and the Float shadow. The case name heads it over a hairline; a 224px 3D twisty player sits above one control row (restart, step back, yellow play, step forward, and Bluetooth to practise with a smart cube), the code-chip alg viewer with the current move shown in greyscale, and the speed picker (0.5× to 2×). The player module lazy-loads on idle.
 
 ### Case Tile Picker
 72px-wide tiles with a 52px diagram over a 12px semibold label, 8px hairline corners. Hover Strong Hairline border on Soft Panel; selected Amber Ink border on Yellow Tint with a Deep Amber label. 「全部」 is an authored blank 3x3 drawing.

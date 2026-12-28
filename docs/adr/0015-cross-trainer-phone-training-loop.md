@@ -16,7 +16,7 @@ Three layouts were weighed: a small cube pinned to the top while scrolling, a bo
 - **Each F2L cell does one thing: show its answer.** The cell header is a single button (swatch and eye) that toggles the reveal, with the same label and `aria-pressed` as before. The mosaic carries 「點一下看答案」 once a cross is chosen.
 - **The F2L heading says which cross the answers follow**: 「解法 N 做完後」, or 「綠紅 XCross 做完後」 after an XCross row is picked. One line under it states the drill: 「先猜十字做完後四組各在哪，再點格子對答案。」
 - **Picking a cross or XCross row brings the main cube into view** if it is not fully on screen (`scrollIntoView`, centred, smooth unless reduced motion is set). Picking a row means "play this", so the jump is expected.
-- **A floating 換一組 appears once the scramble bar scrolls out of view.** It is the site's yellow button with the Float shadow, bottom right in the thumb zone. It draws a new scramble and scrolls back to the top. It is `inert` while hidden. The review had suggested a bottom bar with play and step as well, but those are useless while the cube is out of view, and picking a row already brings the cube back.
+- **A floating 換一組 appears once the scramble bar scrolls out of view.** It is a 56px yellow icon button (shuffle) with the Float shadow, bottom right in the thumb zone. It draws a new scramble and scrolls back to the top. It is `inert` while hidden. The review had suggested a bottom bar with play and step as well, but those are useless while the cube is out of view, and picking a row already brings the cube back.
 - **Keyboard shortcuts**, shown under the controls only on devices with a fine pointer:
   - Space: 換一組 (as on 盲解練習);
   - Enter: play or pause;

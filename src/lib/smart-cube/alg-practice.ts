@@ -32,17 +32,17 @@ export class AlgPractice {
 
     receive(moves: string[], solved: boolean): { heard: Heard | null; redraw: boolean } {
         const strayed = this.#extra.length > 0;
+        const warned = this.#mistake !== null;
         const results = moves.map((move) => this.turn(move));
         if (moves.length > 0 && solved && this.#extra.length > 0) this.restart();
         return {
-            heard: this.#heard(results),
+            heard: this.#heard(results.at(-1), warned),
             redraw: !this.insideSlice || this.#extra.length > 0 || strayed,
         };
     }
 
-    #heard(results: TurnResult[]): Heard | null {
-        if (results.some((result) => result === "wrong" || result === "reversed")) return "wrong";
-        const last = results.at(-1);
+    #heard(last: TurnResult | undefined, warned: boolean): Heard | null {
+        if (this.#mistake) return warned ? null : "wrong";
         if (last === "finished") return "finished";
         return last === "right" || last === "undone" ? "right" : null;
     }
