@@ -21,6 +21,7 @@
     import { ScrambleQueue } from "$lib/timer/scrambles";
 
     const MAX_UNDO = 4;
+    const LOW_BATTERY = 15;
 
     let copied = $state<string | null>(null);
 
@@ -45,16 +46,12 @@
         removing = null;
     }
 
-    const lastUsedText = (time: number) =>
-        new Date(time).toLocaleDateString("zh-TW", { year: "numeric", month: "numeric", day: "numeric" });
-
     const focusField = (node: HTMLInputElement) => node.select();
 
     let cube: LiveCube;
     const view = new ViewTracker(DEFAULT_MOUNT);
     let seen = $state({ up: "U" as Face, front: "F" as Face });
     let hasGyro = $state(false);
-    let calibrated = $state(false);
     let mountSamples = $state<Quat[] | null>(null);
     let mountProblem = $state(false);
 
@@ -67,16 +64,10 @@
 
     const seenName = $derived(holdName(seen.up, seen.front));
     const guidance = $derived.by(() => {
-        if (smartCube.status !== "connected") return "連線後，畫面會跟著你手上的魔方轉。";
-        if (!progress) return "";
-        if (progress.finished) return "打亂完成。";
-        if (startedUnsolved && !progress.hold) return "先把魔方還原，再照打亂轉，用你習慣的方向拿就好。";
-        if (progress.undo.length > MAX_UNDO) return "跟打亂差太多了，還原後從頭轉一次。";
-        if (progress.offTrack && progress.undo.length > 0) return `轉錯了，先轉 ${progress.undo.join(" ")} 回來。`;
-        if (progress.offTrack) return "這一步跟打亂不一樣，先轉回去。";
-        if (startedUnsolved) return "魔方在打亂前還沒還原，照著轉完會跟打亂的結果不同。";
-        if (progress.hold) return "照著打亂繼續轉。";
-        return "用你習慣的方向拿，照打亂轉前幾步，就會認出哪個顏色朝上。";
+        if (smartCube.status !== "connected" || !progress || progress.finished) return "";
+        if (progress.undo.length > MAX_UNDO || (startedUnsolved && !progress.hold)) return "先把魔方還原";
+        if (progress.offTrack) return progress.undo.length > 0 ? `轉回 ${progress.undo.join(" ")}` : "轉錯了";
+        return "";
     });
 
     async function newScramble() {
@@ -136,14 +127,12 @@
         }
         view.calibrate(hold.quat, hold !== known);
         updateView();
-        calibrated = true;
         if (hold !== known) smartCube.write(`打亂校正：${holdName(hold.up, hold.front)}，陀螺儀 ${describe(view.raw)}`);
     }
 
     function resetView() {
         view.calibrate(findHold("U", "F").quat, true);
         updateView();
-        calibrated = true;
         smartCube.write(`手動校正：白上綠前，陀螺儀 ${describe(view.raw)}`);
     }
 
@@ -169,7 +158,6 @@
         useMount(mount);
         view.calibrate(pose.quat, true);
         updateView();
-        calibrated = true;
         smartCube.change(smartCube.name, { mount });
     }
 
@@ -185,7 +173,6 @@
             onconnect: startMount,
             ondisconnect: () => {
                 hasGyro = false;
-                calibrated = false;
                 mountSamples = null;
             },
         });
@@ -238,9 +225,9 @@
                     {:else}
                         <div class="min-w-40 flex-1">
                             <p class="break-words font-semibold leading-6">{saved.label}</p>
-                            <p class="text-xs leading-5 text-fg-2">
-                                {saved.label === saved.name ? "" : `${saved.name}・`}{lastUsedText(saved.lastUsed)} 用過
-                            </p>
+                            {#if saved.label !== saved.name}
+                                <p class="text-xs leading-5 text-fg-2">{saved.name}</p>
+                            {/if}
                         </div>
                         {#if removing === saved.name}
                             <button type="button" class="button-outline text-errata" onclick={() => removeCube(saved)}>確定移除</button>
@@ -280,9 +267,9 @@
     <LiveCube bind:this={cube} facelets={smartCube.facelets} label="目前的魔方，{seenName}" />
     {#if smartCube.status === "connected"}
         <p class="text-center text-xl font-semibold leading-7" data-testid="hold">{seenName}</p>
-        <p class="mt-1 text-center text-sm leading-6 text-fg-2">
-            {calibrated ? "已校正" : "還沒校正，先當作白上綠前"}・電量 {smartCube.battery}%{hasGyro ? "" : "・沒有收到陀螺儀資料"}
-        </p>
+        {#if smartCube.battery !== null && smartCube.battery <= LOW_BATTERY}
+            <p class="mt-1 text-center text-sm leading-6 text-errata">電量剩 {smartCube.battery}%</p>
+        {/if}
     {/if}
 </div>
 

@@ -40,22 +40,17 @@
         {/if}
         <p class="text-sm text-fg-2" role="status">
             {#if smartCube.status === "connecting"}
-                連線中，轉一下魔方喚醒它…
+                轉一下魔方
             {:else if smartCube.status === "connected"}
-                已連上 {smartCube.label}
-            {:else if smartCube.status === "need-mac"}
-                藍牙連上了，但魔方沒有回應
-            {:else}
-                先轉一下魔方喚醒它，並關掉手機上的魔方 APP
+                <span class="sr-only">已連上 {smartCube.label}</span>
             {/if}
         </p>
     </div>
 {/if}
 
-{#if smartCube.supported && !smartCube.readsAdvertisements && smartCube.cubes.length === 0 && smartCube.status !== "connected"}
+{#if smartCube.status === "need-mac" && !smartCube.readsAdvertisements}
     <div class="mt-6 rounded-lg bg-soft px-4 py-3 text-sm leading-6">
-        <p class="font-semibold">這個瀏覽器還讀不到魔方的位址，只能用猜的</p>
-        <ol class="mt-1 list-decimal pl-5">
+        <ol class="list-decimal pl-5">
             <li>
                 在網址列貼上 <code class="select-all break-all">chrome://flags/#enable-experimental-web-platform-features</code>
             </li>

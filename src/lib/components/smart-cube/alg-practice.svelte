@@ -42,13 +42,10 @@
         return moves.map(({ base, quarters }) => moveWords(base, quarters)).join("，");
     });
     const notice = $derived.by(() => {
-        if (shown.undo.length > MAX_UNDO) return "差太多步了，按「從頭來」再試一次";
-        if (off && last === "back") return "剛剛退了一步，再轉回去";
-        if (off && shown.at === 0 && mistaken === "wrong") {
-            return "轉錯了，先轉回來，再看看是不是藍色朝自己";
-        }
-        if (off) return mistaken === "reversed" ? "轉反了，先轉回來" : "轉錯了，先轉回來";
-        return "";
+        if (!off || last === "back") return "";
+        if (shown.undo.length > MAX_UNDO) return "差太多了，從頭來";
+        if (mistaken === "reversed") return "轉反了";
+        return shown.at === 0 ? "轉錯了，要藍色朝自己" : "轉錯了";
     });
 
     function refresh() {

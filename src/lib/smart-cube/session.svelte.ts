@@ -70,7 +70,7 @@ class SmartCubeSession {
 
     #keep(next: SavedCube[]) {
         this.cubes = next;
-        if (!storeCubes(next)) this.problem = "瀏覽器不讓這個網頁儲存資料，下次要重新連線。";
+        if (!storeCubes(next)) this.write("瀏覽器不讓這個網頁儲存資料");
     }
 
     change(name: string, change: Parameters<typeof changeCube>[2]) {
@@ -111,7 +111,7 @@ class SmartCubeSession {
                 ondisconnect: () => {
                     if (this.status === "connecting") return;
                     this.disconnect();
-                    this.problem = "魔方斷線了。";
+                    this.write("魔方斷線");
                 },
             });
             const found = await this.#connection.open((saved ?? this.current)?.mac ?? null);
@@ -164,10 +164,8 @@ class SmartCubeSession {
     #fail(error: unknown) {
         this.write(`錯誤：${error}`);
         this.disconnect();
-        this.problem =
-            error instanceof DOMException && error.name === "NotFoundError"
-                ? "沒有選到魔方。轉一下魔方喚醒它，再按一次連線。"
-                : `連線失敗：${error instanceof Error ? error.message : error}`;
+        const cancelled = error instanceof DOMException && error.name === "NotFoundError";
+        if (!cancelled) this.problem = "連不上。轉一下魔方，並關掉手機上的魔方 APP。";
     }
 }
 
