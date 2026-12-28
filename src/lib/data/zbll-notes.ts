@@ -17,7 +17,6 @@ export interface NoteRow {
 }
 
 export interface GroupNote {
-    hold: string;
     rows: NoteRow[];
     chains: string[][];
 }
@@ -52,7 +51,6 @@ const noteCase = (name: string, alg: string, from?: NoteCase["from"]): NoteCase 
 
 export const zbllNotes: Record<string, GroupNote> = {
     "Pi 5": {
-        hold: "右邊兩個角同色",
         rows: [
             {
                 right: "L",
@@ -119,7 +117,6 @@ export const zbllNotes: Record<string, GroupNote> = {
         ],
     },
     "Pi 6": {
-        hold: "右邊兩個角是對面色",
         rows: [
             {
                 right: "F",

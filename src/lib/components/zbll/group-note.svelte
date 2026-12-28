@@ -4,13 +4,9 @@
     import AlgText from "$lib/components/cube/alg-text.svelte";
     import CaseDialog from "$lib/components/cube/case-dialog.svelte";
     import CaseDiagram from "$lib/components/cube/case-diagram.svelte";
-    import Section from "$lib/components/section.svelte";
     import { RIGHT_SIDE, type GroupNote, type NoteCase } from "$lib/data/zbll-notes";
 
     let { note }: { note: GroupNote } = $props();
-
-    const pill = "rounded-full border border-line bg-white text-xs font-medium leading-[1.375rem] text-fg";
-    const key = "mr-2 inline-block w-11 text-center text-xs leading-[1.375rem]";
 
     const cases = $derived(note.rows.flatMap((row) => row.cases));
     const letter = (chain: number) => String.fromCharCode(65 + chain);
@@ -38,18 +34,11 @@
 
 {#snippet link(text: string | undefined, place: string)}
     {#if text}
-        <span class="pointer-events-none absolute z-10 px-2 {pill} {place}">{text}</span>
+        <span class="pointer-events-none absolute z-10 rounded-full border border-line bg-white px-2 text-xs font-medium leading-[1.375rem] text-fg {place}">{text}</span>
     {/if}
 {/snippet}
 
-<Section title="筆記">
-    <p class="mb-3 leading-7">轉到{note.hold}，先看右邊中間，再看前面中間。</p>
-    <ul class="mb-5 space-y-2 text-sm leading-6">
-        <li><span class="{key} rounded bg-brand-soft font-semibold text-brand-deep">黃底</span>要背的，{letter(0)} 到 {letter(note.chains.length - 1)} 每組一條</li>
-        <li><span class="{key} {pill}">倒轉</span>從最後一步做回來，每一步方向相反</li>
-        <li><span class="{key} {pill}">反手</span>順序一樣，每一步方向相反</li>
-    </ul>
-
+<section aria-label="筆記">
     <div class="ruled-frame">
         <div class="ruled-grid grid md:grid-cols-[5rem_repeat(3,minmax(0,1fr))]">
             {#each note.rows as row, r (row.right)}
@@ -89,4 +78,4 @@
             {/each}
         </div>
     </div>
-</Section>
+</section>
