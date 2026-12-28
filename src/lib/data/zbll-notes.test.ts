@@ -73,6 +73,7 @@ describe.each(Object.entries(zbllNotes))("the note for %s", (header, note) => {
 
     it("links every neighbour in a chain", () => {
         for (const chain of note.chains) {
+            expect(chain.filter((name) => !named(name).from)).toHaveLength(1);
             for (const [i, name] of chain.slice(1).entries()) {
                 expect([named(name).from?.name === chain[i], named(chain[i]).from?.name === name]).toContain(true);
             }

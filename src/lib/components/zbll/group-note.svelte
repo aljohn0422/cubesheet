@@ -10,7 +10,7 @@
     let { note }: { note: GroupNote } = $props();
 
     const cases = $derived(note.rows.flatMap((row) => row.cases));
-    const toLearn = $derived(cases.filter((c) => !c.from).length);
+    const letter = (chain: number) => String.fromCharCode(65 + chain);
     const inOrder = $derived(note.chains.flat());
 
     function relation(a: NoteCase | undefined, b: NoteCase | undefined) {
@@ -19,9 +19,11 @@
     }
 
     function placed(c: NoteCase, row: number, column: number) {
-        const chain = note.chains.find((names) => names.includes(c.name))!;
+        const index = note.chains.findIndex((names) => names.includes(c.name));
+        const chain = note.chains[index];
         const next = chain[chain.indexOf(c.name) + 1];
         return {
+            letter: letter(index),
             order: inOrder.indexOf(c.name),
             opens: chain[0] === c.name && inOrder[0] !== c.name,
             next: relation(c, cases.find(({ name }) => name === next)),
@@ -43,7 +45,7 @@
 <Section title="筆記">
     <p class="mb-3 leading-7">轉到右邊兩個角同色，先看右邊中間，再看前面中間。</p>
     <ul class="mb-5 space-y-1 text-sm leading-6">
-        <li><span class="mr-2 rounded bg-brand-soft px-1.5 py-0.5 font-semibold text-brand-deep">黃底</span>要背的 {toLearn} 條</li>
+        <li><span class="mr-2 rounded bg-brand-soft px-1.5 py-0.5 font-semibold text-brand-deep">黃底</span>要背的，{letter(0)} 到 {letter(note.chains.length - 1)} 每組一條</li>
         <li><span class="mr-2 font-semibold">倒轉</span>從最後一步做回來，每一步方向相反</li>
         <li><span class="mr-2 font-semibold">反手</span>順序一樣，每一步方向相反</li>
     </ul>
@@ -70,7 +72,9 @@
                             >
                                 <CaseDiagram setup={line.setup} stage="ll" size={80} />
                                 <span class="min-w-0">
-                                    <span class="block text-xs font-medium leading-5 {c.from ? 'text-fg-2' : 'text-brand-deep'}">{c.name}</span>
+                                    <span class="block text-xs font-medium leading-5 {c.from ? 'text-fg-2' : 'text-brand-deep'}"
+                                        ><span class="mr-1.5 text-sm font-bold">{at.letter}</span>{c.name}</span
+                                    >
                                     <span class="block text-base leading-[1.625rem] md:text-sm md:leading-6">
                                         {#each c.lines as text, i}
                                             <span class="block"><AlgText alg={i ? text : `${c.turn} ${text}`} /></span>
