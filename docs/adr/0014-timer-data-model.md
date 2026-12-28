@@ -48,6 +48,11 @@ The 計時器 page records solves. Today they stay on one device, but the record
 ### Testing runes
 - `TimerStore` uses getters with a small cache instead of `$derived` fields. vitest compiles `.svelte.ts` for the server, where a `$derived` field is computed once and never updates, so a store built on `$derived` cannot be tested in node.
 
+### The page and its parts
+- The page owns the timing: the phase machine, the keyboard and touch input, the scramble and the shown solve. The session menu, the stat grid and the recent solves are components in `$lib/components/timer`. The last two are each drawn twice, at the bottom on a computer and in the sheet on a phone.
+- The page handles Escape and calls the menu's `back()`. With a key listener of its own in the menu, the two would depend on which one ran first.
+- `.muted`, `.tool-button` and `.text-button` are shared by the page and its components, so the page declares them as `:global(:where(.timer-page) …)`. `:where` keeps their specificity low, so a component's own rule still wins.
+
 ## Consequences
 
 - A sync backend needs: a table per record type keyed by `id`, an upsert that keeps `newerOf`, and a "changed since" query on `updatedAt`. No client migration is needed.
