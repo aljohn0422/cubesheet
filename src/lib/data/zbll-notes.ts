@@ -54,6 +54,153 @@ const noteCase = (name: string, alg: string, from?: NoteCase["from"]): NoteCase 
 const otherSide = (name: string, alg: string): NoteCase => ({ ...noteCase(name, alg), otherSide: true });
 
 export const zbllNotes: Record<string, GroupNote> = {
+    S5: {
+        rows: [
+            {
+                right: "L",
+                says: "前面兩格同色",
+                cases: [
+                    noteCase("S 51", "y R U' R2 U2 D' R U R' U D R2 U R'"),
+                    noteCase("S 53", "y2 R U R' U' L' U R U' L U' L' U R' U' L"),
+                    noteCase("S 60", "y2 R' F R F' U R U R' U2 F R' F' R"),
+                ],
+            },
+            {
+                right: "B",
+                says: "中間是藍色",
+                cases: [
+                    noteCase("S 50", "y' F U R' F R F' R U' R' U R U' R' F'"),
+                    noteCase("S 52", "y R2 U2 R U' R' U R' U L' U R' U' L U' R'", {
+                        name: "S 49",
+                        relation: "倒序",
+                    }),
+                    noteCase("S 56", "y R U2 L' U R' U' L R U' R' U R U2 R'", {
+                        name: "S 55",
+                        relation: "倒序",
+                    }),
+                ],
+            },
+            {
+                right: "R",
+                says: "中間是前角對面色",
+                cases: [
+                    noteCase("S 54", "y2 R' U2 R U R' U' L U' L' U2 R U L U2 L'"),
+                    noteCase("S 49", "R' U' L U' R' U L' U R' U R' U' R U2 R2"),
+                    noteCase("S 59", "y2 R' U2 L U' R U L' U R' U R", {
+                        name: "S 57",
+                        relation: "倒序",
+                    }),
+                ],
+            },
+            {
+                right: "F",
+                says: "後面兩格同色",
+                cases: [
+                    noteCase("S 55", "y' R' U2 R U R' U' R L U' R' U L' U2 R"),
+                    noteCase("S 58", "y2 F U' R' U R U F' R U R2 U R2 U2 R'"),
+                    noteCase("S 57", "R U R' U L' U R U' L U2 R'"),
+                ],
+            },
+        ],
+        chains: [
+            ["S 51"],
+            ["S 53"],
+            ["S 60"],
+            ["S 50"],
+            ["S 49", "S 52"],
+            ["S 55", "S 56"],
+            ["S 54"],
+            ["S 57", "S 59"],
+            ["S 58"],
+        ],
+    },
+    AS5: {
+        rows: [
+            {
+                right: "F",
+                says: "後面兩格同色",
+                cases: [
+                    noteCase("AS 60", "y' R' U R2 U2 D R' U' R U' D' R2 U' R", {
+                        name: "S 51",
+                        relation: "反手",
+                    }),
+                    noteCase("AS 53", "y L' U R U' L U L' U R' U' L U R U' R'", {
+                        name: "S 53",
+                        relation: "倒轉",
+                    }),
+                    noteCase("AS 51", "R' F R F' U2 R U' R' U' F R' F' R", {
+                        name: "S 60",
+                        relation: "倒轉",
+                    }),
+                ],
+            },
+            {
+                right: "R",
+                says: "中間是前角對面色",
+                cases: [
+                    noteCase("AS 58", "y F R U R' U' R U R' F R' F' R U' F'", {
+                        name: "S 50",
+                        relation: "倒轉",
+                    }),
+                    noteCase("AS 57", "y' R2 U2 R' U R U' R U' L U' R U L' U R", {
+                        name: "S 52",
+                        relation: "反手",
+                    }),
+                    noteCase("AS 55", "y' R' U2 L U' R U L' R' U R U' R' U2 R", {
+                        name: "S 56",
+                        relation: "反手",
+                    }),
+                ],
+            },
+            {
+                right: "B",
+                says: "中間是藍色",
+                cases: [
+                    noteCase("AS 54", "y2 R U2 R' U' R U L' U L U2 R' U' L' U2 L", {
+                        name: "S 54",
+                        relation: "反手",
+                    }),
+                    noteCase("AS 59", "R U L' U R U' L U' R U' R U R' U2 R2", {
+                        name: "S 49",
+                        relation: "反手",
+                    }),
+                    noteCase("AS 49", "y2 R U2 L' U R' U' L U' R U' R'", {
+                        name: "S 59",
+                        relation: "反手",
+                    }),
+                ],
+            },
+            {
+                right: "L",
+                says: "前面兩格同色",
+                cases: [
+                    noteCase("AS 56", "y R U2 R' U' R U R' L' U R U' L U2 R'", {
+                        name: "S 55",
+                        relation: "反手",
+                    }),
+                    noteCase("AS 50", "y R U2 R2 U' R2 U' R' F U' R' U' R U F'", {
+                        name: "S 58",
+                        relation: "倒轉",
+                    }),
+                    noteCase("AS 52", "R' U' R U' L U' R' U L' U2 R", {
+                        name: "S 57",
+                        relation: "反手",
+                    }),
+                ],
+            },
+        ],
+        chains: [
+            ["AS 60"],
+            ["AS 53"],
+            ["AS 51"],
+            ["AS 58"],
+            ["AS 59", "AS 57"],
+            ["AS 56", "AS 55"],
+            ["AS 54"],
+            ["AS 52", "AS 49"],
+            ["AS 50"],
+        ],
+    },
     S6: {
         rows: [
             {
