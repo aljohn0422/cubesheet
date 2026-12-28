@@ -31,6 +31,7 @@
     type Status = "idle" | "connecting" | "need-mac" | "connected";
 
     const MAX_LOG = 500;
+    const MAX_UNDO = 4;
     const OLD_MOUNT_KEY = "smart-cube-mount";
     const SOLVED = [..."URFDLB"].map((face) => face.repeat(9)).join("");
     const COLOR_NAMES: Record<Face, string> = { U: "白", R: "紅", F: "綠", D: "黃", L: "橘", B: "藍" };
@@ -106,6 +107,8 @@
         if (status !== "connected") return "連線後，畫面會跟著你手上的魔方轉。";
         if (!progress) return "";
         if (progress.finished) return "打亂完成。";
+        if (startedUnsolved && !progress.hold) return "先把魔方還原，再照打亂轉，用你習慣的方向拿就好。";
+        if (progress.undo.length > MAX_UNDO) return "跟打亂差太多了，還原後從頭轉一次。";
         if (progress.offTrack && progress.undo.length > 0) return `轉錯了，先轉 ${progress.undo.join(" ")} 回來。`;
         if (progress.offTrack) return "這一步跟打亂不一樣，先轉回去。";
         if (startedUnsolved) return "魔方在打亂前還沒還原，照著轉完會跟打亂的結果不同。";
@@ -123,6 +126,17 @@
         } catch {
             scrambleFailed = true;
         }
+    }
+
+    function prepareScramble() {
+        if (!tracker) return;
+        if (progress?.finished) {
+            newScramble();
+            return;
+        }
+        tracker.restart();
+        progress = tracker.progress;
+        startedUnsolved = false;
     }
 
     function updateView() {
@@ -215,6 +229,7 @@
         cube.show(facelets, message.moves.at(-1)?.move ?? null);
         if (message.moves.length > 0) write(`轉動：${message.moves.map((m) => m.move).join(" ")}`);
         for (const { move } of message.moves) followScramble(move);
+        if (facelets === SOLVED) prepareScramble();
     }
 
     function reset() {
