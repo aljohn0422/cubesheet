@@ -30,6 +30,11 @@ const turns = (alg: string) => algTokens(alg).filter((move) => !/^[xyz]/.test(mo
 const opposite = (moves: string[]) =>
     moves.map((move) => (move.includes("2") ? move : move.endsWith("'") ? move.slice(0, -1) : `${move}'`));
 
+const anyCase = (name: string) =>
+    noteOf(name)!
+        .note.rows.flatMap((row) => row.cases)
+        .find((c) => c.name === name && !c.otherSide)!;
+
 const sections = zbllSubsets.flatMap((subset) => subset.sections);
 
 describe.each(Object.entries(zbllNotes))("the note for %s", (header, note) => {
@@ -88,16 +93,29 @@ describe.each(Object.entries(zbllNotes))("the note for %s", (header, note) => {
     const related = cases.flatMap((c) => (c.from ? [[`${c.name} ${c.from.relation} ${c.from.name}`, c, c.from] as const] : []));
 
     it.each(related)("%s, move by move", (_, c, from) => {
-        const source = noteOf(from.name)!;
-        const first = source.note.rows.flatMap((row) => row.cases).find((other) => other.name === from.name && !other.otherSide)!;
-        if (source.note !== note) expect(first.from, "a case from another group follows from one to memorise").toBeUndefined();
-        const expected = from.relation === "反手" ? opposite(turns(first.alg)) : turns(invertAlg(first.alg));
-        expect(turns(c.alg)).toEqual(expected);
+        const first = anyCase(from.name);
+        const expected = {
+            反手: opposite(turns(first.alg)),
+            倒轉: turns(invertAlg(first.alg)),
+            倒著唸: turns(first.alg).reverse(),
+        };
+        expect(turns(c.alg)).toEqual(expected[from.relation]);
     });
 
-    it("links every neighbour in a chain", () => {
+    it("leads every case back to one to memorise", () => {
+        for (const c of cases) {
+            const path = [c];
+            while (path[0].from && path.length < 12) path.unshift(anyCase(path[0].from.name));
+            expect(path[0].from, c.name).toBeUndefined();
+        }
+    });
+
+    it("links every neighbour in a chain, unless both follow from another group", () => {
         for (const chain of note.chains) {
-            expect(chain.filter((name) => !note.chains.flat().includes(named(name).from?.name ?? ""))).toHaveLength(1);
+            const starts = chain.filter((name) => !chain.includes(named(name).from?.name ?? ""));
+            const outside = starts.length === chain.length && starts.every((name) => named(name).from);
+            if (outside) continue;
+            expect(starts).toHaveLength(1);
             for (const [i, name] of chain.slice(1).entries()) {
                 expect([named(name).from?.name === chain[i], named(chain[i]).from?.name === name]).toContain(true);
             }
