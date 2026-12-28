@@ -1,4 +1,4 @@
-import { FACELET_FACES, PIECES, roundedCube, type Piece } from "./cube-geometry";
+import { FACELET_FACES, pieceMesh, PIECES, roundedCube, type Piece } from "./cube-geometry";
 import type { Part } from "./alg-steps";
 import { FRAGMENT_SHADER, VERTEX_SHADER } from "./cube-shaders";
 import {
@@ -34,10 +34,7 @@ const CORE_COLOR: Vec3 = [0.13, 0.13, 0.15];
 const CAMERA_DISTANCE = 11;
 const ZOOM = 3.6;
 const VIEW = multiply(fromAxisAngle([1, 0, 0], 0.737), fromAxisAngle([0, 1, 0], -0.52));
-const PIECE_HALF = 0.497;
-const PIECE_RADIUS = 0.14;
-const ROUND_STEPS = 5;
-const CORE_SIZE = 1.4;
+const CORE_SIZE = 1.32;
 const TURN_MS = 180;
 const FOLLOW_MS = 45;
 const STILL = 0.0005;
@@ -81,7 +78,7 @@ const axisVector = (axis: number): Vec3 => [0, 1, 2].map((i) => (i === axis ? 1 
 
 export class CubeRenderer {
     #gl: WebGL2RenderingContext;
-    #piece!: ReturnType<typeof addMesh>;
+    #pieces!: ReturnType<typeof addMesh>[];
     #core!: ReturnType<typeof addMesh>;
     #uniform!: (name: string) => WebGLUniformLocation | null;
     #facelets: string;
@@ -109,7 +106,7 @@ export class CubeRenderer {
             return locations.get(name)!;
         };
         gl.useProgram(program);
-        this.#piece = addMesh(gl, program, roundedCube(PIECE_HALF, PIECE_RADIUS, ROUND_STEPS));
+        this.#pieces = PIECES.map((piece) => addMesh(gl, program, pieceMesh(piece.position)));
         this.#core = addMesh(gl, program, roundedCube(1, 0.999, 12));
         gl.enable(gl.DEPTH_TEST);
         gl.enable(gl.CULL_FACE);
@@ -155,7 +152,7 @@ export class CubeRenderer {
         this.#dirty = true;
     }
 
-    #demoRotations(now: number): Quat[] | null {
+    #demoRotations(now: number): { rotations: Quat[]; open: number } | null {
         if (!this.#demo || now < this.#demo.start) return null;
         const { parts, start } = this.#demo;
         const lengths = parts.map((part) => DEMO_QUARTER * (Math.abs(part.quarters) === 2 ? 1.6 : 1) + DEMO_GAP);
@@ -168,13 +165,15 @@ export class CubeRenderer {
             left -= lengths[i];
             return share * share * (3 - 2 * share);
         });
-        return PIECES.map((piece) =>
+        const open = Math.max(...parts.map((part, i) => Math.abs(Math.sin(progress[i] * part.quarters * Math.PI))));
+        const rotations = PIECES.map((piece) =>
             parts.reduce<Quat>((rotation, { axis, layers, quarters }, i) => {
                 const layer = Math.round(rotate(rotation, piece.position).reduce((sum, n, k) => sum + n * axis[k], 0));
                 if (progress[i] === 0 || !layers.includes(layer)) return rotation;
                 return multiply(fromAxisAngle(axis, (progress[i] * quarters * Math.PI) / 2), rotation);
             }, IDENTITY),
         );
+        return { rotations, open };
     }
 
     #angle(now: number): number {
@@ -208,16 +207,17 @@ export class CubeRenderer {
 
         const turn = this.#turn;
         const turning = turn ? multiply(view, fromAxisAngle(axisVector(turn.axis), this.#angle(now))) : view;
-        gl.bindVertexArray(this.#piece.array);
         gl.uniform1f(this.#uniform("size"), 1);
         const demo = turn ? null : this.#demoRotations(now);
+        const open = turn ? Math.abs(Math.sin(this.#angle(now) * 2)) : (demo?.open ?? 0);
+        gl.uniform1f(this.#uniform("closed"), 1 - open);
         for (const [i, piece] of PIECES.entries()) {
             if (demo) {
-                this.#drawPiece(piece, multiply(view, demo[i]));
+                this.#drawPiece(i, piece, multiply(view, demo.rotations[i]));
                 continue;
             }
             const moves = turn !== null && piece.position[turn.axis] === turn.layer;
-            this.#drawPiece(piece, moves ? turning : view);
+            this.#drawPiece(i, piece, moves ? turning : view);
         }
     }
 
@@ -231,7 +231,7 @@ export class CubeRenderer {
         gl.drawArrays(gl.TRIANGLES, 0, this.#core.count);
     }
 
-    #drawPiece(piece: Piece, rotation: Quat) {
+    #drawPiece(index: number, piece: Piece, rotation: Quat) {
         const gl = this.#gl;
         const plastics = piece.facelets.flatMap((facelet) =>
             facelet === null ? [0, 0, 0, 0] : [...(PLASTIC[this.#facelets[facelet]] ?? CORE_COLOR), 1],
@@ -239,6 +239,7 @@ export class CubeRenderer {
         gl.uniform4fv(this.#uniform("rotation"), rotation);
         gl.uniform3fv(this.#uniform("offset"), piece.position);
         gl.uniform4fv(this.#uniform("plastics"), plastics);
-        gl.drawArrays(gl.TRIANGLES, 0, this.#piece.count);
+        gl.bindVertexArray(this.#pieces[index].array);
+        gl.drawArrays(gl.TRIANGLES, 0, this.#pieces[index].count);
     }
 }

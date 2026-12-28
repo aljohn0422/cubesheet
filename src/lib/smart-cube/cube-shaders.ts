@@ -37,6 +37,7 @@ uniform vec3 faceNormals[6];
 uniform vec4 plastics[6];
 uniform vec3 core;
 uniform float cameraDistance;
+uniform float closed;
 out vec4 color;
 
 float lamp(vec3 ray, vec3 direction, vec3 across, vec2 halfSize, float blur) {
@@ -48,21 +49,19 @@ float lamp(vec3 ray, vec3 direction, vec3 across, vec2 halfSize, float blur) {
 
 float studio(vec3 ray) {
     float room = 0.10 + 0.22 * smoothstep(-0.2, 1.0, ray.y);
-    float above = lamp(ray, normalize(vec3(-0.25, 0.93, -0.28)), vec3(0.966, 0.259, 0.0), vec2(0.30, 0.17), 0.035);
-    float side = lamp(ray, normalize(vec3(-0.75, -0.25, 0.6)), vec3(0.625, 0.0, 0.781), vec2(0.07, 0.42), 0.03);
-    return room + 2.6 * above + 1.3 * side;
+    float above = lamp(ray, normalize(vec3(-0.25, 0.93, -0.28)), vec3(0.966, 0.259, 0.0), vec2(0.30, 0.17), 0.13);
+    float side = lamp(ray, normalize(vec3(-0.75, -0.25, 0.6)), vec3(0.625, 0.0, 0.781), vec2(0.07, 0.42), 0.09);
+    return room + 2.1 * above + 1.3 * side;
 }
 
 void main() {
     vec3 plastic = core;
     float nearest = -1.0;
     float second = -1.0;
-    float buried = 0.0;
     for (int i = 0; i < 6; i++) {
         float reach = dot(local, faceNormals[i]);
-        if (plastics[i].a < 0.5) {
-            buried = max(buried, reach);
-        } else if (reach > nearest) {
+        if (plastics[i].a < 0.5) continue;
+        if (reach > nearest) {
             second = nearest;
             nearest = reach;
             plastic = plastics[i].rgb;
@@ -73,7 +72,8 @@ void main() {
 
     float width = max(fwidth(nearest - second), 0.002);
     float joint = nearest > -0.9 && second > -0.9 ? 1.0 - smoothstep(0.004, 0.004 + width * 1.5, nearest - second) : 0.0;
-    float groove = smoothstep(0.445, 0.497, buried);
+    float groove = nearest > -0.9 ? smoothstep(0.025, 0.15, 0.489 - nearest) : 0.0;
+    float dark = groove * mix(0.3, 0.97, closed);
 
     vec3 n = normalize(worldNormal);
     vec3 eye = normalize(vec3(0.0, 0.0, cameraDistance) - world);
@@ -82,7 +82,7 @@ void main() {
 
     vec3 base = pow(plastic, vec3(2.2));
     float light = 0.58 + 0.06 * n.y + 0.24 * max(dot(n, sun), 0.0) + 0.34 * max(dot(n, fill), 0.0);
-    vec3 lit = base * light * (1.0 - 0.4 * groove) * (1.0 - 0.45 * groove * smoothstep(0.36, 0.47, nearest)) * (1.0 - 0.3 * joint);
+    vec3 lit = base * light * (1.0 - dark) * (1.0 - 0.3 * joint);
     vec3 coat = normalize(coatNormal);
     float facing = max(dot(coat, eye), 0.0);
     float mirror = 0.045 + 0.5 * pow(1.0 - facing, 5.0);
