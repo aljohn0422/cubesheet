@@ -132,5 +132,7 @@ export function guessMacs(name: string): string[] {
     const tail = /-([0-9A-F]{2})([0-9A-F]{2})$/i.exec(name.replace(/\0/g, "").trim());
     if (!tail) return [];
     const variants = [3, ...Array.from({ length: 16 }, (_, i) => i).filter((i) => i !== 3)];
-    return variants.map((n) => `CC:A${n.toString(16)}:00:00:${tail[1]}:${tail[2]}`.toUpperCase());
+    return ["00", "01"].flatMap((batch) =>
+        variants.map((n) => `CC:A${n.toString(16)}:00:${batch}:${tail[1]}:${tail[2]}`.toUpperCase()),
+    );
 }

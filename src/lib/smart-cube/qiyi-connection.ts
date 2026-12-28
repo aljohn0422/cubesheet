@@ -11,7 +11,7 @@ const SERVICE = "0000fff0-0000-1000-8000-00805f9b34fb";
 const CHARACTERISTIC = "0000fff6-0000-1000-8000-00805f9b34fb";
 const COMPANY_ID = 0x0504;
 const ADVERTISEMENT_TIMEOUT = 5000;
-const REPLY_TIMEOUT = 2000;
+const REPLY_TIMEOUT = 1000;
 
 export interface QiyiEvents {
     onmessage(message: CubeMessage): void;
@@ -42,6 +42,11 @@ function macFromManufacturerData(data: BluetoothManufacturerData | DataView): st
     const bytes = viewBytes(view).slice(isBluefy ? 2 : 0);
     if (bytes.length < 6) return null;
     return toHex(bytes.slice(0, 6).reverse()).replaceAll(" ", ":").toUpperCase();
+}
+
+export function canReadAdvertisements(): boolean {
+    const deviceClass: unknown = Reflect.get(globalThis, "BluetoothDevice");
+    return typeof deviceClass === "function" && "watchAdvertisements" in deviceClass.prototype;
 }
 
 function readAdvertisedMac(device: BluetoothDevice): Promise<string | null> {
@@ -81,6 +86,7 @@ export class QiyiConnection {
     async open(): Promise<string | null> {
         const name = this.#device.name ?? "";
         this.#events.onlog(`裝置：${name}`);
+        this.#events.onlog(`瀏覽器能讀廣播：${canReadAdvertisements() ? "可以" : "不行"}`);
         const advertised = await readAdvertisedMac(this.#device);
         this.#events.onlog(advertised ? `廣播裡的 MAC：${advertised}` : "讀不到廣播裡的 MAC，改用名稱推算");
 

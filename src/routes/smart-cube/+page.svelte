@@ -2,7 +2,7 @@
     import { onMount } from "svelte";
     import { Bluetooth } from "lucide-svelte";
     import CubeNet from "$lib/components/blindfold/cube-net.svelte";
-    import { QiyiConnection, requestQiyiCube } from "$lib/smart-cube/qiyi-connection";
+    import { canReadAdvertisements, QiyiConnection, requestQiyiCube } from "$lib/smart-cube/qiyi-connection";
     import { faceletsToNet, normalizeMac, type CubeMessage } from "$lib/smart-cube/qiyi-protocol";
 
     type Status = "idle" | "connecting" | "need-mac" | "connected";
@@ -11,6 +11,7 @@
     const MAX_LOG = 500;
 
     let supported = $state<boolean | null>(null);
+    let readsAdvertisements = $state(true);
     let status = $state<Status>("idle");
     let problem = $state("");
     let name = $state("");
@@ -26,6 +27,7 @@
 
     onMount(() => {
         supported = "bluetooth" in navigator;
+        readsAdvertisements = canReadAdvertisements() || /Bluefy/i.test(navigator.userAgent);
         return () => connection?.close();
     });
 
@@ -144,6 +146,19 @@
                 先轉一下魔方喚醒它，並關掉手機上的魔方 APP
             {/if}
         </p>
+    </div>
+{/if}
+
+{#if supported && !readsAdvertisements && status !== "connected"}
+    <div class="mt-6 rounded-lg bg-soft px-4 py-3 text-sm leading-6">
+        <p class="font-semibold">這個瀏覽器還讀不到魔方的位址，只能用猜的</p>
+        <ol class="mt-1 list-decimal pl-5">
+            <li>
+                在網址列貼上 <code class="select-all break-all">chrome://flags/#enable-experimental-web-platform-features</code>
+            </li>
+            <li>把 Experimental Web Platform features 改成 Enabled，重新啟動瀏覽器</li>
+            <li>回到這頁再連線</li>
+        </ol>
     </div>
 {/if}
 

@@ -82,7 +82,8 @@ describe("addresses", () => {
     it("guesses from the end of the name, most likely first", () => {
         const guesses = guessMacs("QY-MProV3-i-2625\0");
         expect(guesses[0]).toBe("CC:A3:00:00:26:25");
-        expect(new Set(guesses).size).toBe(16);
+        expect(guesses).toContain("CC:A3:00:01:26:25");
+        expect(new Set(guesses).size).toBe(32);
         expect(guessMacs("QY-Timer")).toEqual([]);
     });
 

@@ -14,13 +14,14 @@ We want a smart cube to drive the site. The cube at hand is a QiYi M Pro V3 AI, 
 - **`@noble/ciphers`** does the AES, because WebCrypto has no ECB mode.
 - **The cube only answers a hello that carries its own Bluetooth address**, which browsers hide. It is looked for in this order:
   1. the manufacturer data (company `0x0504`) of an advertisement, where the browser offers `watchAdvertisements`. Bluefy hands over a `DataView` that starts with the company id;
-  2. a guess from the name: its last four hex digits are the end of the address, and known cubes start with `CC:A3:00:00`. The other `CC:A?:00:00` prefixes are tried after it, two seconds each;
+  2. a guess from the name: its last four hex digits are the end of the address, and known cubes start with `CC:A2:00:00`, `CC:A3:00:00`, `CC:A3:00:01` or `CC:A6:00:00` depending on model and batch. `CC:A3:00:00` is tried first, then every other `CC:A?:00:00` and `CC:A?:00:01`, one second each;
   3. an address typed by the user.
 - **Every hello reply and state message is acknowledged** with its opcode and timestamp. A state message also lists earlier turns, and those newer than the last timestamp seen are recovered. A resent message has the same timestamp and adds no turn.
 - Writes are queued, because Web Bluetooth rejects overlapping GATT operations.
 
 ## Consequences
 
+- On desktop Chrome, `watchAdvertisements` needs the flag `enable-experimental-web-platform-features`. The page explains how to turn it on when it is missing.
 - Needs HTTPS or localhost, and Chrome or Edge on a computer or Android, or Bluefy on iOS. Safari and Firefox have no Web Bluetooth.
 - The cube accepts one connection at a time, so the phone app must be closed.
-- The prefix guesses beyond `CC:A3` are unverified, and so is the M Pro V3 itself until it is tried on the real cube.
+- On the real M Pro V3 (`QY-MProV3-i-2625`) the service and notifications work, but it did not answer `CC:A3:00:00` or the `CC:A0` to `CC:AC` guesses with `00:00`. Its address prefix is still unknown.
