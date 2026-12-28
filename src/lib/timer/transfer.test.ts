@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { memoryPrefs } from "./prefs";
 import { MemoryRepository } from "./repository";
-import { parseSession, parseSolve } from "./schema";
+import { newSession, newSolve, parseSession, parseSolve } from "./schema";
 import { DEFAULT_SESSION_NAME, TimerStore } from "./store.svelte";
 import { backupName, backupText, readTransfer, TransferError } from "./transfer";
 
@@ -79,13 +79,13 @@ describe("backup", () => {
     });
 
     it("has everything stored before it reports, and says how far it is", async () => {
-        const other = await fresh();
-        for (let i = 0; i < 2500; i++) other.addSolve("R", 10000 + i);
+        const session = newSession("練習", "333", 1000);
+        const made = Array.from({ length: 2500 }, (_, i) => newSolve({ sessionId: session.id, event: "333", scramble: "R", timeMs: 10000 + i }, 2000 + i));
         const repo = new MemoryRepository();
         const store = new TimerStore(repo, memoryPrefs());
         await store.load();
         const steps: number[] = [];
-        await store.importRecords(readTransfer(backupText(other.sessions, other.solves)), (saved) => steps.push(saved));
+        await store.importRecords(readTransfer(backupText([session], made)), (saved) => steps.push(saved));
         expect(steps).toEqual([0, 1000, 2000]);
         expect(repo.solves.size).toBe(2500);
         expect(store.unsaved).toBe(0);
