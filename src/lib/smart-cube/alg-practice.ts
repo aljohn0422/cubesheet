@@ -42,10 +42,11 @@ class Follower {
 
     turn(face: Face, direction: number): TurnResult {
         if (this.extra.length > 0) {
-            const before = this.extra.length;
+            const before = this.#extraTurns;
             this.#addExtra(face, direction);
-            if (this.extra.length === 0) return "undone";
-            return this.extra.length < before ? "undone" : "wrong";
+            if (this.#extraTurns < before) return "undone";
+            this.mistakes++;
+            return "wrong";
         }
 
         const need = this.steps[this.at].needs.get(face);
@@ -67,6 +68,10 @@ class Follower {
         if (this.turned.size === 0 && last?.face === face && last.quarters === -direction) return "back";
         this.mistakes++;
         return need === -direction && before === 0 ? "reversed" : "wrong";
+    }
+
+    get #extraTurns(): number {
+        return this.extra.reduce((sum, { quarters }) => sum + Math.abs(quarters), 0);
     }
 
     #addExtra(face: Face, direction: number) {

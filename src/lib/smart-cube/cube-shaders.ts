@@ -49,6 +49,7 @@ uniform vec3 offset;
 uniform float size;
 uniform float cameraDistance;
 uniform float zoom;
+uniform float lift;
 out vec3 local;
 out vec3 coatNormal;
 out vec3 worldNormal;
@@ -64,7 +65,7 @@ void main() {
     float depth = cameraDistance - world.z;
     float near = cameraDistance - 4.0;
     float far = cameraDistance + 4.0;
-    gl_Position = vec4(world.xy * zoom, (depth * (far + near) - 2.0 * far * near) / (far - near), depth);
+    gl_Position = vec4(world.x * zoom, world.y * zoom + lift * depth, (depth * (far + near) - 2.0 * far * near) / (far - near), depth);
 }
 `;
 
@@ -173,29 +174,41 @@ uniform vec4 room;
 uniform float height;
 uniform float cameraDistance;
 uniform float zoom;
+uniform float lift;
 out vec3 world;
-out vec2 screen;
 ${TURN}
 void main() {
     world = turn(room, vec3(corner.x * 5.0, -height, corner.y * 5.0));
     float depth = cameraDistance - world.z;
-    screen = world.xy * zoom / depth;
-    gl_Position = vec4(world.xy * zoom, 0.0, depth);
+    gl_Position = vec4(world.x * zoom, world.y * zoom + lift * depth, 0.0, depth);
 }
 `;
 
 export const GROUND_FRAGMENT_SHADER = `#version 300 es
 precision highp float;
 in vec3 world;
-in vec2 screen;
+uniform vec4 room;
+uniform float cameraDistance;
+uniform float zoom;
+uniform float lift;
+uniform float strength;
 out vec4 color;
 ${TURN}
 ${SHAPE}
 void main() {
     vec3 at = toBody(world);
-    float thrown = 1.0 - sunlight(at, toBody(SUN), 2.2);
-    float contact = exp(-3.2 * max(shape(at), 0.0));
-    vec2 edge = 1.0 - smoothstep(0.8, 1.0, abs(screen));
-    color = vec4(0.0, 0.0, 0.0, (0.2 * thrown + 0.28 * contact) * edge.x * edge.y);
+    vec3 toLight = toBody(turn(room, vec3(-0.22, 1.0, -0.3)));
+    float covered = 0.0;
+    float total = 0.0;
+    for (int i = 0; i < 6; i++) {
+        float reach = 0.08 + 0.3 * float(i);
+        float weight = 1.0 / (0.6 + reach);
+        covered += weight * clamp(1.0 - shape(at + toLight * reach) / reach, 0.0, 1.0);
+        total += weight;
+    }
+    float shadow = covered / total;
+    vec2 screen = abs(world.xy * zoom / (cameraDistance - world.z) + vec2(0.0, lift));
+    vec2 edge = 1.0 - smoothstep(0.68, 1.0, screen);
+    color = vec4(0.0, 0.0, 0.0, 0.4 * strength * shadow * edge.x * edge.y);
 }
 `;

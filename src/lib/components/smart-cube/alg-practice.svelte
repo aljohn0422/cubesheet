@@ -70,7 +70,7 @@
         const strayed = practice.undo.length > 0;
         let heard: TurnResult | null = null;
         for (const { move } of message.moves) {
-            const wasOff = practice.undo.length > 0;
+            const wasOff = practice.undo.length > 0 && last !== "back";
             const result = practice.turn(move);
             if (!wasOff && (result === "wrong" || result === "reversed")) mistaken = result;
             last = result;

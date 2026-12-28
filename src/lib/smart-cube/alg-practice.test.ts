@@ -90,6 +90,17 @@ describe("practice, yellow up and blue in front", () => {
         expect(practice.streak).toBe(1);
     });
 
+    it("hears each turn back from a double mistake as undoing", () => {
+        const practice = new AlgPractice("U R");
+        expect(follow(practice, "F F F' F' D R")).toEqual(["wrong", "wrong", "undone", "undone", "right", "finished"]);
+    });
+
+    it("counts a new mistake made after wavering", () => {
+        const practice = new AlgPractice("R U R'");
+        expect(follow(practice, "R R' F F' R D R'")).toEqual(["right", "back", "wrong", "undone", "undone", "right", "finished"]);
+        expect(practice.streak).toBe(0);
+    });
+
     it("counts turning too far as a mistake", () => {
         expect(follow(new AlgPractice("R U R'"), "R R")).toEqual(["right", "wrong"]);
     });

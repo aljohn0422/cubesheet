@@ -49,6 +49,7 @@
             canvas.removeEventListener("webglcontextlost", keepContext);
             canvas.removeEventListener("webglcontextrestored", restore);
             renderer = null;
+            cube.release();
         };
     });
 </script>

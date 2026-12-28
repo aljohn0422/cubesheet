@@ -22,6 +22,7 @@ interface Shape {
 }
 
 interface Demo {
+    progress: string;
     rotations: Quat[];
     shape: Shape;
 }
@@ -51,7 +52,9 @@ const PLASTIC: Record<string, Vec3> = {
 const CORE_COLOR: Vec3 = [0.13, 0.13, 0.15];
 
 const CAMERA_DISTANCE = 11;
-const ZOOM = 3.4;
+const ZOOM = 3.35;
+const LIFT = 0.04;
+const FLAT = 0.9;
 const GROUND_GAP = 0.02;
 const VIEW = multiply(fromAxisAngle([1, 0, 0], 0.737), fromAxisAngle([0, 1, 0], -0.52));
 const CORE_SIZE = 1.32;
@@ -86,6 +89,7 @@ function link(gl: WebGL2RenderingContext, vertex: string, fragment: string): Pro
     gl.useProgram(program);
     gl.uniform1f(uniform("cameraDistance"), CAMERA_DISTANCE);
     gl.uniform1f(uniform("zoom"), ZOOM);
+    gl.uniform1f(uniform("lift"), LIFT);
     return { program, uniform };
 }
 
@@ -127,6 +131,7 @@ export class CubeRenderer {
     #shown: Quat = IDENTITY;
     #turn: Turn | null = null;
     #demo: { parts: Part[]; start: number; speed: number } | null = null;
+    #demoProgress = "";
     #dirty = true;
     #lastFrame = 0;
     #calm: boolean;
@@ -155,6 +160,10 @@ export class CubeRenderer {
             FACELET_FACES.flatMap((face) => FACE_NORMALS[face]),
         );
         this.#dirty = true;
+    }
+
+    release() {
+        this.#gl.getExtension("WEBGL_lose_context")?.loseContext();
     }
 
     resize(cssSize: number, ratio: number) {
@@ -217,7 +226,7 @@ export class CubeRenderer {
                 return multiply(fromAxisAngle(axis, (progress[i] * quarters * Math.PI) / 2), rotation);
             }, IDENTITY),
         );
-        return { rotations, shape };
+        return { progress: progress.join(), rotations, shape };
     }
 
     #angle(now: number): number {
@@ -237,18 +246,20 @@ export class CubeRenderer {
             this.#dirty = true;
             if (now - this.#turn.start >= TURN_MS) this.#turn = null;
         }
-        if (this.#demo) this.#dirty = true;
+        const demo = this.#turn ? null : this.#demoRotations(now);
+        const demoProgress = demo?.progress ?? "";
+        if (demoProgress !== this.#demoProgress) this.#dirty = true;
         if (!this.#dirty || this.#gl.canvas.width === 0 || this.#gl.isContextLost()) return;
         this.#dirty = false;
-        this.#draw(now);
+        this.#demoProgress = demoProgress;
+        this.#draw(now, demo);
     }
 
-    #draw(now: number) {
+    #draw(now: number, demo: Demo | null) {
         const gl = this.#gl;
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         const view = multiply(VIEW, this.#shown);
         const turn = this.#turn;
-        const demo = turn ? null : this.#demoRotations(now);
         const turned = turn && { axis: axisVector(turn.axis), layers: [turn.layer], angle: this.#angle(now) };
         const shape = turned ?? demo?.shape ?? WHOLE;
 
@@ -285,7 +296,10 @@ export class CubeRenderer {
         const gl = this.#gl;
         const up = rotate(conjugate(this.#shown), FACE_NORMALS.U);
         const reach = up.reduce((sum, part) => sum + Math.abs(part) * 1.5, 0);
+        const flat = Math.max(0, (Math.max(...up.map(Math.abs)) - FLAT) / (1 - FLAT));
+        if (flat === 0) return;
         gl.useProgram(this.#ground.program);
+        gl.uniform1f(this.#ground.uniform("strength"), flat * flat * (3 - 2 * flat));
         this.#setShape(this.#ground, view, shape);
         gl.uniform1f(this.#ground.uniform("height"), reach + GROUND_GAP);
         gl.bindVertexArray(this.#groundArray);
