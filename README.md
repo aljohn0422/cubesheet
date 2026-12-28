@@ -1,38 +1,40 @@
-# sv
+# 給老婆小孩的魔術方塊筆記
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+A Rubik's cube notebook for the family: CFOP algorithms with 2D diagrams and 3D playback, cross and blindfold trainers, a timer, and practice with a QiYi Bluetooth smart cube. Built with SvelteKit and deployed on Vercel.
 
-## Creating a project
-
-If you're seeing this, you've probably already done this step. Congrats!
+## Run it
 
 ```bash
-# create a new project in the current directory
-npx sv create
-
-# create a new project in my-app
-npx sv create my-app
-```
-
-## Developing
-
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
-
-```bash
+npm install
 npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
 ```
 
-## Building
+| Command | What it does |
+| --- | --- |
+| `npm test` | Unit tests |
+| `npm run check` | Type check |
+| `npm run lint` | Fails on code comments ([why](docs/adr/0001-no-code-comments.md)) |
+| `npm run build` | Production build |
 
-To create a production version of your app:
+GitHub Actions runs all four on every push.
 
-```bash
-npm run build
-```
+Smart cubes need a browser with Web Bluetooth, such as Chrome on Android or a computer.
 
-You can preview the production build with `npm run preview`.
+## Where things are
 
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+| Path | Contents |
+| --- | --- |
+| `src/routes` | One folder per page |
+| `src/lib/nav.ts` | The chapter list: menu, home page and reading order |
+| `src/lib/data` | Algorithm sets and cross +1 examples |
+| `src/lib/{cross,blindfold,timer,smart-cube}` | The logic of each tool, with its tests |
+| `src/lib/scrambles.ts` | Random scrambles, shared by the tools |
+| `src/lib/components` | Shared and per-tool components |
+| `scripts/reco` | Rebuilds the cross +1 examples ([how](docs/adr/0005-cross-plus-one-example-pipeline.md)) |
+
+## Before changing something
+
+- [`PRODUCT.md`](PRODUCT.md): who it is for
+- [`DESIGN.md`](DESIGN.md): visual rules
+- [`GLOSSARY.md`](GLOSSARY.md): terms
+- [`docs/adr`](docs/adr/README.md): why things are the way they are

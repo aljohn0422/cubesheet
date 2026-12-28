@@ -159,8 +159,8 @@ components:
   dialog:
     backgroundColor: "{colors.ground}"
     rounded: "{rounded.lg}"
-    padding: "16px 20px 20px"
-    width: "384px"
+    padding: "16px 24px"
+    width: "448px"
 ---
 
 # Design System: 給老婆小孩的魔術方塊筆記
@@ -208,7 +208,7 @@ A neutral VitePress grey ladder on white, with one yellow brand family split int
 ### Named Rules
 **The Yellow Is a Marker Rule.** #facc15 is only ever a fill, marker or underline. Any text in the brand voice uses Amber Ink on white or Deep Amber on Yellow Tint; yellow on white fails contrast and is never used for type.
 
-**The Sticker Exception Rule.** Cube stickers (`STICKER_COLORS`, VisualCube diagrams, the 3D player, the pair swatches in the step list) stay standard WCA colours and are the only other chroma on any page. Interface colour never imitates or competes with them, and every sticker colour is backed by text (case names, `sr-only` colour names).
+**The Sticker Exception Rule.** Cube stickers (`STICKER_COLORS`, case diagrams, the 3D cube, the pair swatches in the step list) stay standard WCA colours and are the only other chroma on any page. Interface colour never imitates or competes with them, and every sticker colour is backed by text (case names, `sr-only` colour names).
 
 ## Typography
 
@@ -225,7 +225,7 @@ A neutral VitePress grey ladder on white, with one yellow brand family split int
 - **Body** (400, 16px/28px): guide prose in a 688px column.
 - **Label** (500 to 700, 14px/24px): sidebar links, tabs, table text, case names (600), sidebar group titles (700), buttons (600).
 - **Caption** (400, 12px/16px): counts, 步 move counts, 上一頁/下一頁 labels, badges (500). Numbers are always `tabular-nums`.
-- **Alg** (mono 600, 15px/24px): formulas in case cells, scrambles, the dialog alg viewer and the step list; it is the same size as the site name in the top bar. Alternatives and the home notation symbols drop to 14px (the label size). Moves wrap only between parenthesised chunks.
+- **Alg** (mono 600, 15px/24px): scrambles and the step list; it is the same size as the site name in the top bar. In a case cell the main formula is 16px/26px and alternatives are 14px/24px. In the player dialog it is 18px/32px, and 20px/36px on phones. The home notation symbols are 14px (the label size). Spaces and primes are set tighter than the mono face's own, brackets are regular weight in Secondary Ink, and lines are balanced. A bracketed group of up to 8 moves stays on one line from 360px wide; longer groups and loose moves wrap between moves, and a bracket never leaves its move.
 
 **Timer exception:** the full-screen timer (`/timer` and `/timer/results`) has its own type. Martian Mono carries the digits (500, `clamp(72px, 12.5vw, 196px)`, and `clamp(44px, 14vw, 56px)` up to 600px wide, where the scramble drops to 15px; the user found 94px and then 64px digits too big on a phone; -0.06em), the scramble (500) and the stats (600); Inter Tight carries its labels and buttons. Both load only on that page. The user picked Martian Mono over thin faces and over the site's system mono, then asked for a lighter weight than 700.
 
@@ -269,25 +269,30 @@ Soft, consistent corners in three steps plus the pill. 12px for framed panels (r
 - **Primary (button-brand):** Brand Yellow fill, Text Grey 14px semibold label, 20px side padding; hover goes to Pressed Yellow.
 - **Alt (button-alt):** Soft Panel fill, hover Pressed Panel.
 - **Icon button:** Soft Panel circle with a 20px Lucide icon; disabled uses `aria-disabled` with Disabled Grey and no pointer events.
+- **Icon or words:** an action with a widely known sign (restart, sound, back, shuffle, rename, remove, close) is an icon button with the same words in `aria-label` and `title`. Words stay for the first step of a flow (連線), for confirming a removal, and for actions no icon explains (校正).
+- **View switch:** a 32px rounded square with a hairline, in a 44px hit area, beside the close button of the player dialog. It switches between the animation and smart cube practice. Circles are for playback only.
 - **Play button:** the one yellow icon button in a control row, widened to 56px; it takes initial focus in the dialog.
 - **Focus:** global 2px Amber Ink outline at 2px offset.
 
+### Speed picker
+- **Style:** a row of 44px text buttons. The chosen speed sits on a Brand Yellow chip, like the current move in smart cube practice. No underline and no bottom rule. Used under both the animation and the practice cube.
+
 ### Tabs (filter and segmented rows)
 - **Style:** a row of 44px-tall text tabs on a hairline bottom rule. Idle Secondary Grey, hover Text Grey.
-- **Active:** `aria-pressed="true"`, Text Grey label and a 2px rounded Brand Yellow underline that overlaps the rule. Tabs may carry a 12px count. The same pattern, without the rule, is the playback speed selector.
+- **Active:** `aria-pressed="true"`, Text Grey label and a 2px rounded Brand Yellow underline that overlaps the rule. Tabs may carry a 12px count.
 
 ### Chips
-- **Code chip:** Soft Panel, 8px corners, mono semibold alg type; holds scrambles, the dialog alg viewer and step formulas.
+- **Code chip:** Soft Panel, 8px corners, mono semibold alg type; holds scrambles and step formulas.
 - **Inline code:** Soft Panel, 4px corners, 0.875em mono; used in prose and the home notation table.
 - **Badge:** Soft Panel pill, 12px medium Secondary Grey, tabular numerals; counts and 未收錄.
 
 ### Cards / Containers
-- **Case cell (Vis2dCard):** a cell in a ruled 12px grid, 16px padding, an 88px cube diagram beside the case name, the formula and a move count. Hover Soft Panel, pressed Pressed Panel; the whole cell opens the player dialog. Alternatives are extra 44px rows under a hairline, prefixed 或, and rows align across a section with subgrid. Group breaks inside a grid are an 8px Soft Panel strip.
+- **Case cell (Vis2dCard):** a cell in a ruled 12px grid, 16px padding, an 80px cube diagram (rounded stickers in the site's cube colours with equally wide gaps, no outer margin and no dark body; F2L is drawn like the 3D cube instead: solid pieces in the 3D cube's shapes, one light level per face, last layer pieces in dark grey and everything else in full colour, with a thin grey edge on white) beside one line with the case name (16px semibold) and, at the right edge, the move count, then the formula. A one-line formula is centred against the diagram with its name. Alternatives keep their count at the same right edge. Hover Soft Panel, pressed Pressed Panel; the whole cell opens the player dialog. Alternatives are extra 44px rows under a hairline inset to the cell padding, with no prefix, and rows align across a section with subgrid. Group breaks inside a grid are an 8px Soft Panel strip.
 - **Tip:** full Yellow Tint, 8px corners, 12px by 16px padding, 14px semibold Deep Amber title over body text.
 - **Figure:** a ruled 12px frame of two cells with a 14px Secondary Grey caption below.
 - **Pager card:** 8px hairline card, 12px caption over a 14px semibold Amber Ink title; the border turns Amber Ink on hover. Previous left, next right-aligned, two columns from 640px.
 
-**The Cell Is the Frame Rule.** Inside a case cell the cell itself is the code frame, so formulas are bare mono with no chip. A chip there would vanish on hover, because the cell's hover fill is the same Soft Panel grey. Everywhere else (scramble, dialog alg viewer, step list, home notation table) formulas sit on the code chip or inline code.
+**The Cell Is the Frame Rule.** Inside a case cell the cell itself is the code frame, so formulas are bare mono with no chip. A chip there would vanish on hover, because the cell's hover fill is the same Soft Panel grey. The player dialog is bare for the same reason: the dialog is the frame. Everywhere else (scramble, step list, home notation table) formulas sit on the code chip or inline code.
 
 ### Data Tables
 - **Style:** 8px hairline frame, Soft Panel head with 14px semibold Secondary Grey labels, 14px body rows with hairline rules and tabular numerals.
@@ -308,10 +313,10 @@ Soft, consistent corners in three steps plus the pill. 12px for framed panels (r
 - **Mobile:** 48px sticky local bar (選單 left, 本頁目錄 right), sheet slides from the left, closes on navigation.
 
 ### Case Player Dialog (signature)
-A 384px white dialog with 12px corners and the Float shadow. The case name heads it over a hairline; a 224px 3D twisty player sits above one control row (restart, step back, yellow play, step forward), the code-chip alg viewer with the current move shown in greyscale, and a speed tab row (0.5× to 2×). The player module lazy-loads on idle.
+A 448px white dialog with 12px corners and the Float shadow. Under 640px it fills the screen width less 16px, the cube fills the dialog as far as the height allows, and the formula grows to 20px, since the phone often stands beside the cube. From top to bottom: the case name, the bare formula (centred, like everything under it), the 3D cube (up to 288px on a desktop), one control row (restart, step back, yellow play, step forward, skip to the end) and the speed picker (0.5× to 2×). The next move is marked in yellow, done moves fade to Secondary Ink, and tapping a move jumps to it. Smart cube practice keeps the name, formula and cube in the same places, so switching does not make them jump. The two cross pages use the same control row.
 
 ### Case Tile Picker
-72px-wide tiles with a 52px diagram over a 12px semibold label, 8px hairline corners. Hover Strong Hairline border on Soft Panel; selected Amber Ink border on Yellow Tint with a Deep Amber label. 「全部」 is an authored blank 3x3 drawing.
+72px-wide tiles with a 48px diagram over a 12px semibold label, 8px hairline corners. Hover Strong Hairline border on Soft Panel; selected Amber Ink border on Yellow Tint with a Deep Amber label. 「全部」 is an authored blank 3x3 drawing.
 
 ### Timer (full-screen tool)
 `fullscreen: true` in `navGroups` drops the top bar, sidebar and pager. The page uses the One Half editor theme. It follows the system setting until the sun/moon button beside 首頁 is pressed; from then on this device remembers light or dark. Each colour is written once as `light-dark(light, dark)`, and the button only sets `color-scheme` on the page:
@@ -359,7 +364,7 @@ A `subpages` entry of the timer in `navGroups`: full screen, its own title, not 
 ### Do:
 - **Do** keep every page in the 688px column, and reach for `wide: true` only when a page needs a stage beside a list.
 - **Do** use Brand Yellow (#facc15) only as a fill, marker or underline; set brand-voice text in Amber Ink (#a16207) or Deep Amber (#854d0e) on Yellow Tint (#fef6d2).
-- **Do** set every formula in the mono face at semibold: bare inside a case cell, on the Soft Panel code chip everywhere else.
+- **Do** set every formula in the mono face at semibold: bare inside a case cell and the player dialog, on the Soft Panel code chip everywhere else.
 - **Do** show growing collections as a data table with filter tabs and counts, search, sortable headers with `aria-sort`, and a height-capped scroll with a sticky head.
 - **Do** keep every control at least 44px and every count in tabular numerals.
 - **Do** add pages through `navGroups` so the sidebar, home tables, pager and `<title>` stay in sync.
@@ -372,13 +377,12 @@ A `subpages` entry of the timer in `navGroups`: full screen, its own title, not 
 - **Don't** add a hero, a landing banner or decorative imagery; the home page is a documentation index.
 - **Don't** introduce interface chroma beyond the yellow family, or alter the WCA sticker colours.
 - **Don't** bring back the ink-on-paper cheat-sheet frame, display-size notation or Schibsted Grotesk.
-- **Don't** apply `PLAYER_MASKS` to puzzles other than 3x3.
 
 ## Extending the site
 
 1. **New chapter:** add an item to the right group in `navGroups` (`src/lib/nav.ts`) with `title`, `url`, `summary` and `extent`, and create the route at that URL. The sidebar tree, its counts, the home chapter table, the pager order, the page headline with its summary and 收錄 badge, and `<title>` all update themselves. Leave `url` off to list a step as 未收錄 on the home table.
 2. **New puzzle or method:** add a `NavGroup` (for example 「二階」「四階」); set `ordered: true` if it has a learning order, which adds the 順序 column on the home table. Groups with no listed chapter stay out of the sidebar.
 3. **Page body:** a teaching `Section` of `Paragraph`s, `Figure`s and `Tip`s first, then case groups through `CaseSections` (one `Section` per group with its count badge, each wrapping a ruled `CaseGrid` of `Vis2dCard`s). Every `Section` registers itself in the right outline.
-4. **Large sets (ZBLL):** a pure library for advanced solvers, so no teaching section. Two rows of `CaseTile` pickers, filtering by shape (yellow-only `oll` diagram) and by subgroup (full-colour `ll` diagram of the group's first case, plus 「全部」). On phones each row is a single snap scroller bleeding to the screen edges. The choice lives in the URL query (`?set=Pi&group=Pi 1`) so it can be linked, and only one shape renders at a time. Cases that come with a scramble state set `setup` on `AlgCase`: the diagram and the player both start from that state (player anchor `start`), and the alg may finish one AUF short. When a set grows past what tiles can browse, move it to a data table.
+4. **Large sets (ZBLL):** a pure library for advanced solvers, so no teaching section. Two rows of `CaseTile` pickers, filtering by shape (yellow-only `oll` diagram) and by subgroup (full-colour `ll` diagram of the group's first case, plus 「全部」). On phones each row is a single snap scroller bleeding to the screen edges. The choice lives in the URL query (`?set=Pi&group=Pi 1`) so it can be linked, and only one shape renders at a time. Cases that come with a scramble state set `setup` on `AlgCase`: the diagram and the player both start from that state, and the alg may finish one AUF short. When a set grows past what tiles can browse, move it to a data table.
 5. **Full-screen tools:** set `fullscreen: true` on the chapter; the layout then renders only the page. The page owns its own exit link back to 首頁.
-6. **Other puzzles:** pass `puzzle` to `Vis2dCard` (a cubing.js id such as `"2x2x2"` or `"4x4x4"`); it sets the VisualCube `pzl` size and the player's puzzle. Player sticker masks (`PLAYER_MASKS`) are written for 3x3 orbits and are applied only when `puzzle === "3x3x3"`; other puzzles play in full colour.
+6. **Other puzzles:** the diagrams and the 3D cube only draw 3x3 (ADR 0019).

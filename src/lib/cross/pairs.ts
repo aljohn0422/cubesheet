@@ -1,4 +1,6 @@
-import { CUBE_COLORS } from "$lib/cube-colors";
+import { paint, type LastLayer } from "$lib/cube/cube-state";
+import { COLOR_NAMES, FACE_COLORS } from "$lib/cube/faces";
+import { dot, FACE_NORMALS, type Face } from "$lib/cube/orientation";
 
 export interface Pair {
     corner: number;
@@ -14,26 +16,18 @@ export const PAIRS: Pair[] = [
     { corner: 2, edge: 11 },
 ];
 
-const ORANGE = { name: "橘", hex: CUBE_COLORS.orange };
-const GREEN = { name: "綠", hex: CUBE_COLORS.green };
-const RED = { name: "紅", hex: CUBE_COLORS.red };
-const BLUE = { name: "藍", hex: CUBE_COLORS.blue };
+const PAIR_SLOTS: Record<number, Face[]> = { 8: ["F", "R"], 9: ["F", "L"], 10: ["B", "R"], 11: ["B", "L"] };
 
-const PAIR_COLORS: Record<number, { name: string; hex: string }[]> = {
-    8: [GREEN, RED],
-    9: [GREEN, ORANGE],
-    10: [BLUE, RED],
-    11: [BLUE, ORANGE],
-};
-
-export const pairColors = (pair: { edge: number }) => PAIR_COLORS[pair.edge];
+export const pairColors = (pair: { edge: number }) =>
+    PAIR_SLOTS[pair.edge].map((face) => ({ name: COLOR_NAMES[face], hex: FACE_COLORS[face] }));
 
 export const pairName = (pair: { edge: number }) => pairColors(pair).map((c) => c.name).join("");
 
-export function crossMask(pairs: Pair[], lastLayer: "I" | "O" | "-" = "I") {
-    const edges = new Set([...CROSS_EDGES, ...pairs.map((p) => p.edge)]);
-    const corners = new Set(pairs.map((p) => p.corner));
-    const row = (n: number, lit: Set<number>) =>
-        Array.from({ length: n }, (_, i) => (lit.has(i) ? "-" : i >= 4 && i < 8 ? lastLayer : "I")).join("");
-    return `EDGES:${row(12, edges)},CORNERS:${row(8, corners)},CENTERS:------`;
+export function crossStickers(pairs: { edge: number }[], lastLayer: LastLayer = "hidden") {
+    const slots = pairs.map(({ edge }) => PAIR_SLOTS[edge].map((side) => FACE_NORMALS[side]));
+    return paint(lastLayer, ({ position }) => {
+        const [x, y, z] = position;
+        if (x === 0 || z === 0) return true;
+        return y >= 0 && slots.some((slot) => slot.every((normal) => dot(normal, position) === 1));
+    });
 }

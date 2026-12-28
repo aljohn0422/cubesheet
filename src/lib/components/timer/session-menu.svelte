@@ -1,56 +1,72 @@
 <script lang="ts">
     import { Check, ChevronDown } from "lucide-svelte";
+    import { focusAndSelect } from "$lib/focus";
     import { MAX_NAME_LENGTH, type EventId } from "$lib/timer/schema";
     import type { TimerStore } from "$lib/timer/store.svelte";
 
     let {
         store,
         open = $bindable(false),
-        onswitch,
-    }: { store: TimerStore | undefined; open?: boolean; onswitch?: () => void } = $props();
+        onchange,
+    }: {
+        store: TimerStore | undefined;
+        open?: boolean;
+        onchange: () => void;
+    } = $props();
 
     const EVENT_LABEL: Record<EventId, string> = { "333": "3×3" };
 
-    let menuMode = $state<"list" | "new" | "rename">("list");
+    let mode = $state<"list" | "new" | "rename">("list");
     let draft = $state("");
-    let menuBox = $state<HTMLElement>();
+    let box = $state<HTMLElement>();
+    let button = $state<HTMLButtonElement>();
 
-    function openMenu() {
-        menuMode = "list";
+    function toggle() {
+        mode = "list";
         open = !open;
     }
 
-    let menuButton = $state<HTMLButtonElement>();
-
-    function closeMenu(refocus = false) {
+    function close() {
         open = false;
-        menuMode = "list";
-        if (refocus) menuButton?.focus();
+        mode = "list";
+    }
+
+    export function back() {
+        if (mode !== "list") {
+            mode = "list";
+            return;
+        }
+        close();
+        button?.focus();
+    }
+
+    function closeOutside(e: PointerEvent) {
+        if (open && !box?.contains(e.target as Node)) close();
     }
 
     function leaveMenu(e: FocusEvent) {
         const next = e.relatedTarget as Node | null;
-        if (open && next && !menuBox?.contains(next)) closeMenu();
+        if (open && next && !box?.contains(next)) close();
     }
 
-    function startDraft(mode: "new" | "rename") {
-        menuMode = mode;
-        draft = mode === "rename" ? (store?.current?.name ?? "") : "";
+    function startDraft(next: "new" | "rename") {
+        mode = next;
+        draft = next === "rename" ? (store?.current?.name ?? "") : "";
     }
 
     function submitDraft(e: SubmitEvent) {
         e.preventDefault();
         if (!store || !draft.trim()) return;
-        if (menuMode === "new") store.createSession(draft);
+        if (mode === "new") store.createSession(draft);
         else if (store.current) store.renameSession(store.current.id, draft);
-        onswitch?.();
-        closeMenu();
+        onchange();
+        close();
     }
 
     function pickSession(id: string) {
         store?.selectSession(id);
-        onswitch?.();
-        closeMenu();
+        onchange();
+        close();
     }
 
     function deleteSession() {
@@ -59,36 +75,21 @@
         const count = store.currentSolves.length;
         if (!confirm(`刪除「${current.name}」和裡面的 ${count} 次成績？`)) return;
         store.deleteSession(current.id);
-        onswitch?.();
-        closeMenu();
-    }
-
-    function focusOnMount(node: HTMLInputElement) {
-        node.focus();
-        node.select();
-    }
-
-    function onkeydown(e: KeyboardEvent) {
-        if (!open || e.key !== "Escape") return;
-        if (menuMode !== "list") menuMode = "list";
-        else closeMenu(true);
-    }
-
-    function onpointerdown(e: PointerEvent) {
-        if (open && menuBox && !menuBox.contains(e.target as Node)) closeMenu();
+        onchange();
+        close();
     }
 </script>
 
-<svelte:window {onkeydown} {onpointerdown} />
+<svelte:window onpointerdown={closeOutside} />
 
-<div class="session" bind:this={menuBox} onfocusout={leaveMenu}>
+<div class="session" bind:this={box} onfocusout={leaveMenu}>
     <button
         type="button"
         class="session-button"
-        bind:this={menuButton}
+        bind:this={button}
         aria-expanded={open}
         aria-controls="session-menu"
-        onclick={openMenu}
+        onclick={toggle}
         disabled={!store}
     >
         <span class="muted">{EVENT_LABEL[store?.current?.event ?? "333"]}</span>
@@ -98,7 +99,7 @@
 
     {#if open && store}
         <div id="session-menu" class="menu">
-            {#if menuMode === "list"}
+            {#if mode === "list"}
                 <ul>
                     {#each store.liveSessions as s (s.id)}
                         <li>
@@ -116,11 +117,11 @@
                 </div>
             {:else}
                 <form class="menu-form" onsubmit={submitDraft}>
-                    <label class="sr-only" for="session-draft">{menuMode === "new" ? "新 session 名稱" : "session 名稱"}</label>
-                    <input id="session-draft" bind:value={draft} maxlength={MAX_NAME_LENGTH} autocomplete="off" use:focusOnMount />
+                    <label class="sr-only" for="session-draft">{mode === "new" ? "新 session 名稱" : "session 名稱"}</label>
+                    <input id="session-draft" bind:value={draft} maxlength={MAX_NAME_LENGTH} autocomplete="off" use:focusAndSelect />
                     <div class="menu-form-actions">
-                        <button type="button" class="text-button" onclick={() => (menuMode = "list")}>取消</button>
-                        <button type="submit" class="text-button strong" disabled={!draft.trim()}>{menuMode === "new" ? "新增" : "儲存"}</button>
+                        <button type="button" class="text-button" onclick={() => (mode = "list")}>取消</button>
+                        <button type="submit" class="text-button strong" disabled={!draft.trim()}>{mode === "new" ? "新增" : "儲存"}</button>
                     </div>
                 </form>
             {/if}

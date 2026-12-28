@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-25
-- Replaces comments in: `scripts/reco/fetch.mjs`, `scripts/reco/analyze.mjs`, `data/cross-plus-one.ts`, `cross1/cube-stage.svelte`, `cross1/watch.svelte`
+- Replaces comments in: `scripts/reco/fetch.mjs`, `scripts/reco/analyze.mjs`, `data/cross-plus-one.ts`, `cross/cube-stage.svelte`, `cross/watch.svelte`
 
 ## Context
 
@@ -32,12 +32,12 @@ The 十字 +1 page teaches how strong solvers go from the cross into the first t
    - xxcross solves (two or more pairs finished in the cross step) are a third group. All that pass the clarity limits are listed, without the per-group or per-solver limit, because there are few of them.
 4. **Only objective data is stored:** moves, move counts (excluding rotations), and the cubing.js piece ids of each placed pair. The script writes no commentary or interpretation.
    - Each pair is shown as two joined sticker squares, one line per pair. The colour names (綠紅, 綠橘, 藍紅, 藍橘) are only there for screen readers. The colours come from the edge id, so wide moves and rotations do not change them, and a step may place several pairs (a multi-pair step or an xxcross).
-   - Piece ids use cubing.js 3x3 numbering (`EDGES UF UR UB UL DF DR DB DL FR FL BR BL`, `CORNERS UFR URB UBL ULF DRF DFL DLB DBR`). The page uses them to choose which stickers to light up ([0003](0003-cubingjs-twisty-player-integration.md)).
+   - Piece ids use cubing.js 3x3 numbering (`EDGES UF UR UB UL DF DR DB DL FR FL BR BL`, `CORNERS UFR URB UBL ULF DRF DFL DLB DBR`). The page uses them to choose which stickers to light up (`crossStickers`).
 
-### Playback (`CubeStage`, `Watch`)
+### Playback (`Watch`)
 - Each step plays as its own segment. The player sits at the step's `setup` (the scramble plus every earlier step) and plays only that step's moves when Play is pressed.
 - Changing step (or example) pauses, jumps to the start of the new step (which is the end of the previous one) and resets the camera. Clicking the step that is already selected does the same. Nothing plays automatically.
-- The default camera looks from above (latitude 32, longitude 24) in every step, the way the solver holds the cube. The white cross on the bottom is then seen only through the hint stickers or by dragging the cube.
+- The camera looks from above in every step, the way the solver holds the cube. The white cross on the bottom is seen by dragging the cube.
 - Controls: reset (including the camera) ｜ previous step, step back one move, play, step forward one move, next step. The single-move steps stay inside the current step.
 - In the step list you can click any step to jump to it. You can also untick a step's pairs to hide their stickers. By default only the stickers of the cross and the first two pairs are shown. The third and fourth pairs, OLL and PLL start unticked, and switching examples goes back to this. Ticking an OLL step lights only the yellow stickers of the last layer. Ticking PLL (or EPLL, ZBLL) lights all of its colours.
 

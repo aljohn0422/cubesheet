@@ -1,13 +1,15 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { ChevronDown, ChevronRight, ChevronUp, House, Moon, RotateCw, Sun } from "lucide-svelte";
+    import RecentSolves from "$lib/components/timer/recent-solves.svelte";
     import SessionMenu from "$lib/components/timer/session-menu.svelte";
     import SolveButtons from "$lib/components/timer/solve-buttons.svelte";
+    import StatGrid from "$lib/components/timer/stat-grid.svelte";
     import TimerFonts from "$lib/components/timer/timer-fonts.svelte";
     import { tap } from "$lib/timer/haptics";
     import { elapsed, HOLD_MS, REST, step, type Input, type Phase } from "$lib/timer/machine";
-    import type { RecentWindow } from "$lib/timer/prefs";
-    import { ScrambleQueue } from "$lib/timer/scrambles";
+    import { DEFAULT_PREFS } from "$lib/timer/prefs";
+    import { ScrambleQueue } from "$lib/scrambles";
     import type { Solve } from "$lib/timer/schema";
     import {
         averageTarget,
@@ -39,6 +41,7 @@
     let scrambleFailed = $state(false);
     const queue = new ScrambleQueue();
 
+    let menu = $state<SessionMenu>();
     let menuOpen = $state(false);
 
     let copied = $state(false);
@@ -113,6 +116,7 @@
         loop();
     }
 
+    const recentWindow = $derived(store?.prefs.window ?? DEFAULT_PREFS.window);
     const shown = $derived(store && shownId ? store.currentSolves.find((s) => s.id === shownId) : undefined);
     const running = $derived(phase.name === "running" || phase.name === "stopping");
     const display = $derived(
@@ -127,17 +131,6 @@
     const plusTwo = $derived(phase.name !== "running" && shown?.penalty === "+2");
     const timerTone = $derived(phase.name === "holding" ? "hold" : phase.name === "ready" ? "ready" : "");
 
-    const recentWindow = $derived<RecentWindow>(store?.prefs.window ?? "ao5");
-    const recent = $derived.by(() => {
-        if (!store || recentWindow === "none") return [];
-        const n = recentWindow === "ao5" ? 5 : 12;
-        const solves = store.currentSolves.slice(-n);
-        const trimmed = solves.length === n ? trimmedIndexes(solves.map(result)) : new Set<number>();
-        return solves.map((s, i) => ({ id: s.id, text: formatSolve(s), trimmed: trimmed.has(i) }));
-    });
-
-    const stats = $derived(store?.stats);
-
     function isTyping(e: Event) {
         return e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable]") !== null;
     }
@@ -148,7 +141,11 @@
 
     function onkeydown(e: KeyboardEvent) {
         if (sheetOpen) return;
-        if (menuOpen || isTyping(e)) return;
+        if (menuOpen) {
+            if (e.key === "Escape") menu?.back();
+            return;
+        }
+        if (isTyping(e)) return;
         if (phase.name === "running") {
             e.preventDefault();
             feed({ type: "press", at: e.timeStamp });
@@ -208,10 +205,6 @@
         pickedId = undoId;
         undoId = null;
         clearTimeout(undoTimer);
-    }
-
-    function toggleWindow(w: "ao5" | "ao12") {
-        store?.setWindow(recentWindow === w ? "none" : w);
     }
 
     let sheet = $state<HTMLDialogElement>();
@@ -293,12 +286,7 @@
         return () => wide.removeEventListener("change", closeSheet);
     });
 
-    const statCells = $derived([
-        { key: "ao5" as const, label: "ao5", value: formatResult(stats?.ao5 ?? null) },
-        { key: "ao12" as const, label: "ao12", value: formatResult(stats?.ao12 ?? null) },
-        { key: null, label: "最佳", value: formatResult(stats?.best ?? null) },
-        { key: null, label: "次數", value: String(stats?.count ?? 0), href: "/timer/results" },
-    ]);
+    const strip = $derived({ ao5: formatResult(store?.stats.ao5 ?? null), ao12: formatResult(store?.stats.ao12 ?? null) });
 </script>
 
 <TimerFonts />
@@ -328,7 +316,7 @@
     ondragstart={(e) => e.preventDefault()}
 >
     <header class="top">
-        <SessionMenu {store} bind:open={menuOpen} onswitch={() => (shownId = null)} />
+        <SessionMenu {store} bind:this={menu} bind:open={menuOpen} onchange={() => (shownId = null)} />
 
         <div class="top-tools">
             <button type="button" class="tool-button" aria-label={theme.dark ? "切換成淺色" : "切換成深色"} onclick={theme.toggle} disabled={!store}>
@@ -380,54 +368,13 @@
     </div>
 
     <div class="bottom">
-        {#if recent.length}
-            <ol class="recent" aria-label="最近 {recent.length} 次成績">
-                {#each recent as r (r.id)}
-                    <li class:muted={r.trimmed}>{r.trimmed ? `(${r.text})` : r.text}</li>
-                {/each}
-            </ol>
-        {/if}
-        <section class="stats" aria-label="統計">
-            {#each statCells as cell (cell.label)}
-                <div class="stat">
-                    <span class="stat-label">
-                        {#if cell.href}
-                            <a href={cell.href} class="stat-link" aria-label="看全部 {cell.value} 次成績">{cell.label}<ChevronRight class="size-3.5" aria-hidden="true" /></a>
-                        {:else}
-                            {cell.label}
-                        {/if}
-                        {#if cell.key}
-                            {@const on = recentWindow === cell.key}
-                            <button
-                                type="button"
-                                class="eye"
-                                class:on
-                                aria-pressed={on}
-                                aria-label="{on ? '隱藏' : '顯示'}計入 {cell.label} 的成績"
-                                onclick={() => toggleWindow(cell.key!)}
-                            >
-                                {#if on}
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-                                        ><path d="M2.5 12C5 7.8 8.2 5.8 12 5.8s7 2 9.5 6.2C19 16.2 15.8 18.2 12 18.2S5 16.2 2.5 12z" /><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none" /></svg
-                                    >
-                                {:else}
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-                                        ><path d="M3 10.5c2.5 3.2 5.5 4.8 9 4.8s6.5-1.6 9-4.8" /><path d="M6.6 14.2 5.3 16.4M12 15.4v2.6M17.4 14.2l1.3 2.2" /></svg
-                                    >
-                                {/if}
-                            </button>
-                        {/if}
-                    </span>
-                    <span class="stat-value">{cell.value}</span>
-                </div>
-            {/each}
-        </section>
+        <RecentSolves solves={store?.currentSolves ?? []} window={recentWindow} />
+        <StatGrid stats={store?.stats} window={recentWindow} onselect={(w) => store?.setWindow(w)} />
     </div>
 
-    <button type="button" class="strip" aria-haspopup="dialog" aria-label="成績：ao5 {statCells[0].value}，ao12 {statCells[1].value}" onclick={openSheet} disabled={!store}>
-        {#each statCells.slice(0, 2) as cell (cell.label)}
-            <span><span class="strip-label">{cell.label}</span> {cell.value}</span>
-        {/each}
+    <button type="button" class="strip" aria-haspopup="dialog" aria-label="成績：ao5 {strip.ao5}，ao12 {strip.ao12}" onclick={openSheet} disabled={!store}>
+        <span><span class="strip-label">ao5</span> {strip.ao5}</span>
+        <span><span class="strip-label">ao12</span> {strip.ao12}</span>
         <span class="muted"><ChevronUp class="size-4" aria-hidden="true" /></span>
     </button>
 
@@ -521,7 +468,6 @@
         -webkit-tap-highlight-color: transparent;
         touch-action: manipulation;
     }
-
 
     .top,
     .scramble,
@@ -670,100 +616,10 @@
         font-size: 15px;
     }
 
-    .recent {
-        max-width: 760px;
-        margin: 0 auto 20px;
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 4px 16px;
-        font: 500 clamp(13px, 1.2vw, 15px) / 1.6 var(--mono);
-        letter-spacing: -0.04em;
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
-    }
-
-    .stats {
-        max-width: 760px;
-        margin: 0 auto;
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 8px;
-    }
-
-    .stat {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 6px;
-        min-width: 0;
-        padding: 4px 0;
-    }
-
-    .stat-label {
-        position: relative;
-        display: inline-flex;
-        align-items: center;
-        gap: 2px;
-        height: 12px;
-        font-size: 12px;
-        font-weight: 500;
-        line-height: 1;
-        letter-spacing: 0.04em;
-        color: var(--muted);
-    }
-
-    .stat-link {
-        position: relative;
-        display: inline-flex;
-        align-items: center;
-        gap: 2px;
-    }
-
-    .stat-link::after {
-        content: "";
-        position: absolute;
-        inset: -14px -16px -36px;
-        border-radius: 10px;
-    }
-
-    .stat-link:hover {
-        color: var(--ink);
-    }
-
-    .eye {
-        position: absolute;
-        top: 50%;
-        left: 100%;
-        z-index: 1;
-        width: 44px;
-        height: 44px;
-        transform: translate(-12px, -50%);
-        border-radius: 10px;
-        display: grid;
-        place-items: center;
-        color: var(--muted);
-    }
-
-    .eye:focus-visible {
-        outline-offset: -4px;
-    }
-
-    .eye.on {
-        color: var(--ink);
-    }
-
-    .stat-value {
-        font: 600 clamp(16px, 2vw, 26px) / 1.2 var(--mono);
-        font-variant-numeric: tabular-nums;
-        letter-spacing: -0.04em;
-        white-space: nowrap;
-    }
-
-    .is-running .top *,
+    .is-running .top :global(*),
     .is-running .scramble *,
     .is-running .bottom,
-    .is-running .bottom *,
+    .is-running .bottom :global(*),
     .is-running .strip {
         pointer-events: none;
     }

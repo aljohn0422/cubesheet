@@ -173,6 +173,7 @@ const pick = picker(f2lCases);
 export const f2lSections: AlgSection[] = [
     {
         header: "A、作到隔壁",
+        stage: "f2l",
         algorithms: pick([
             "F2L 1",
             "F2L 5",
@@ -185,6 +186,7 @@ export const f2lSections: AlgSection[] = [
     },
     {
         header: "B、作到對面",
+        stage: "f2l",
         algorithms: pick([
             "F2L 3",
             "F2L 9",
@@ -199,10 +201,12 @@ export const f2lSections: AlgSection[] = [
     },
     {
         header: "C、角塊朝上",
+        stage: "f2l",
         algorithms: pick(["F2L 19", "F2L 21", "divider", "F2L 20", "F2L 22"]),
     },
     {
         header: "D、黏在一起但是方向錯了",
+        stage: "f2l",
         algorithms: pick([
             "F2L 15",
             "F2L 16",
@@ -216,6 +220,7 @@ export const f2lSections: AlgSection[] = [
     },
     {
         header: "E、角塊位置正確",
+        stage: "f2l",
         algorithms: pick([
             "F2L 25",
             "F2L 26",
@@ -229,6 +234,7 @@ export const f2lSections: AlgSection[] = [
     },
     {
         header: "F、邊塊位置正確",
+        stage: "f2l",
         algorithms: pick([
             "F2L 31",
             "F2L 32",
@@ -242,6 +248,7 @@ export const f2lSections: AlgSection[] = [
     },
     {
         header: "G、邊角位置都正確",
+        stage: "f2l",
         algorithms: pick([
             "F2L 38",
             "F2L 39",

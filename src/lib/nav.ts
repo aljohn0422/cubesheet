@@ -101,6 +101,11 @@ export const navGroups: NavGroup[] = [
                 fullscreen: true,
                 subpages: [{ title: "成績", url: "/timer/results" }],
             },
+            {
+                title: "智能魔方",
+                url: "/smart-cube",
+                summary: "用藍牙連上奇藝智能魔方，畫面跟著你手上的魔方轉。",
+            },
         ],
     },
 ];

@@ -1,5 +1,4 @@
 <script lang="ts">
-    import type { ComponentProps } from "svelte";
     import CaseGrid from "./case-grid.svelte";
     import Vis2dCard from "./cube/vis2dCard.svelte";
     import Section from "./section.svelte";
@@ -11,10 +10,8 @@
 
     let {
         sections,
-        card = {},
     }: {
         sections: AlgSection[];
-        card?: Partial<ComponentProps<typeof Vis2dCard>>;
     } = $props();
 </script>
 
@@ -26,7 +23,7 @@
                 {#if item === DIVIDER}
                     <div class="col-span-full h-2 bg-soft" aria-hidden="true"></div>
                 {:else}
-                    <Vis2dCard {...item} stage={section.stage} {rows} {...card} />
+                    <Vis2dCard {...item} stage={section.stage} {rows} />
                 {/if}
             {/each}
         </CaseGrid>

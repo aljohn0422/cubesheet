@@ -26,7 +26,7 @@ A chapter in `navGroups` can set two optional fields that `+layout.svelte` reads
 The mobile index sheet has to close when a link is tapped. Same-page anchor links do not fire SvelteKit's `afterNavigate`. So `SiteIndex` calls its `onnavigate` prop on every link click instead.
 
 ### Case cells span rows with subgrid
-Every cell in a case table spans `1 + (the largest number of alternatives in its section)` rows and uses `grid-template-rows: subgrid`. As a result, cells in the same row share row heights: main rows line up and every 「或」 row lines up, so the hairlines form one straight line across the table. `CaseSections` works out the span. `Vis2dCard` applies it.
+Every cell in a case table spans `1 + (the largest number of alternatives in its section)` rows and uses `grid-template-rows: subgrid`. As a result, cells in the same row share row heights: main rows line up and every alternative row lines up, so the hairlines form one straight line across the table. `CaseSections` works out the span. `Vis2dCard` applies it.
 
 ### The dialog can choose which element gets focus first
 When the dialog opens, the first element marked `data-autofocus` gets focus (for example the player's play button). Otherwise focus goes to the first focusable element. bits-ui on its own would focus the first button in the content, which is usually a restart or step control. Waiting one frame before looking is tracked in [#10](https://github.com/aljohn0422/cubesheet/issues/10).

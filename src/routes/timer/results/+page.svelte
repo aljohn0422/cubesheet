@@ -31,6 +31,8 @@
 
     let tab = $state<(typeof TABS)[number]["key"]>("list");
     let list = $state<ResultsList>();
+    let menu = $state<SessionMenu>();
+    let menuOpen = $state(false);
     const rows = $derived(history(store?.currentSolves ?? []));
 
     function show(next: typeof tab) {
@@ -84,11 +86,13 @@
 
 <TimerFonts />
 
+<svelte:window onkeydown={(e) => menuOpen && e.key === "Escape" && menu?.back()} />
+
 <div class="results timer-theme" data-theme={theme.name}>
     <header class="top">
         <div class="top-left">
             <a href="/timer" class="tool-button back" aria-label="回計時器"><ArrowLeft class="size-5" aria-hidden="true" /></a>
-            <SessionMenu {store} onswitch={forgetDeleted} />
+            <SessionMenu {store} bind:this={menu} bind:open={menuOpen} onchange={forgetDeleted} />
         </div>
         <button type="button" class="tool-button" aria-label={theme.dark ? "切換成淺色" : "切換成深色"} onclick={theme.toggle} disabled={!store}>
             {#if theme.dark}<Sun class="size-5" aria-hidden="true" />{:else}<Moon class="size-5" aria-hidden="true" />{/if}
