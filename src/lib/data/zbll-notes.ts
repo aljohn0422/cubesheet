@@ -17,6 +17,7 @@ export interface NoteRow {
 }
 
 export interface GroupNote {
+    hold: string;
     rows: NoteRow[];
     chains: string[][];
 }
@@ -54,6 +55,7 @@ function noteCase(name: string, turn: string, lines: string[], from?: NoteCase["
 
 export const zbllNotes: Record<string, GroupNote> = {
     "Pi 5": {
+        hold: "右邊兩個角同色",
         rows: [
             {
                 right: "L",
@@ -117,6 +119,73 @@ export const zbllNotes: Record<string, GroupNote> = {
             ["Pi 53"],
             ["Pi 60", "Pi 50"],
             ["Pi 56", "Pi 55"],
+        ],
+    },
+    "Pi 6": {
+        hold: "右邊兩個角是對面色",
+        rows: [
+            {
+                right: "F",
+                says: "中間和前角同色",
+                cases: [
+                    noteCase("Pi 61", "", ["(R U2 R2 U')", "(R2 U' R2)", "(U2 R)"]),
+                    noteCase("Pi 68", "", ["(R' U2 R2 U)", "(R2 U R2)", "(U2 R')"], {
+                        name: "Pi 61",
+                        relation: "反手",
+                    }),
+                    noteCase("Pi 71", "y", ["(R U R' U R U2 R')", "U", "(R U R' U R U2 R')"]),
+                ],
+            },
+            {
+                right: "R",
+                says: "後面兩格同色",
+                cases: [
+                    noteCase("Pi 63", "y'", ["(R U2 R' U2)", "(R U' R' U2) (R U' R' U2)", "(R U R')"]),
+                    noteCase("Pi 62", "y'", ["(R' U2 R U R' U)", "R2", "(U R' U R U2 R')"]),
+                    noteCase("Pi 70", "", ["(R U R' U')", "(R' U2 R U)", "(R' U R2 U2 R')"]),
+                ],
+            },
+            {
+                right: "L",
+                says: "前面兩格同色",
+                cases: [
+                    noteCase("Pi 64", "y", ["(R' U2 R U2)", "(R' U R U2) (R' U R U2)", "(R' U' R)"], {
+                        name: "Pi 63",
+                        relation: "反手",
+                    }),
+                    noteCase("Pi 67", "y", ["(R U2 R' U' R U')", "R2", "(U' R U' R' U2 R)"], {
+                        name: "Pi 62",
+                        relation: "反手",
+                    }),
+                    noteCase("Pi 69", "", ["(R' U' R U)", "(R U2 R' U')", "(R U' R2 U2 R)"], {
+                        name: "Pi 70",
+                        relation: "反手",
+                    }),
+                ],
+            },
+            {
+                right: "B",
+                says: "中間是前角對面色",
+                cases: [
+                    noteCase("Pi 66", "y2", ["(R' U R)", "(U2 R' U' R) (U2 R' U' R)", "(U2 R' U2 R)"], {
+                        name: "Pi 64",
+                        relation: "倒轉",
+                    }),
+                    noteCase("Pi 65", "y2", ["(R U' R')", "(U2 R U R') (U2 R U R')", "(U2 R U2 R')"], {
+                        name: "Pi 66",
+                        relation: "反手",
+                    }),
+                    noteCase("Pi 72", "", ["(R U R2 U')", "(R2 U' R2 U2)", "(R2 U' R' U) (R U2 R')"]),
+                ],
+            },
+        ],
+        chains: [
+            ["Pi 61", "Pi 68"],
+            ["Pi 71"],
+            ["Pi 63", "Pi 64", "Pi 66", "Pi 65"],
+            ["Pi 62", "Pi 67"],
+            ["Pi 70", "Pi 69"],
+            ["Pi 72"],
         ],
     },
 };

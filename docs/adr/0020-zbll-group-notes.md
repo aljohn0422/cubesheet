@@ -9,8 +9,9 @@ ZBLL has 472 cases in 40 subgroups, listed as plain algorithms. The user had dra
 
 ## Decision
 
-- **A subgroup can have a note**, written by hand in `$lib/data/zbll-notes.ts` and shown above its cases. Pi 5 is the first.
+- **A subgroup can have a note**, written by hand in `$lib/data/zbll-notes.ts` and shown above its cases. So far Pi 5 and Pi 6.
 - **One chart does both jobs.** The row is the right edge and the cell is the front edge, the two faces a solver sees. The rows and cells are ordered so that every related pair of cases is next to each other, and a pill on the line between them says 倒轉 or 反手. Six cells are tinted: those are memorised, the rest follow from a neighbour.
+- **Pi 6 fits the same chart.** Its start position has the two right corners in opposite colours. All its algorithms were already on the site; the ones chosen are those whose 倒轉 and 反手 are also listed. Where an algorithm is a palindrome, so that both relations give the same one, the pill says 反手, the easier of the two to do.
 - **Chains are lettered A, B, C** in the order of the chart, by the user's choice (not 甲乙丙). The letters are in the text face and formulas in the mono face, so `B`, `D` and `F` do not read as moves.
 - **One start position.** Every diagram has the same corners in the same colours. `sameColors` picks the `y` that puts those colours in place. The `y` in front of an algorithm is counted from that position.
 - **Algorithms are chosen to follow from each other**, not to be the shortest. Pi 49 uses the inverse of Pi 59; the one with `F` stays in the list below.

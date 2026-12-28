@@ -43,7 +43,7 @@
 {/snippet}
 
 <Section title="筆記">
-    <p class="mb-3 leading-7">轉到右邊兩個角同色，先看右邊中間，再看前面中間。</p>
+    <p class="mb-3 leading-7">轉到{note.hold}，先看右邊中間，再看前面中間。</p>
     <ul class="mb-5 space-y-1 text-sm leading-6">
         <li><span class="mr-2 rounded bg-brand-soft px-1.5 py-0.5 font-semibold text-brand-deep">黃底</span>要背的，{letter(0)} 到 {letter(note.chains.length - 1)} 每組一條</li>
         <li><span class="mr-2 font-semibold">倒轉</span>從最後一步做回來，每一步方向相反</li>
