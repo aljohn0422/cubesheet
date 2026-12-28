@@ -50,6 +50,13 @@
     @apply text-balance text-[1.75rem] font-semibold leading-9 tracking-[-0.02em] sm:text-[2rem] sm:leading-10;
   }
 
+  .dialog-cube {
+    width: min(100%, max(14rem, 100dvh - 22rem));
+    height: auto;
+    aspect-ratio: 1;
+    @apply mx-auto sm:w-56;
+  }
+
   .alg {
     @apply font-mono text-alg font-semibold [word-spacing:0.15em];
   }
@@ -122,6 +129,10 @@
   .button-alt {
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-soft px-5 text-sm font-semibold text-fg transition-colors hover:bg-mute;
   }
+}
+
+html {
+  touch-action: manipulation;
 }
 
 twisty-player {

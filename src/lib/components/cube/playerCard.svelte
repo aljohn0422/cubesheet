@@ -55,7 +55,7 @@
         background="none"
         viewer-link="none"
         control-panel="none"
-        style="width: 224px; height: 224px;"
+        class="dialog-cube"
     >
     </twisty-player>
 
@@ -97,7 +97,7 @@
         </button>
     </div>
 
-    <div class="w-full rounded-lg bg-soft px-4 py-2.5 alg text-center text-balance">
+    <div class="w-full rounded-lg bg-soft px-4 py-2.5 alg text-center text-balance max-sm:text-lg">
         <twisty-alg-viewer bind:this={algViewer as any}></twisty-alg-viewer>
     </div>
 

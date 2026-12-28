@@ -59,7 +59,7 @@
 {/snippet}
 
 {#snippet playerDialog(title: string, playAlg: string)}
-    <Dialog.Content class="w-[calc(100vw-1.5rem)] max-w-sm gap-3 px-5 pb-5 pt-4">
+    <Dialog.Content class="w-[calc(100vw-1rem)] max-w-md gap-3 px-4 pb-5 pt-4 sm:max-w-sm sm:px-5">
         <Dialog.Header class="border-b border-divider pb-3 pr-24 text-left">
             <Dialog.Title class="text-xl font-semibold leading-8 tracking-[-0.01em] text-fg">{title}</Dialog.Title>
         </Dialog.Header>

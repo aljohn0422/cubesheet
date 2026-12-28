@@ -99,7 +99,7 @@
 {#if !connected}
     <CubeConnector />
 {:else}
-    <p class="alg flex flex-wrap justify-center gap-x-1 gap-y-1 text-lg" data-testid="practice-alg">
+    <p class="alg flex flex-wrap justify-center gap-x-1 gap-y-1 text-lg max-sm:text-xl" data-testid="practice-alg">
         {#each tokens as token, i}
             {@const [, open, move, close] = /^(\(*)(.*?)(\)*)$/.exec(token)!}
             <span class="whitespace-nowrap"
@@ -117,7 +117,7 @@
         {/each}
     </p>
 
-    <div class="-my-2 mx-auto w-full max-w-64">
+    <div class="dialog-cube -my-2 sm:w-64">
         <LiveCube bind:this={cube} initialFacelets={smartCube.facelets} {notice} label="黃色朝上，藍色朝自己。示範：{words}" />
     </div>
 

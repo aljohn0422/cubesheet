@@ -40,7 +40,7 @@
 
 {#if practising}
     {#await import("$lib/components/smart-cube/alg-practice.svelte")}
-        <div class="h-[224px]" aria-hidden="true"></div>
+        <div class="dialog-cube" aria-hidden="true"></div>
     {:then { default: AlgPractice }}
         <AlgPractice {alg} />
     {:catch}
@@ -48,7 +48,7 @@
     {/await}
 {:else}
     {#await loadPlayer()}
-        <div class="h-[224px]" aria-hidden="true"></div>
+        <div class="dialog-cube" aria-hidden="true"></div>
     {:then { default: PlayerCard }}
         <PlayerCard {alg} {puzzle} mask={player.mask} setup={player.setup} anchor={player.anchor} />
     {:catch}

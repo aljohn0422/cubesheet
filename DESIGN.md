@@ -313,7 +313,7 @@ Soft, consistent corners in three steps plus the pill. 12px for framed panels (r
 - **Mobile:** 48px sticky local bar (選單 left, 本頁目錄 right), sheet slides from the left, closes on navigation.
 
 ### Case Player Dialog (signature)
-A 384px white dialog with 12px corners and the Float shadow. The case name heads it over a hairline; a 224px 3D twisty player sits above one control row (restart, step back, yellow play, step forward), the code-chip alg viewer with the current move shown in greyscale, and the speed picker (0.5× to 2×). The player module lazy-loads on idle.
+A 384px white dialog with 12px corners and the Float shadow. Under 640px it fills the screen width less 16px, the cube fills the dialog as far as the height allows, and formulas grow to 18 and 20px, since the phone often stands beside the cube. The case name heads it over a hairline; a 224px 3D twisty player sits above one control row (restart, step back, yellow play, step forward), the code-chip alg viewer with the current move shown in greyscale, and the speed picker (0.5× to 2×). The player module lazy-loads on idle.
 
 ### Case Tile Picker
 72px-wide tiles with a 52px diagram over a 12px semibold label, 8px hairline corners. Hover Strong Hairline border on Soft Panel; selected Amber Ink border on Yellow Tint with a Deep Amber label. 「全部」 is an authored blank 3x3 drawing.
