@@ -1,5 +1,6 @@
 <script lang="ts">
     import { Bluetooth, SquarePlay } from "lucide-svelte";
+    import LoadFailed from "$lib/components/load-failed.svelte";
     import PlayerCard from "./playerCard.svelte";
     import type { CaseLine } from "$lib/case-presentation";
 
@@ -34,7 +35,7 @@
         <AlgPractice alg={line.alg} />
     {:catch}
         <p class="py-10 text-center text-sm text-fg-2">
-            載入失敗。<button type="button" class="doc-link" onclick={() => location.reload()}>重新整理頁面</button>
+            <LoadFailed />
         </p>
     {/await}
 {:else}

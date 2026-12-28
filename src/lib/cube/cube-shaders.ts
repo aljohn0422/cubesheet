@@ -204,7 +204,7 @@ ${CAMERA}
 void main() {
     world = turn(room, vec3(corner.x * 5.0, -height, corner.y * 5.0));
     gl_Position = project(world);
-    gl_Position.z = 0.0;
+    gl_Position.z = gl_Position.w;
 }
 `;
 

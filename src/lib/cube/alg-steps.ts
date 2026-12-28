@@ -1,4 +1,5 @@
 import {
+    AXES,
     conjugate,
     faceAt,
     FACE_NORMALS,
@@ -52,9 +53,9 @@ for (const face of FACES) {
     MOTIONS[face.toLowerCase()] = { axis, layers: [...layers, 0], clockwise };
 }
 
-const AXES = [FACE_NORMALS.R, FACE_NORMALS.U, FACE_NORMALS.F];
-
-export const algTokens = (alg: string) => alg.replace(/\(\s+/g, "(").replace(/\s+\)/g, ")").split(/\s+/).filter(Boolean);
+const words = (text: string) => text.split(/\s+/).filter(Boolean);
+const bracketedTokens = (alg: string) => words(alg.replace(/\(\s+/g, "(").replace(/\s+\)/g, ")"));
+export const algTokens = (alg: string) => words(alg.replace(/[()]/g, ""));
 
 export interface AlgGroup {
     moves: { text: string; index: number }[];
@@ -64,7 +65,7 @@ export interface AlgGroup {
 export function algGroups(alg: string): AlgGroup[] {
     const groups: AlgGroup[] = [];
     let open = false;
-    algTokens(alg).forEach((token, index) => {
+    bracketedTokens(alg).forEach((token, index) => {
         const starts = token.startsWith("(");
         const move = { text: token.replace(/[()]/g, ""), index };
         if (open || (!starts && groups.at(-1)?.bracketed === false)) groups.at(-1)!.moves.push(move);
@@ -75,7 +76,7 @@ export function algGroups(alg: string): AlgGroup[] {
 }
 
 export function readToken(token: string): { base: string; quarters: number } {
-    const match = /^([URFDLBurfdlbMESxyz])(w?)(\d?)('?)$/.exec(token.replace(/[()]/g, ""));
+    const match = /^([URFDLBurfdlbMESxyz])(w?)(\d?)('?)$/.exec(token);
     if (!match) throw new Error(`Unknown move "${token}"`);
     const [, letter, wide, count, prime] = match;
     return { base: wide ? letter.toLowerCase() : letter, quarters: signedQuarters(Number(count || 1) * (prime ? -1 : 1)) };

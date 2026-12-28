@@ -17,7 +17,6 @@ const VIEWS: Record<DiagramView, Quat> = {
     top: fromAxisAngle([1, 0, 0], degrees(90)),
     corner: multiply(fromAxisAngle([1, 0, 0], degrees(34)), fromAxisAngle([0, 1, 0], degrees(-42))),
 };
-const RIM_FACES: Face[] = ["R", "F", "L", "B"];
 
 const number = (n: number) => String(Math.round(n * 1000) / 1000 || 0);
 const at = ([x, y]: Point) => `${number(x)} ${number(y)}`;
@@ -80,7 +79,7 @@ function layOut(name: DiagramView) {
     const drawn = facelets.flatMap(({ facelet, face }) => {
         const corners = faceletCorners(facelet);
         if (facing.includes(face)) return [{ facelet, corners: corners.map((corner) => project(view, corner)) }];
-        if (name === "corner" || !RIM_FACES.includes(face) || facelet % 9 > 2) return [];
+        if (name === "corner" || face === "D" || facelet % 9 > 2) return [];
         return [{ facelet, corners: rimCorners(view, face, corners) }];
     });
     const faces = facing.map((face) => {
@@ -107,8 +106,7 @@ function arrowPaths(from: number, to: number) {
     };
     const [a, b] = [middleOf(from), middleOf(to)];
     const [start, tip] = [between(b, a, (1 + ARROW_LENGTH) / 2), between(a, b, (1 + ARROW_LENGTH) / 2)];
-    const length = Math.hypot(tip[0] - start[0], tip[1] - start[1]);
-    const [x, y] = [(tip[0] - start[0]) / length, (tip[1] - start[1]) / length];
+    const [x, y] = towards(start, tip);
     const neck: Point = [tip[0] - x * HEAD_LENGTH, tip[1] - y * HEAD_LENGTH];
     const wing = (side: number): Point => [neck[0] - y * HEAD_WIDTH * side, neck[1] + x * HEAD_WIDTH * side];
     return { line: `M${at(start)}L${at(neck)}`, head: `M${at(tip)}L${at(wing(1))}L${at(wing(-1))}Z` };

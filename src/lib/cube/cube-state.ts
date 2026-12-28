@@ -1,13 +1,13 @@
 import { algTokens, readPart, type Part } from "./alg-steps";
 import { PIECES, type Piece } from "./cube-geometry";
 import type { Shape } from "./cube-motion";
-import { dot, FACE_NORMALS, FACES, fromAxisAngle, IDENTITY, multiply, rotate, type Face, type Quat, type Vec3 } from "./orientation";
+import { dot, FACE_NORMALS, FACES, fromAxisAngle, IDENTITY, multiply, rotate, type Quat, type Vec3 } from "./orientation";
 
 export const HIDDEN = "X";
 export const HOME: Quat[] = PIECES.map(() => IDENTITY);
 
 export const invertAlg = (alg: string) =>
-    algTokens(alg.replace(/[()]/g, ""))
+    algTokens(alg)
         .reverse()
         .map((token) => (token.endsWith("'") ? token.slice(0, -1) : `${token}'`))
         .join(" ");
@@ -51,20 +51,25 @@ function orderAfter(token: string): number[] {
 }
 
 export function stickersAfter(alg: string): number[] {
-    return algTokens(alg.replace(/[()]/g, "")).reduce(
+    return algTokens(alg).reduce(
         (state, token) => orderAfter(token).map((from) => state[from]),
         Array.from({ length: 54 }, (_, i) => i),
     );
 }
 
-export function paint(shown: (piece: Piece, face: Face) => boolean): string {
+const isCentre = ({ position }: Piece) => position.filter((part) => part !== 0).length === 1;
+const isLastLayer = (piece: Piece) => piece.position[1] === -1 && !isCentre(piece);
+
+export type LastLayer = "hidden" | "yellow" | "shown";
+
+export function paint(lastLayer: LastLayer, shown: (piece: Piece) => boolean = () => true): string {
     const colors: string[] = [];
     for (const { facelet, piece } of stickers) {
         const face = FACES[Math.floor(facelet / 9)];
-        colors[facelet] = shown(PIECES[piece], face) ? face : HIDDEN;
+        const visible = isLastLayer(PIECES[piece])
+            ? lastLayer === "shown" || (lastLayer === "yellow" && face === "D")
+            : shown(PIECES[piece]);
+        colors[facelet] = visible ? face : HIDDEN;
     }
     return colors.join("");
 }
-
-export const isCentre = ({ position }: Piece) => position.filter((part) => part !== 0).length === 1;
-export const isLastLayer = (piece: Piece) => piece.position[1] === -1 && !isCentre(piece);

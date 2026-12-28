@@ -1,12 +1,12 @@
 <script lang="ts">
     import * as Dialog from "$lib/components/ui/dialog/index.js";
     import { presentCase, stageStickers, type CaseLine } from "$lib/case-presentation";
-    import type { AlgCase } from "$lib/data/types";
+    import type { AlgCase, Stage } from "$lib/data/types";
     import AlgText from "./alg-text.svelte";
     import CaseDialogBody from "./case-dialog-body.svelte";
     import CaseDiagram from "./case-diagram.svelte";
 
-    let { name, stage, arrow, rows = 1, ...item }: AlgCase & { stage?: string; rows?: number } = $props();
+    let { name, stage, arrow, rows = 1, ...item }: AlgCase & { stage?: Stage; rows?: number } = $props();
 
     const view = $derived(presentCase(item));
 </script>

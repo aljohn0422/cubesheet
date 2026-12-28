@@ -6,7 +6,7 @@
     import { Playback } from "$lib/cube/playback.svelte";
     import AlgText from "$lib/components/cube/alg-text.svelte";
     import PlaybackBar from "$lib/components/cube/playback-bar.svelte";
-    import PairCube from "$lib/components/cross/pair-cube.svelte";
+    import LoadFailed from "$lib/components/load-failed.svelte";
     import PairSwatch from "$lib/components/cross/pair-swatch.svelte";
     import { PAIRS, crossStickers, pairName } from "$lib/cross/pairs";
     import {
@@ -193,7 +193,7 @@
 </div>
 {#if failed}
     <p class="mt-2 text-sm text-fg-2" role="status">
-        載入失敗。<button type="button" class="doc-link" onclick={() => location.reload()}>重新整理頁面</button>
+        <LoadFailed />
     </p>
 {/if}
 
@@ -273,7 +273,7 @@
                             </button>
                             <div class="relative aspect-square overflow-hidden">
                                 {#if mounted.includes(pair.edge) && crossDone}
-                                    <PairCube setup={crossDone} stickers={pairStickers} />
+                                    <AlgCube setup={crossDone} stickers={pairStickers} />
                                 {/if}
                                 {#if !open}
                                     <button

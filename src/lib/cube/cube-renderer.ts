@@ -151,6 +151,7 @@ export class CubeRenderer {
         this.#pieces = pieces.map((mesh) => addMesh(gl, program, mesh, solid));
         this.#core = addMesh(gl, program, core, solid);
         gl.enable(gl.DEPTH_TEST);
+        gl.depthFunc(gl.LEQUAL);
         gl.enable(gl.CULL_FACE);
         gl.uniform3fv(this.#uniform("core"), CORE_COLOR);
         gl.uniform3fv(
@@ -284,7 +285,6 @@ export class CubeRenderer {
     #drawCube(view: Quat, shape: Shape, rotations?: Quat[]) {
         const gl = this.#gl;
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        this.#drawGround(view, shape);
         gl.useProgram(this.#cube.program);
         this.#setShape(this.#cube, view, shape);
 
@@ -301,6 +301,7 @@ export class CubeRenderer {
             this.#drawPiece(i, piece, rotation);
         }
         this.#drawCore(view);
+        this.#drawGround(view, shape);
     }
 
     #uniform(name: string) {
@@ -326,9 +327,7 @@ export class CubeRenderer {
         this.#setShape(this.#ground, view, shape);
         gl.uniform1f(this.#ground.uniform("height"), reach + GROUND_GAP);
         gl.bindVertexArray(this.#groundMesh.array);
-        gl.disable(gl.DEPTH_TEST);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, this.#groundMesh.count);
-        gl.enable(gl.DEPTH_TEST);
     }
 
     #drawCore(view: Quat) {

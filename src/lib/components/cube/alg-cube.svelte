@@ -1,22 +1,18 @@
 <script lang="ts">
-    import { untrack } from "svelte";
     import LiveCube from "./live-cube.svelte";
-    import type { Playback } from "$lib/cube/playback.svelte";
+    import { Playback } from "$lib/cube/playback.svelte";
 
     let {
-        playback,
+        playback = new Playback(),
         setup,
         alg = "",
         stickers,
-    }: { playback: Playback; setup: string; alg?: string; stickers: string } = $props();
+    }: { playback?: Playback; setup: string; alg?: string; stickers: string } = $props();
 
     let cube = $state<LiveCube>();
     let last: { pointer: number; x: number; y: number } | null = null;
 
-    $effect.pre(() => {
-        void `${setup}|${alg}`;
-        untrack(() => playback.load(setup, alg));
-    });
+    $effect.pre(() => playback.load(setup, alg));
     $effect(() => cube?.hold(stickers, playback.pose));
 
     function grab(event: PointerEvent) {

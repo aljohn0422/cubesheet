@@ -167,6 +167,6 @@ let meshes: { pieces: Float32Array[]; core: Float32Array } | undefined;
 export function cubeMeshes() {
     return (meshes ??= {
         pieces: PIECES.map((piece) => pieceMesh(piece.position)),
-        core: roundedCube(1, 0.999, 12),
+        core: roundedCube(1, 0.999, 6),
     });
 }

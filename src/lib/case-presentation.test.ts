@@ -44,18 +44,18 @@ describe("presentCase", () => {
 });
 
 const zbllSections = zbllSubsets.flatMap((subset) => subset.sections);
-const TABLES: { title: string; sections: AlgSection[]; stage?: string }[] = [
-    { title: "F2L", sections: f2lSections, stage: "f2l" },
+const TABLES: { title: string; sections: AlgSection[] }[] = [
+    { title: "F2L", sections: f2lSections },
     { title: "OLL", sections: ollSections },
     { title: "PLL", sections: pllSections },
-    { title: "進階 F2L", sections: advancedF2lSections, stage: "f2l" },
+    { title: "進階 F2L", sections: advancedF2lSections },
     { title: "ZBLL", sections: zbllSections },
 ];
-const CASES = TABLES.flatMap(({ title, sections, stage }) =>
+const CASES = TABLES.flatMap(({ title, sections }) =>
     sections.flatMap((section) =>
         section.algorithms
             .filter(isCase)
-            .map((c): [string, AlgCase, string] => [`${title} ${section.header} ${c.name}`, c, stage ?? section.stage ?? ""]),
+            .map((c): [string, AlgCase, string] => [`${title} ${section.header} ${c.name}`, c, section.stage]),
     ),
 );
 

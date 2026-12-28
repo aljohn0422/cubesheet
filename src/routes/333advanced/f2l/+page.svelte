@@ -3,4 +3,4 @@
     import { advancedF2lSections as sections } from "$lib/data/advanced-f2l";
 </script>
 
-<CaseSections {sections} stage="f2l" />
+<CaseSections {sections} />

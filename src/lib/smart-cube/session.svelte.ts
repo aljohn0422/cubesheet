@@ -35,10 +35,6 @@ class SmartCubeSession {
         return this.cubes.find((saved) => saved.name === this.name);
     }
 
-    get label(): string {
-        return this.current?.label ?? this.name;
-    }
-
     prepare() {
         if (this.supported !== null) return;
         this.supported = "bluetooth" in navigator;

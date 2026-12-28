@@ -28,6 +28,7 @@ export const advancedF2lCases: AlgCase[] = [
 export const advancedF2lSections: AlgSection[] = [
     {
         header: "A、Sune",
+        stage: "f2l",
         algorithms: advancedF2lCases,
     },
 ];

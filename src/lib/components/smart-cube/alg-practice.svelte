@@ -24,24 +24,23 @@
     let shown = $state.raw(read());
 
     function read() {
+        const [undo] = practice.undo;
+        const next = undo ? [undo] : practice.left;
         return {
             step: practice.step,
             mistake: practice.mistake,
-            undo: practice.undo.map((turn) => ({ ...turn, face: practice.playerFace(turn.face) })),
-            left: practice.left?.map((turn) => ({ ...turn, face: practice.playerFace(turn.face) })) ?? null,
+            off: undo !== undefined,
+            next: next?.map(({ face, quarters }) => ({ base: practice.playerFace(face) as string, quarters })),
         };
     }
 
     const connected = $derived(smartCube.status === "connected");
     const at = $derived(shown.step.tokens[0]);
-    const off = $derived(shown.undo.length > 0);
-    const words = $derived.by(() => {
-        const next = off ? shown.undo.slice(0, 1) : shown.left;
-        const moves = next
-            ? next.map(({ face, quarters }) => ({ base: face as string, quarters }))
-            : shown.step.tokens.map((index) => readToken(tokens[index]));
-        return moves.map(({ base, quarters }) => moveWords(base, quarters)).join("，");
-    });
+    const words = $derived(
+        (shown.next ?? shown.step.tokens.map((index) => readToken(tokens[index])))
+            .map(({ base, quarters }) => moveWords(base, quarters))
+            .join("，"),
+    );
     const notice = $derived.by(() => {
         if (shown.mistake === "lost") return "差太多了，從頭來";
         if (shown.mistake === "reversed") return "轉反了";
@@ -101,7 +100,7 @@
     <CubeConnector />
 {:else}
     <p class="dialog-alg" data-testid="practice-alg">
-        <AlgText {alg} current={shown.step.tokens} mistake={off} />
+        <AlgText {alg} current={shown.step.tokens} mistake={shown.off} />
     </p>
 
     <div class="dialog-cube">

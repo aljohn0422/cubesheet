@@ -1,5 +1,6 @@
 <script lang="ts">
     import { Check, ChevronDown } from "lucide-svelte";
+    import { focusAndSelect } from "$lib/focus";
     import { MAX_NAME_LENGTH, type EventId } from "$lib/timer/schema";
     import type { TimerStore } from "$lib/timer/store.svelte";
 
@@ -77,11 +78,6 @@
         onchange();
         close();
     }
-
-    function focusOnMount(node: HTMLInputElement) {
-        node.focus();
-        node.select();
-    }
 </script>
 
 <svelte:window onpointerdown={closeOutside} />
@@ -122,7 +118,7 @@
             {:else}
                 <form class="menu-form" onsubmit={submitDraft}>
                     <label class="sr-only" for="session-draft">{mode === "new" ? "新 session 名稱" : "session 名稱"}</label>
-                    <input id="session-draft" bind:value={draft} maxlength={MAX_NAME_LENGTH} autocomplete="off" use:focusOnMount />
+                    <input id="session-draft" bind:value={draft} maxlength={MAX_NAME_LENGTH} autocomplete="off" use:focusAndSelect />
                     <div class="menu-form-actions">
                         <button type="button" class="text-button" onclick={() => (mode = "list")}>取消</button>
                         <button type="submit" class="text-button strong" disabled={!draft.trim()}>{mode === "new" ? "新增" : "儲存"}</button>

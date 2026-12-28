@@ -6,7 +6,7 @@ export interface FaceTurn {
 }
 
 export function parseMove(move: string): FaceTurn {
-    return { face: move[0] as Face, quarters: move.endsWith("'") ? 3 : move.endsWith("2") ? 2 : 1 };
+    return { face: move[0] as Face, quarters: move.endsWith("'") ? -1 : move.endsWith("2") ? 2 : 1 };
 }
 
 export function signedQuarters(quarters: number): number {

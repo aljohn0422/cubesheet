@@ -1,4 +1,5 @@
 <script lang="ts">
+    import type { Stage } from "$lib/data/types";
     import CaseDiagram from "./cube/case-diagram.svelte";
 
     let {
@@ -6,13 +7,13 @@
         selected,
         onclick,
         setup = undefined as string | undefined,
-        stage = undefined as string | undefined,
+        stage = undefined as Stage | undefined,
     }: {
         label: string;
         selected: boolean;
         onclick: () => void;
         setup?: string;
-        stage?: string;
+        stage?: Stage;
     } = $props();
 </script>
 

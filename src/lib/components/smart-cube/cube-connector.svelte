@@ -1,6 +1,7 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { BatteryLow, Bluetooth, BluetoothConnected, BluetoothOff, Check, LoaderCircle, Pencil, Plus, Trash2, X } from "lucide-svelte";
+    import { focusAndSelect } from "$lib/focus";
     import { MAX_LABEL_LENGTH, type SavedCube } from "$lib/smart-cube/saved-cubes";
     import { smartCube } from "$lib/smart-cube/session.svelte";
 
@@ -33,11 +34,6 @@
         smartCube.remove(saved.name);
         removing = null;
     }
-
-    const focusField = (node: HTMLInputElement) => {
-        node.focus();
-        node.select();
-    };
 
     onMount(() => smartCube.prepare());
 </script>
@@ -74,7 +70,7 @@
                             bind:value={labelDraft}
                             maxlength={MAX_LABEL_LENGTH}
                             autocomplete="off"
-                            use:focusField
+                            use:focusAndSelect
                         />
                         <button type="submit" class="icon-button bg-transparent" aria-label="儲存" title="儲存">
                             <Check class="size-5" aria-hidden="true" />

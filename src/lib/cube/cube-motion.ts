@@ -1,5 +1,5 @@
-import { angleBetween, blend, conjugate, degrees, FACE_NORMALS, fromAxisAngle, IDENTITY, multiply, type Quat, type Vec3 } from "./orientation";
-import { parseMove, signedQuarters } from "./moves";
+import { AXES, angleBetween, blend, conjugate, degrees, FACE_NORMALS, fromAxisAngle, IDENTITY, multiply, type Quat, type Vec3 } from "./orientation";
+import { parseMove } from "./moves";
 
 export interface Shape {
     axis: Vec3;
@@ -23,7 +23,7 @@ interface Slice {
     lastTurn: number;
 }
 
-const WHOLE: Shape = { axis: [1, 0, 0], angles: [0, 0, 0] };
+export const WHOLE: Shape = { axis: [1, 0, 0], angles: [0, 0, 0] };
 
 const FOLLOW_MS = 45;
 export const TURN_MS = 180;
@@ -44,7 +44,6 @@ const twist = (from: Quat, to: Quat, axis: number) => {
     const change = multiply(conjugate(from), to);
     return wrap(2 * Math.atan2(change[axis], change[3]));
 };
-const axisVector = (axis: number): Vec3 => [0, 1, 2].map((i) => (i === axis ? 1 : 0)) as Vec3;
 
 export class CubeMotion {
     #target: Quat = IDENTITY;
@@ -67,7 +66,7 @@ export class CubeMotion {
 
     get outerOrientation(): Quat {
         if (!this.#slice) return this.#shown;
-        return multiply(this.#shown, fromAxisAngle(axisVector(this.#slice.axis), this.shape(this.#lastStep).angles[2]));
+        return multiply(this.#shown, fromAxisAngle(AXES[this.#slice.axis], this.shape(this.#lastStep).angles[2]));
     }
 
     get turning(): boolean {
@@ -105,7 +104,7 @@ export class CubeMotion {
         const normal = FACE_NORMALS[face];
         const axis = normal.findIndex((part) => part !== 0);
         const layer = normal[axis];
-        const from = (layer * signedQuarters(quarters) * Math.PI) / 2;
+        const from = (layer * quarters * Math.PI) / 2;
 
         if (this.#slice?.axis === axis) {
             this.#slice.reported[layer] += from;
@@ -187,13 +186,13 @@ export class CubeMotion {
         const slice = this.#slice;
         if (slice) {
             return {
-                axis: axisVector(slice.axis),
+                axis: AXES[slice.axis],
                 angles: [this.#sideAngle(slice, -1, now), 0, this.#sideAngle(slice, 1, now)],
             };
         }
         if (this.#turns.length === 0) return WHOLE;
         const angles: Vec3 = [0, 0, 0];
         for (const turn of this.#turns) angles[turn.layer + 1] = this.#angle(turn, now);
-        return { axis: axisVector(this.#turns[0].axis), angles };
+        return { axis: AXES[this.#turns[0].axis], angles };
     }
 }

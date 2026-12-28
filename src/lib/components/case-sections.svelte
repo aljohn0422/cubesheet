@@ -10,10 +10,8 @@
 
     let {
         sections,
-        stage,
     }: {
         sections: AlgSection[];
-        stage?: string;
     } = $props();
 </script>
 
@@ -25,7 +23,7 @@
                 {#if item === DIVIDER}
                     <div class="col-span-full h-2 bg-soft" aria-hidden="true"></div>
                 {:else}
-                    <Vis2dCard {...item} stage={stage ?? section.stage} {rows} />
+                    <Vis2dCard {...item} stage={section.stage} {rows} />
                 {/if}
             {/each}
         </CaseGrid>

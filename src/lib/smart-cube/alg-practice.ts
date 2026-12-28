@@ -49,9 +49,8 @@ export class AlgPractice {
 
     turn(move: string): TurnResult {
         const { face, quarters } = parseMove(move);
-        const turns = signedQuarters(quarters);
         let result: TurnResult = "right";
-        for (let i = 0; i < Math.abs(turns); i++) result = this.#quarter(face, Math.sign(turns));
+        for (let i = 0; i < Math.abs(quarters); i++) result = this.#quarter(face, Math.sign(quarters));
         return result;
     }
 

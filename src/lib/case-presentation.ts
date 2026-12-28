@@ -1,15 +1,16 @@
-import type { AlgCase } from "$lib/data/types";
-import { invertAlg, isLastLayer, paint } from "$lib/cube/cube-state";
+import type { AlgCase, Stage } from "$lib/data/types";
+import { algTokens } from "$lib/cube/alg-steps";
+import { invertAlg, paint } from "$lib/cube/cube-state";
+import { SOLVED } from "$lib/cube/faces";
 
 const YELLOW_UP = "x2";
 
-const LAST_LAYER_HIDDEN = paint((piece) => !isLastLayer(piece));
-const LAST_LAYER_YELLOW = paint((piece, face) => !isLastLayer(piece) || face === "D");
-const EVERYTHING = paint(() => true);
+const LAST_LAYER_HIDDEN = paint("hidden");
+const LAST_LAYER_YELLOW = paint("yellow");
 
-export function stageStickers(stage?: string): string {
+export function stageStickers(stage?: Stage): string {
     if (stage === "f2l") return LAST_LAYER_HIDDEN;
-    return stage === "oll" ? LAST_LAYER_YELLOW : EVERYTHING;
+    return stage === "oll" ? LAST_LAYER_YELLOW : SOLVED;
 }
 
 export interface CaseLine {
@@ -26,10 +27,7 @@ export interface CasePresentation {
 export function presentCase(c: Pick<AlgCase, "alg" | "algDisplay" | "alternatives" | "setup">): CasePresentation {
     const line = (alg: string): CaseLine => ({
         alg,
-        moves: alg
-            .replace(/[()]/g, "")
-            .split(/\s+/)
-            .filter((move) => move && !/^[xyz]/.test(move)).length,
+        moves: algTokens(alg).filter((move) => !/^[xyz]/.test(move)).length,
         setup: `${YELLOW_UP} ${c.setup ?? invertAlg(alg)}`,
     });
     return { main: line(c.algDisplay ?? c.alg), alternatives: (c.alternatives ?? []).map(line) };

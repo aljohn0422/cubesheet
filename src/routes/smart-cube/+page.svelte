@@ -10,7 +10,6 @@
         nearestHold,
         solveMount,
         ViewTracker,
-        type Face,
         type Mount,
         type Quat,
     } from "$lib/cube/orientation";
@@ -26,7 +25,7 @@
 
     let cube: LiveCube;
     const view = new ViewTracker(DEFAULT_MOUNT);
-    let seen = $state({ up: "U" as Face, front: "F" as Face });
+    let seenName = $state(holdName("U", "F"));
     let hasGyro = $state(false);
     let mountSamples = $state<Quat[] | null>(null);
     let mountProblem = $state(false);
@@ -38,7 +37,6 @@
     let scrambleFailed = $state(false);
     let startedUnsolved = $state(false);
 
-    const seenName = $derived(holdName(seen.up, seen.front));
     const guidance = $derived.by(() => {
         if (smartCube.status !== "connected" || !progress || progress.finished) return "";
         if (progress.undo.length > MAX_UNDO || (startedUnsolved && !progress.hold)) return "先把魔方還原";
@@ -72,7 +70,7 @@
     function updateView() {
         cube.orient(view.view);
         const { up, front } = nearestHold(view.view);
-        if (up !== seen.up || front !== seen.front) seen = { up, front };
+        seenName = holdName(up, front);
     }
 
     function receiveGyro(raw: Quat) {

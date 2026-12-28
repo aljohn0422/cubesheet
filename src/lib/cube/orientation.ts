@@ -11,6 +11,7 @@ export const FACE_NORMALS: Record<Face, Vec3> = {
     L: [-1, 0, 0],
     B: [0, 0, -1],
 };
+export const AXES: Vec3[] = [FACE_NORMALS.R, FACE_NORMALS.U, FACE_NORMALS.F];
 export const IDENTITY: Quat = [0, 0, 0, 1];
 
 export function multiply(a: Quat, b: Quat): Quat {

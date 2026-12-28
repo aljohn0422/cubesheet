@@ -1,7 +1,8 @@
 import type { Part } from "./alg-steps";
 import { orbitBy, type Pose } from "./cube-renderer";
+import { WHOLE } from "./cube-motion";
 import { algParts, HOME, turnPieces, turningShape } from "./cube-state";
-import { degrees, type Quat } from "./orientation";
+import { degrees, smoothstep, type Quat } from "./orientation";
 
 const QUARTER_MS = 1000;
 const HALF_MS = 1500;
@@ -13,7 +14,7 @@ const HIGHEST = degrees(45);
 
 function eased(share: number, startSpeed: number, endSpeed: number): number {
     const left = 1 - share;
-    return share * share * (3 - 2 * share) + startSpeed * share * left * left - endSpeed * share * share * left;
+    return smoothstep(share) + startSpeed * share * left * left - endSpeed * share * share * left;
 }
 
 export class Playback {
@@ -50,14 +51,15 @@ export class Playback {
         const share = eased(this.#at % 1, ...this.#speeds);
         const rotations = this.#states[this.move];
         const part = this.#parts[this.move] ?? this.#parts.at(-1);
-        if (!part) return { rotations, shape: { axis: [1, 0, 0], angles: [0, 0, 0] }, orbit };
+        if (!part) return { rotations, shape: WHOLE, orbit };
         return { rotations: share ? turnPieces(rotations, part, share) : rotations, shape: turningShape(part, share), orbit };
     }
 
     load(setup: string, alg: string) {
-        this.#parts = algParts(alg);
+        const parts = algParts(alg);
+        this.#parts = parts;
         this.#states = [algParts(setup).reduce((state, part) => turnPieces(state, part), HOME)];
-        for (const part of this.#parts) this.#states.push(turnPieces(this.#states.at(-1)!, part));
+        for (const part of parts) this.#states.push(turnPieces(this.#states.at(-1)!, part));
         this.reset();
     }
 

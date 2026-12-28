@@ -37,4 +37,4 @@
     </Tip>
 </Section>
 
-<CaseSections {sections} stage="f2l" />
+<CaseSections {sections} />
