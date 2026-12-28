@@ -136,8 +136,8 @@ export class AlgPractice {
     get demonstration(): Part[] {
         const undo = this.undo;
         if (undo.length > 0) return [facePart(undo[0].face, undo[0].quarters)];
-        if (this.insideSlice) return [];
-        return this.left?.map(({ face, quarters }) => facePart(face, quarters)) ?? this.step.parts;
+        if (this.#main.turned.size === 0) return this.step.parts;
+        return this.#main.left.map(({ face, quarters }) => facePart(face, quarters));
     }
 
     playerFace(face: Face): Face {

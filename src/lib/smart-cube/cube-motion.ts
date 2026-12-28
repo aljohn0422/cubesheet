@@ -18,6 +18,8 @@ interface Slice {
     start: Quat;
     core: number;
     reported: Record<number, number>;
+    alone: number | null;
+    since: number;
     lastTurn: number;
 }
 
@@ -25,7 +27,7 @@ const WHOLE: Shape = { axis: [1, 0, 0], angles: [0, 0, 0] };
 
 const degrees = (n: number) => (n * Math.PI) / 180;
 const FOLLOW_MS = 45;
-const TURN_MS = 180;
+export const TURN_MS = 180;
 const STILL = 0.0005;
 const WINDOW_MS = 120;
 const FAST = degrees(10);
@@ -33,6 +35,8 @@ const CALM = degrees(3);
 const ALONG_AXIS = 0.94;
 const WAIT_FOR_REPORT_MS = 170;
 const PAIR_MS = 200;
+const PAIR_WAIT_MS = 120;
+const HALFWAY = degrees(45);
 const SLICE_SETTLE_MS = 250;
 const SLICE_MOST_MS = 1500;
 
@@ -52,6 +56,11 @@ export class CubeMotion {
     #turns: Turn[] = [];
     #slice: Slice | null = null;
     #lastStep = 0;
+    #turnMs: number;
+
+    constructor(turnMs = TURN_MS) {
+        this.#turnMs = turnMs;
+    }
 
     get orientation(): Quat {
         return this.#shown;
@@ -59,8 +68,7 @@ export class CubeMotion {
 
     get outerOrientation(): Quat {
         if (!this.#slice) return this.#shown;
-        const { axis, reported, core } = this.#slice;
-        return multiply(this.#shown, fromAxisAngle(axisVector(axis), reported[1] - core));
+        return multiply(this.#shown, fromAxisAngle(axisVector(this.#slice.axis), this.shape(this.#lastStep).angles[2]));
     }
 
     get turning(): boolean {
@@ -102,6 +110,7 @@ export class CubeMotion {
 
         if (this.#slice?.axis === axis) {
             this.#slice.reported[layer] += from;
+            if (this.#slice.alone === -layer) this.#slice.alone = null;
             this.#slice.lastTurn = now;
             return;
         }
@@ -118,7 +127,7 @@ export class CubeMotion {
         const hasGyro = this.#recent.some(({ at }) => now - at < PAIR_MS);
         if (coreTurned || (other && hasGyro)) {
             const reported = { [layer]: from, [-layer]: other?.from ?? 0 };
-            this.#slice = { axis, start: this.#shown, core: 0, reported, lastTurn: now };
+            this.#slice = { axis, start: this.#shown, core: 0, reported, alone: other ? null : layer, since: now, lastTurn: now };
             this.#turns = [];
             this.#held = null;
             return;
@@ -139,7 +148,7 @@ export class CubeMotion {
         if (moved) this.#shown = blend(this.#shown, goal, 1 - Math.exp(-elapsed / FOLLOW_MS));
 
         const wasTurning = this.turning;
-        this.#turns = this.#turns.filter((turn) => now - turn.start < TURN_MS);
+        this.#turns = this.#turns.filter((turn) => now - turn.start < this.#turnMs);
         if (this.#slice) this.#followSlice(this.#slice, now);
         return moved || wasTurning;
     }
@@ -148,19 +157,31 @@ export class CubeMotion {
         slice.core += wrap(twist(slice.start, this.#shown, slice.axis) - slice.core);
         const since = now - slice.lastTurn;
         const settled = angleBetween(this.#shown, this.#target) < CALM;
-        if ((since < SLICE_SETTLE_MS || !settled) && since < SLICE_MOST_MS) return;
+        const single =
+            slice.alone !== null &&
+            since > PAIR_WAIT_MS &&
+            Math.abs(twist(slice.start, this.#target, slice.axis)) < HALFWAY;
+        if (!single && (since < SLICE_SETTLE_MS || !settled) && since < SLICE_MOST_MS) return;
+        const { angles } = this.shape(now);
         this.#turns = [-1, 1].map((layer) => ({
             axis: slice.axis,
             layer,
-            from: wrap(slice.reported[layer] - slice.core),
+            from: wrap(angles[layer + 1]),
             start: now,
         }));
         this.#slice = null;
     }
 
     #angle(turn: Turn, now: number): number {
-        const progress = Math.min(1, Math.max(0, (now - turn.start) / TURN_MS));
+        const progress = Math.min(1, Math.max(0, (now - turn.start) / this.#turnMs));
         return turn.from * (1 - progress) ** 2;
+    }
+
+    #sideAngle({ reported, core, alone, since }: Slice, layer: number, now: number): number {
+        const angle = reported[layer] - core;
+        if (alone !== -layer) return angle;
+        const share = Math.min(1, Math.max(0, (now - since - PAIR_WAIT_MS) / this.#turnMs));
+        return angle * (1 - share) ** 2;
     }
 
     shape(now: number): Shape {
@@ -168,7 +189,7 @@ export class CubeMotion {
         if (slice) {
             return {
                 axis: axisVector(slice.axis),
-                angles: [slice.reported[-1] - slice.core, 0, slice.reported[1] - slice.core],
+                angles: [this.#sideAngle(slice, -1, now), 0, this.#sideAngle(slice, 1, now)],
             };
         }
         if (this.#turns.length === 0) return WHOLE;

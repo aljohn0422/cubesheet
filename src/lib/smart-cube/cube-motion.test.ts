@@ -44,6 +44,41 @@ describe("slice turns", () => {
         expect(angleBetween(motion.orientation, about(core(at)))).toBeLessThan(0.02);
     });
 
+    it("lets the far side go along in a wide move", () => {
+        const motion = new CubeMotion();
+        motion.place(IDENTITY);
+        const far: number[] = [];
+        for (let at = -300; at <= 1000; at += 10) {
+            if (at % 30 === 0) motion.aim(about(-ramp(120, 90)(at)), 1000 + at);
+            if (at === 80) motion.turn("L", 1000 + at);
+            motion.step(1000 + at);
+            const { angles } = motion.shape(1000 + at);
+            far.push(angles[2]);
+            if (at >= 540) expect(Math.abs(angles[2])).toBeLessThan(0.02);
+        }
+        expect(Math.max(...far.map(Math.abs))).toBeLessThan(degrees(90));
+        expect(angleBetween(motion.orientation, about(-90))).toBeLessThan(0.02);
+    });
+
+    it("does not hold up a single turn that jerked the cube", () => {
+        const motion = new CubeMotion();
+        motion.place(IDENTITY);
+        const jerk = (at: number) => 14 * Math.max(0, 1 - Math.abs(at - 60) / 60);
+        for (let at = -300; at <= 390; at += 10) {
+            if (at % 30 === 0) motion.aim(about(jerk(at)), 1000 + at);
+            if (at === 60) motion.turn("R", 1000 + at);
+            motion.step(1000 + at);
+        }
+        expect(motion.turning).toBe(false);
+    });
+
+    it("turns at once but still keeps the sides in place when motion is reduced", () => {
+        const motion = new CubeMotion(1);
+        motion.turn("R", 0);
+        motion.step(20);
+        expect(motion.turning).toBe(false);
+    });
+
     it("still follows a rotation of the whole cube", () => {
         const { motion } = play(ramp(300, 90), {}, 700);
         expect(angleBetween(motion.orientation, about(90))).toBeLessThan(0.02);

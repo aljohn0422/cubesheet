@@ -173,6 +173,7 @@
             onconnect: startMount,
             ondisconnect: () => {
                 hasGyro = false;
+                view.forget();
                 mountSamples = null;
             },
         });

@@ -11,7 +11,7 @@ import {
     VERTEX_SHADER,
 } from "./cube-shaders";
 import { DEMO_WAIT, demoFrame, type DemoFrame } from "./demo-loop";
-import { CubeMotion, type Shape } from "./cube-motion";
+import { CubeMotion, TURN_MS, type Shape } from "./cube-motion";
 import { conjugate, FACE_NORMALS, fromAxisAngle, multiply, rotate, type Quat, type Vec3 } from "./orientation";
 
 interface Program {
@@ -113,7 +113,7 @@ export class CubeRenderer {
     #before!: WebGLTexture;
     #hasBefore = false;
     #facelets: string;
-    #motion = new CubeMotion();
+    #motion: CubeMotion;
     #demo: { parts: Part[]; start: number; speed: number } | null = null;
     #demoProgress = "";
     #dirty = true;
@@ -123,6 +123,7 @@ export class CubeRenderer {
         this.#gl = gl;
         this.#facelets = facelets;
         this.#calm = calm;
+        this.#motion = new CubeMotion(calm ? 1 : TURN_MS);
         this.setUp();
     }
 
@@ -176,7 +177,7 @@ export class CubeRenderer {
     show(facelets: string, moves: string[], now: number) {
         this.#facelets = facelets;
         this.#dirty = true;
-        if (moves.length === 0 || this.#calm) this.#motion.stop();
+        if (moves.length === 0) this.#motion.stop();
         else for (const move of moves) this.#motion.turn(move, now);
     }
 

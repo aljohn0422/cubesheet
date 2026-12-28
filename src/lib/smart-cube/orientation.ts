@@ -206,6 +206,10 @@ export class ViewTracker {
         return this.#raw;
     }
 
+    forget() {
+        this.#raw = null;
+    }
+
     use(mount: Mount) {
         this.#mount = mount;
         this.#tableAxes = [];

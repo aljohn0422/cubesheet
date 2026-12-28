@@ -44,6 +44,15 @@ describe("view", () => {
         expect(nearestHold(tracker.view)).toBe(findHold("D", "R"));
     });
 
+    it("starts square again on a new connection", () => {
+        const tracker = new ViewTracker(DEFAULT_MOUNT);
+        tracker.feed(room, 0);
+        tracker.forget();
+        tracker.use(DEFAULT_MOUNT);
+        tracker.feed(yaw, 5000);
+        expect(angleBetween(tracker.view, IDENTITY)).toBeLessThan(1e-6);
+    });
+
     it("keeps the hold when there is no gyro", () => {
         const tracker = new ViewTracker(DEFAULT_MOUNT);
         tracker.calibrate(findHold("F", "U").quat, true);

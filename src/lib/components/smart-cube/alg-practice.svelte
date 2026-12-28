@@ -50,6 +50,7 @@
 
     function refresh() {
         shown = read();
+        cube?.show(smartCube.facelets, []);
         cube?.place(practice.view);
         cube?.demonstrate(shown.undo.length > MAX_UNDO ? [] : practice.demonstration, practiceSettings.speed);
     }
@@ -83,7 +84,6 @@
             shown = read();
             return;
         }
-        cube?.show(message.facelets, []);
         refresh();
     }
 

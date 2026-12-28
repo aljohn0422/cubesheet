@@ -13,6 +13,7 @@ const CHARACTERISTIC = "0000fff6-0000-1000-8000-00805f9b34fb";
 const COMPANY_ID = 0x0504;
 const ADVERTISEMENT_TIMEOUT = 5000;
 const REPLY_TIMEOUT = 1000;
+const KNOWN_REPLY_TIMEOUT = 4000;
 
 export interface QiyiEvents {
     onmessage(message: CubeMessage): void;
@@ -115,7 +116,8 @@ export class QiyiConnection {
         this.#characteristic = characteristic;
         this.#events.onlog("已訂閱 fff6 通知");
 
-        return this.handshake([...new Set([...(known ? [known] : []), ...guessMacs(name)])]);
+        const answered = known && (await this.handshake([known], KNOWN_REPLY_TIMEOUT));
+        return answered || this.handshake(guessMacs(name).filter((mac) => mac !== known));
     }
 
     async #readMac(): Promise<string | null> {
@@ -125,11 +127,11 @@ export class QiyiConnection {
         return advertised;
     }
 
-    async handshake(macs: string[]): Promise<string | null> {
+    async handshake(macs: string[], timeout = REPLY_TIMEOUT): Promise<string | null> {
         for (const mac of macs) {
             if (!this.#device.gatt?.connected) throw new Error("魔方在交握途中斷線");
             this.#events.onlog(`送出 hello，MAC ${mac}`);
-            const reply = this.#waitForReply();
+            const reply = this.#waitForReply(timeout);
             await this.#send(helloContent(mac));
             await reply;
             if (this.#replied) return mac;
@@ -146,9 +148,9 @@ export class QiyiConnection {
         this.#settleReply?.();
     }
 
-    #waitForReply(): Promise<void> {
+    #waitForReply(timeout: number): Promise<void> {
         return new Promise((resolve) => {
-            const timer = setTimeout(resolve, REPLY_TIMEOUT);
+            const timer = setTimeout(resolve, timeout);
             this.#settleReply = () => {
                 clearTimeout(timer);
                 resolve();

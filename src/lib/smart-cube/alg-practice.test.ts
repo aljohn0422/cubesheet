@@ -109,7 +109,8 @@ describe("practice, yellow up and blue in front", () => {
     it("keeps asking for the slice when only half of it is done", () => {
         const practice = new AlgPractice("M2 U");
         expect(follow(practice, "R L'")).toEqual(["right", "right"]);
-        expect([practice.left, practice.demonstration]).toEqual([null, []]);
+        expect(practice.left).toBeNull();
+        expect(practice.demonstration.map((part) => part.axis.map(Math.round))).toEqual([[1, 0, 0], [-1, 0, 0]]);
         expect(follow(practice, "L' R U")).toEqual(["right", "right", "finished"]);
     });
 });

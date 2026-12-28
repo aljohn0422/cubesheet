@@ -163,8 +163,8 @@ class SmartCubeSession {
 
     #fail(error: unknown) {
         this.write(`錯誤：${error}`);
+        const cancelled = !this.#connection && error instanceof DOMException && error.name === "NotFoundError";
         this.disconnect();
-        const cancelled = error instanceof DOMException && error.name === "NotFoundError";
         if (!cancelled) this.problem = "連不上。轉一下魔方，並關掉手機上的魔方 APP。";
     }
 }
