@@ -1,7 +1,7 @@
 <script lang="ts">
-    import { HIDDEN } from "$lib/cube/cube-state";
+    import { HIDDEN, stickersAfter } from "$lib/cube/cube-state";
     import { diagramArrows, diagramLayout } from "$lib/cube/diagram";
-    import { diagramColors } from "$lib/case-presentation";
+    import { stageStickers } from "$lib/case-presentation";
     import { CUBE_COLORS } from "$lib/cube-colors";
 
     const BODY = "#26282e";
@@ -12,10 +12,6 @@
         D: CUBE_COLORS.yellow,
         L: CUBE_COLORS.orange,
         B: CUBE_COLORS.blue,
-        r: "#dd8b86",
-        f: "#8dbd90",
-        l: "#ecb981",
-        b: "#7d9fca",
         [HIDDEN]: "#8a8f9a",
     };
     const F2L_HIDDEN = "#747983";
@@ -31,10 +27,10 @@
     const layout = $derived(diagramLayout(f2l ? "corner" : "top"));
     const arrows = $derived(diagramArrows(arrow));
     const colors = $derived.by(() => {
-        const stickers = diagramColors(setup, stage);
+        const [state, stickers] = [stickersAfter(setup), stageStickers(stage)];
         const paths = new Map<string, string>();
         for (const { facelet, path } of layout.stickers) {
-            const color = stickers[facelet];
+            const color = stickers[state[facelet]];
             paths.set(color, (paths.get(color) ?? "") + path);
         }
         return [...paths];

@@ -9,7 +9,7 @@ import { pllSections } from "$lib/data/cfop-pll";
 import type { AlgCase, AlgSection } from "$lib/data/types";
 import { isCase } from "$lib/data/util";
 import { zbllSubsets } from "$lib/data/zbll";
-import { diagramColors, presentCase, stageStickers } from "./case-presentation";
+import { presentCase, stageStickers } from "./case-presentation";
 
 describe("presentCase", () => {
     it("starts a table case from the state its algorithm solves, yellow up", () => {
@@ -28,13 +28,6 @@ describe("presentCase", () => {
         expect(stageStickers("f2l").slice(27, 36)).toBe("XXXXDXXXX");
         expect(stageStickers("oll").slice(27, 36)).toBe("DDDDDDDDD");
         expect(count(stageStickers("ll"))).toBe(0);
-    });
-
-    it("fades an F2L slot only when its corner and edge are both solved", () => {
-        const front = (alg: string) => diagramColors(presentCase({ alg }).main.setup, "f2l").slice(18, 27);
-        expect(front("U (R U' R')")).toBe("XXUbbXbbX");
-        expect(front("(R U R' U') (R U R' U') (R U R' U') (R U R' U') (R U R' U') (R U R' U')")).toBe("XXXbbbbbb");
-        expect(front("R U' R' d R' U2 R U2 R' U R y").slice(3)).toBe("bbRbbB");
     });
 
     it("counts moves without rotations or brackets", () => {
