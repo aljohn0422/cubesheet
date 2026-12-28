@@ -1,19 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { algTokens } from "$lib/cube/alg-steps";
-import { invertAlg, stickersAfter } from "$lib/cube/cube-state";
-import { FACES } from "$lib/cube/orientation";
+import { invertAlg } from "$lib/cube/cube-state";
+import { asInNote, casesOf, colorsAfter, LAST_TURNS, placeOf, RIGHT_EDGE, RIGHT_SIDE, turnsOf, type NoteCase } from "$lib/zbll/note";
 import { isCase } from "./util";
-import { zbllSubsets } from "./zbll";
-import { asInNote, edgesSeen, noteOf, RIGHT_SIDE, zbllNotes } from "./zbll-notes";
+import { setOf, zbllSubsets } from "./zbll";
+import { noteOf, zbllNotes } from "./zbll-notes";
 
 const AUFS = ["", "U", "U2", "U'"];
-const LAST_TURNS = ["", ...FACES.flatMap((face) => [face, `${face}2`, `${face}'`])];
-const FACE = (sticker: number) => FACES[Math.floor(sticker / 9)];
+const FRONT_EDGE = 19;
 
 function shape(setup: string): string {
     const looks = AUFS.flatMap((auf) =>
         ["", "y", "y2", "y'"].map((turn) => {
-            const faces = stickersAfter(`x2 ${setup} ${auf} ${turn}`).map(FACE);
+            const faces = colorsAfter(`${setup} ${auf} ${turn}`);
             const names = new Map([13, 22, 40, 49].map((centre, i) => [faces[centre], `${i}`]));
             return faces.map((face) => names.get(face) ?? face).join("");
         }),
@@ -22,25 +20,23 @@ function shape(setup: string): string {
 }
 
 function solves(moves: string): boolean {
-    const faces = stickersAfter(`x2 ${moves}`).map(FACE);
+    const faces = colorsAfter(moves);
     return [0, 1, 2, 3, 4, 5].every((face) => new Set(faces.slice(face * 9, face * 9 + 9)).size === 1);
 }
 
-const turns = (alg: string) => algTokens(alg).filter((move) => !/^[xyz]/.test(move)).map((move) => move.replace("2'", "2"));
-const opposite = (moves: string[]) =>
-    moves.map((move) => (move.includes("2") ? move : move.endsWith("'") ? move.slice(0, -1) : `${move}'`));
+function edgesSeen(c: NoteCase) {
+    const colors = colorsAfter(c.setup);
+    return { right: colors[RIGHT_EDGE], front: colors[FRONT_EDGE] };
+}
 
-const anyCase = (name: string) =>
-    noteOf(name)!
-        .note.rows.flatMap((row) => row.cases)
-        .find((c) => c.name === name && !c.otherSide)!;
+const anyCase = (name: string) => casesOf(noteOf(name)!.note).find((c) => c.name === name)!;
 
 const sections = zbllSubsets.flatMap((subset) => subset.sections);
 
 describe.each(Object.entries(zbllNotes))("the note for %s", (header, note) => {
     const listed = sections.find((section) => section.header === header)!.algorithms.filter(isCase);
     const cells = note.rows.flatMap((row) => row.cases);
-    const cases = cells.filter((c) => !c.otherSide);
+    const cases = casesOf(note);
     const named = (name: string) => cases.find((c) => c.name === name)!;
 
     it("covers every case of the group once", () => {
@@ -49,18 +45,18 @@ describe.each(Object.entries(zbllNotes))("the note for %s", (header, note) => {
     });
 
     it.each(cells.map((c) => [c.name, c] as const))("%s is the ZBLL case it names, and its algorithm solves it", (_, c) => {
-        expect(shape(c.setup!)).toBe(shape(listed.find(({ name }) => name === c.name)!.setup!));
+        expect(shape(c.setup)).toBe(shape(listed.find(({ name }) => name === c.name)!.setup!));
         expect(solves(`${c.setup} ${c.alg}`)).toBe(true);
     });
 
     it("puts its picture and its formula first on the cards below, and keeps the other formulas", () => {
-        const cards = asInNote(sections.find((section) => section.header === header)!).algorithms.filter(isCase);
+        const cards = asInNote(sections.find((section) => section.header === header)!, note).algorithms.filter(isCase);
         expect(cards.map((c) => c.name)).toEqual(listed.map((c) => c.name));
         for (const [i, c] of cards.entries()) {
             const lines = [c.alg, ...c.alternatives!];
             const before = [listed[i].alg, ...(listed[i].alternatives ?? [])];
             expect([c.alg, c.setup]).toEqual([named(c.name).alg, named(c.name).setup]);
-            const plain = (algs: string[]) => new Set(algs.map((alg) => turns(alg).join(" ")));
+            const plain = (algs: string[]) => new Set(algs.map((alg) => turnsOf(alg).join(" ")));
             expect(plain(lines)).toEqual(plain([named(c.name).alg, ...before]));
             expect(new Set(lines).size).toBe(lines.length);
             for (const alg of lines) expect(LAST_TURNS.some((last) => solves(`${c.setup} ${alg} ${last}`)), alg).toBe(true);
@@ -68,8 +64,8 @@ describe.each(Object.entries(zbllNotes))("the note for %s", (header, note) => {
     });
 
     it("shows every case from the same side", () => {
-        const corners = RIGHT_SIDE.filter((facelet) => facelet !== 10);
-        const seen = cells.map((c) => corners.map((facelet) => FACE(stickersAfter(`x2 ${c.setup}`)[facelet])).join(""));
+        const corners = RIGHT_SIDE.filter((facelet) => facelet !== RIGHT_EDGE);
+        const seen = cells.map((c) => corners.map((facelet) => colorsAfter(c.setup)[facelet]).join(""));
         expect(new Set(seen).size).toBe(1);
     });
 
@@ -77,7 +73,7 @@ describe.each(Object.entries(zbllNotes))("the note for %s", (header, note) => {
         const seenAs = (c: (typeof cells)[number]) => JSON.stringify(edgesSeen(c));
         expect(new Set(cells.map(seenAs)).size).toBe(12);
         for (const c of cells.filter((c) => c.otherSide)) {
-            expect(turns(c.alg)).toEqual(turns(named(c.name).alg));
+            expect(turnsOf(c.alg)).toEqual(turnsOf(named(c.name).alg));
             expect(seenAs(c)).not.toBe(seenAs(named(c.name)));
         }
     });
@@ -85,7 +81,7 @@ describe.each(Object.entries(zbllNotes))("the note for %s", (header, note) => {
     it("finds the row by the right edge and the case by the front edge", () => {
         for (const row of note.rows) {
             const edges = row.cases.map(edgesSeen);
-            expect(edges.map(({ right }) => right)).toEqual(row.cases.map(() => row.right));
+            expect(new Set(edges.map(({ right }) => right)).size).toBe(1);
             expect(new Set(edges.map(({ front }) => front)).size).toBe(row.cases.length);
         }
     });
@@ -94,12 +90,9 @@ describe.each(Object.entries(zbllNotes))("the note for %s", (header, note) => {
 
     it.each(related)("%s, move by move", (_, c, from) => {
         const first = anyCase(from.name);
-        const expected = {
-            反手: opposite(turns(first.alg)),
-            倒轉: turns(invertAlg(first.alg)),
-            倒序: turns(first.alg).reverse(),
-        };
-        expect(turns(c.alg)).toEqual(expected[from.relation]);
+        const inverse = turnsOf(invertAlg(first.alg));
+        const expected = { 反手: [...inverse].reverse(), 倒轉: inverse, 倒序: turnsOf(first.alg).reverse() };
+        expect(turnsOf(c.alg)).toEqual(expected[from.relation]);
     });
 
     it("leads every case back to one to memorise", () => {
@@ -130,4 +123,22 @@ describe.each(Object.entries(zbllNotes))("the note for %s", (header, note) => {
             }
         }
     });
+});
+
+it("puts a pill beside the name for a case of its own group only where the two cells cannot touch", () => {
+    const apart = Object.values(zbllNotes).flatMap((note) =>
+        note.rows.flatMap((row, r) =>
+            row.cases.flatMap((c, column) => {
+                const { from, inGroup } = placeOf(note, r, column);
+                return from && inGroup ? [c.name] : [];
+            }),
+        ),
+    );
+    expect(apart.sort()).toEqual(["H 13", "H 23", "L 53", "L 55", "L 63", "L 65", "Pi 34", "S 24", "S 25", "S 56", "S 65"]);
+});
+
+it("knows the set of every group with a note", () => {
+    for (const group of Object.keys(zbllNotes)) {
+        expect(zbllSubsets.find(({ name }) => name === setOf(group))!.sections.map(({ header }) => header)).toContain(group);
+    }
 });

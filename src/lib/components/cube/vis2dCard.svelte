@@ -7,13 +7,7 @@
     import CaseDialog from "./case-dialog.svelte";
     import CaseDiagram from "./case-diagram.svelte";
 
-    let {
-        name,
-        stage,
-        arrow,
-        rows = 1,
-        ...item
-    }: AlgCase & { stage?: Stage; rows?: number } = $props();
+    let { name, stage, arrow, rows = 1, ...item }: AlgCase & { stage?: Stage; rows?: number } = $props();
 
     const view = $derived(presentCase(item));
     const listed = $derived(rows > 1 || view.alternatives.length > 0);
@@ -23,8 +17,8 @@
     <span class="shrink-0 text-xs font-normal tabular-nums text-fg-2"><MoveCount moves={line.moves} /></span>
 {/snippet}
 
-{#snippet formula(line: CaseLine, first = false)}
-    <span class="mx-4 flex min-h-11 flex-1 items-baseline gap-3 py-2.5 {first ? '' : 'border-t border-divider'}">
+{#snippet formula(line: CaseLine)}
+    <span class="mx-4 flex min-h-11 flex-1 items-baseline gap-3 py-2.5 {line === view.main ? '' : 'border-t border-divider'}">
         <span class="min-w-0 flex-1 text-balance text-sm leading-6"><AlgText alg={line.alg} /></span>
         {@render count(line)}
     </span>
@@ -43,7 +37,7 @@
                     <CaseDiagram setup={view.main.setup} {stage} {arrow} size={80} />
                     <span class="text-base font-semibold leading-6 text-fg">{name}</span>
                 </span>
-                {@render formula(view.main, true)}
+                {@render formula(view.main)}
             </Dialog.Trigger>
         {:else}
             <Dialog.Trigger

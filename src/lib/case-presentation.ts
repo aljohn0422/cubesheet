@@ -1,9 +1,9 @@
 import type { AlgCase, Stage } from "$lib/data/types";
-import { algTokens } from "$lib/cube/alg-steps";
+import { turnTokens } from "$lib/cube/alg-steps";
 import { invertAlg, paint } from "$lib/cube/cube-state";
 import { SOLVED } from "$lib/cube/faces";
 
-const YELLOW_UP = "x2";
+export const YELLOW_UP = "x2";
 
 const LAST_LAYER_HIDDEN = paint("hidden");
 const LAST_LAYER_YELLOW = paint("yellow");
@@ -27,7 +27,7 @@ export interface CasePresentation {
 export function presentCase(c: Pick<AlgCase, "alg" | "algDisplay" | "alternatives" | "setup">): CasePresentation {
     const line = (alg: string): CaseLine => ({
         alg,
-        moves: algTokens(alg).filter((move) => !/^[xyz]/.test(move)).length,
+        moves: turnTokens(alg).length,
         setup: `${YELLOW_UP} ${c.setup ?? invertAlg(alg)}`,
     });
     return { main: line(c.algDisplay ?? c.alg), alternatives: (c.alternatives ?? []).map(line) };

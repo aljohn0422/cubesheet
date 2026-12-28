@@ -6,14 +6,15 @@
     import GroupNote from "$lib/components/zbll/group-note.svelte";
     import { presentCase } from "$lib/case-presentation";
     import { zbllSubsets } from "$lib/data/zbll";
-    import { asInNote, zbllNotes } from "$lib/data/zbll-notes";
+    import { zbllNotes } from "$lib/data/zbll-notes";
+    import { asInNote } from "$lib/zbll/note";
     import { isCase } from "$lib/data/util";
     import type { AlgSection } from "$lib/data/types";
 
     const set = $derived(page.url.searchParams.get("set"));
     const subset = $derived.by(() => {
         const { name, sections } = zbllSubsets.find((s) => s.name === set) ?? zbllSubsets[0];
-        return { name, sections: sections.map(asInNote) };
+        return { name, sections: sections.map((s) => asInNote(s, zbllNotes[s.header])) };
     });
     const group = $derived(
         subset.sections.find((s) => s.header === page.url.searchParams.get("group")),

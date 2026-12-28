@@ -40,3 +40,5 @@ for (const c of cases) {
 }
 
 export const zbllCount = cases.length;
+
+export const setOf = (group: string) => cases.find((c) => c.subgroup === group)?.subset ?? "";

@@ -1,63 +1,9 @@
-import { algTokens } from "$lib/cube/alg-steps";
-import { invertAlg, stickersAfter } from "$lib/cube/cube-state";
-import { FACES, type Face } from "$lib/cube/orientation";
-import type { AlgCase, AlgSection } from "./types";
-import { isCase } from "./util";
-
-export type Relation = "倒轉" | "反手" | "倒序";
-
-export interface NoteCase extends AlgCase {
-    from?: { name: string; relation: Relation };
-    otherSide?: boolean;
-}
-
-export interface NoteRow {
-    right: Face;
-    says: string;
-    cases: NoteCase[];
-}
-
-export interface GroupNote {
-    rows: NoteRow[];
-    chains: string[][];
-}
-
-const TURNS = ["", "y", "y2", "y'"];
-const YELLOW_UP = "x2";
-const LAST_TURNS = ["", ...FACES.flatMap((face) => [face, `${face}2`, `${face}'`])];
-const RIGHT_CORNER_COLOR: Face = "L";
-
-const RIGHT_CORNER = 9;
-const RIGHT_EDGE = 10;
-const RIGHT_FAR_CORNER = 11;
-const FRONT_CORNER = 18;
-const FRONT_EDGE = 19;
-
-export const RIGHT_SIDE = [RIGHT_CORNER, RIGHT_EDGE, RIGHT_FAR_CORNER, FRONT_CORNER];
-
-function colorsAfter(setup: string): Face[] {
-    return stickersAfter(`${YELLOW_UP} ${setup}`).map((sticker) => FACES[Math.floor(sticker / 9)]);
-}
-
-function sameColors(setup: string): string {
-    const setups = TURNS.map((turn) => `${turn} ${setup}`.trim());
-    return setups.find((setup) => colorsAfter(setup)[RIGHT_CORNER] === RIGHT_CORNER_COLOR) ?? setups[0];
-}
-
-export function edgesSeen(c: AlgCase): { right: Face; front: Face } {
-    const colors = colorsAfter(c.setup ?? invertAlg(c.alg));
-    return { right: colors[RIGHT_EDGE], front: colors[FRONT_EDGE] };
-}
-
-const noteCase = (name: string, alg: string, from?: NoteCase["from"]): NoteCase => ({ name, alg, from, setup: sameColors(invertAlg(alg)) });
-
-const otherSide = (name: string, alg: string): NoteCase => ({ ...noteCase(name, alg), otherSide: true });
+import { noteCase, otherSide, type GroupNote } from "$lib/zbll/note";
 
 export const zbllNotes: Record<string, GroupNote> = {
     S3: {
         rows: [
             {
-                right: "L",
                 says: "前面兩格同色",
                 cases: [
                     noteCase("S 26", "R' U2 R2 D R' U R D' R2 U' R U R' U R", {
@@ -69,7 +15,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "中間是藍色",
                 cases: [
                     noteCase("S 25", "y2 R2 D R' U2 R D' R' U' R' U R U2 R'", {
@@ -84,7 +29,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "中間是前角對面色",
                 cases: [
                     noteCase("S 31", "R' U' R U' R' U' L U' R U' L' U' L U' L'"),
@@ -93,7 +37,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "後面兩格同色",
                 cases: [
                     noteCase("S 27", "y' R' U2 R U R' U' R' D' R U2 R' D R2"),
@@ -119,7 +62,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     AS3: {
         rows: [
             {
-                right: "F",
                 says: "後面兩格同色",
                 cases: [
                     noteCase("AS 28", "R U2 R2 D' R U' R' D R2 U R' U' R U' R'", {
@@ -137,7 +79,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "中間是前角對面色",
                 cases: [
                     noteCase("AS 27", "y2 R2 D' R U2 R' D R U R U' R' U2 R", {
@@ -155,7 +96,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "中間是藍色",
                 cases: [
                     noteCase("AS 31", "R U R' U R U L' U R' U L U L' U L", {
@@ -173,7 +113,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "L",
                 says: "前面兩格同色",
                 cases: [
                     noteCase("AS 25", "y R U2 R' U' R U R D R' U2 R D' R2", {
@@ -205,7 +144,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     "Pi 3": {
         rows: [
             {
-                right: "L",
                 says: "前面兩格同色",
                 cases: [
                     noteCase("Pi 28", "L' R U2 R2 U' R2 U' R' U' L U R' U2 R", {
@@ -217,7 +155,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "中間是藍色",
                 cases: [
                     noteCase("Pi 26", "y' R U2 R' U L U' R' U' R2 U' R2 U2 R L'"),
@@ -229,7 +166,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "中間是前角對面色",
                 cases: [
                     noteCase("Pi 30", "y F U R U' R' U R U' R2 F' R U R U' R'"),
@@ -241,7 +177,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "後面兩格同色",
                 cases: [
                     noteCase("Pi 32", "y' R U R' U R U' R2 F R F' R U' R' F' U F"),
@@ -267,7 +202,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     "Pi 4": {
         rows: [
             {
-                right: "F",
                 says: "後面兩格同色",
                 cases: [
                     noteCase("Pi 39", "L R' U2 R2 U R2 U R U L' U' R U2 R'", {
@@ -285,7 +219,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "中間是前角對面色",
                 cases: [
                     noteCase("Pi 37", "y R' U2 R U' L' U R U R2 U R2 U2 R' L", {
@@ -303,7 +236,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "中間是藍色",
                 cases: [
                     noteCase("Pi 41", "R U R' U' R' F R2 U R' U' R U R' U' F'", {
@@ -321,7 +253,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "L",
                 says: "前面兩格同色",
                 cases: [
                     noteCase("Pi 44", "y' F' U' F R U R' F R' F' R2 U R' U' R U' R'", {
@@ -353,7 +284,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     "Pi 1": {
         rows: [
             {
-                right: "L",
                 says: "三格同色",
                 cases: [
                     noteCase("Pi 1", "R' U2 R U' L U2 R' U' R U R' U R L'"),
@@ -365,7 +295,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "中間是藍色",
                 cases: [
                     noteCase("Pi 3", "y2 R' U' R' D' R U R' D R' U R' U R U2 R'", {
@@ -377,7 +306,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "中間是綠色",
                 cases: [
                     noteCase("Pi 4", "y2 R U R D R' U' R D' R U' R U' R' U2 R"),
@@ -392,7 +320,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "中間是對面色",
                 cases: [
                     noteCase("Pi 8", "y F U R U' R' U R U2 R' U' R U R' F'"),
@@ -417,7 +344,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     H1: {
         rows: [
             {
-                right: "L",
                 says: "三格同色",
                 cases: [
                     noteCase("H 1", "y L R' U' R U' R' U R U2 L' U R' U2 R", {
@@ -435,7 +361,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "中間是藍色",
                 cases: [
                     noteCase("H 3", "y R U2 R' U' R U' R D' R U' R' D R U R", {
@@ -453,7 +378,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "中間是綠色",
                 cases: [
                     noteCase("H 4", "y' R' U2 R U R' U R' D R' U R D' R' U' R'", {
@@ -471,7 +395,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "中間是對面色",
                 cases: [
                     noteCase("H 8", "y' F R U' R' U R U2 R' U' R U R' U' F'", {
@@ -502,7 +425,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     "Pi 2": {
         rows: [
             {
-                right: "L",
                 says: "前面兩格同色",
                 cases: [
                     noteCase("Pi 16", "R U2 R D' R U' R' D R' U' R2 U2 R"),
@@ -511,7 +433,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "後面兩格同色",
                 cases: [
                     noteCase("Pi 15", "R' U2 R' D R' U R D' R U R2 U2 R'", {
@@ -529,7 +450,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "中間是藍色",
                 cases: [
                     noteCase("Pi 13", "y R2 D' R U2 R' D R2 U R2 D' R U R' D R2"),
@@ -541,7 +461,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "中間是綠色",
                 cases: [
                     noteCase("Pi 20", "L' U2 L U L' U' R U2 R' U2 L U R U' R'"),
@@ -566,7 +485,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     H2: {
         rows: [
             {
-                right: "B",
                 says: "中間是藍色",
                 cases: [
                     noteCase("H 14", "y2 R' U2 R2 U R D' R U R' D R' U2 R'", {
@@ -584,7 +502,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "L",
                 says: "前面兩格同色",
                 cases: [
                     noteCase("H 16", "R U2 R2 U' R' D R' U' R D' R U2 R", {
@@ -602,7 +519,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "中間是前角對面色",
                 cases: [
                     noteCase("H 15", "y' R2 D' R U' R' D R2 U' R2 D' R U2 R' D R2", {
@@ -620,7 +536,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "後面兩格同色",
                 cases: [
                     noteCase("H 20", "y' R2 D' r U2 r' D R' U R2 U R2 U2 R'", {
@@ -651,7 +566,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     U1: {
         rows: [
             {
-                right: "L",
                 says: "前面兩格同色",
                 cases: [
                     noteCase("U 1", "y2 R U' R' U' R U2 R' U' R' D' R U2 R' D R"),
@@ -660,7 +574,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "後面兩格同色",
                 cases: [
                     noteCase("U 3", "R2 D r' U2 r D' R' U2 R'"),
@@ -669,7 +582,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "中間是前角對面色",
                 cases: [
                     noteCase("U 2", "y R U2 R D R' U2 R D' R' U2 R' U' R U' R'"),
@@ -678,7 +590,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "中間是綠色",
                 cases: [
                     noteCase("U 8", "R' U R D' R U R' D R2 U' R U R U2 R"),
@@ -705,7 +616,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     U2: {
         rows: [
             {
-                right: "B",
                 says: "後面兩格同色",
                 cases: [
                     noteCase("U 15", "y2 R' U R U R' U2 R U R D R' U2 R D' R'", {
@@ -723,7 +633,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "L",
                 says: "前面兩格同色",
                 cases: [
                     noteCase("U 13", "R2 D' r U2 r' D R U2 R", {
@@ -741,7 +650,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "中間是綠色",
                 cases: [
                     noteCase("U 16", "y' R' U2 R' D' R U2 R' D R U2 R U R' U R", {
@@ -759,7 +667,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "中間是前角對面色",
                 cases: [
                     noteCase("U 20", "R U' R' D R' U' R D' R2 U R' U' R' U2 R'", {
@@ -795,7 +702,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     L1: {
         rows: [
             {
-                right: "F",
                 says: "後面兩格同色",
                 cases: [
                     noteCase("L 2", "y2 R D R' U2 R D' R' U' R' U2 R U' R' U' R", {
@@ -813,7 +719,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "中間是前角對面色",
                 cases: [
                     noteCase("L 4", "y R' U2 R' D' r U2 r' D R2", {
@@ -831,7 +736,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "L",
                 says: "前面兩格同色",
                 cases: [
                     noteCase("L 3", "R' U2 R U R2 D' R U R' D R2", {
@@ -849,7 +753,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "中間是藍色",
                 cases: [
                     noteCase("L 8", "y2 R U2 R U R U' R2 D R' U R D' R U R'", {
@@ -885,7 +788,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     L4: {
         rows: [
             {
-                right: "L",
                 says: "前面兩格同色",
                 cases: [
                     noteCase("L 39", "y2 R' D' R U2 R' D R U R U2 R' U R U R'", {
@@ -903,7 +805,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "中間是藍色",
                 cases: [
                     noteCase("L 40", "y' R U2 R D r' U2 r D' R2", {
@@ -921,7 +822,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "後面兩格同色",
                 cases: [
                     noteCase("L 38", "R U2 R' U' R2 D R' U' R D' R2", {
@@ -939,7 +839,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "中間是前角對面色",
                 cases: [
                     noteCase("L 43", "y2 R' U2 R' U' R' U R2 D' R U' R' D R' U' R", {
@@ -975,7 +874,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     L2: {
         rows: [
             {
-                right: "L",
                 says: "前面兩格同色",
                 cases: [
                     noteCase("L 19", "y R' U2 R U2 D' R U' R U R U' R2 D"),
@@ -984,7 +882,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "中間是藍色",
                 cases: [
                     noteCase("L 14", "y' R U' R' U R U' R' U' R U R2 D' R U' R' D R"),
@@ -993,7 +890,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "後面兩格同色",
                 cases: [
                     noteCase("L 13", "R2 D r' U2 M' U' R D' R' U' R'"),
@@ -1002,7 +898,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "中間是綠色",
                 cases: [
                     noteCase("L 16", "y2 L U' R U L' U R U2 R U' R U R' U2 R2"),
@@ -1029,7 +924,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     L3: {
         rows: [
             {
-                right: "R",
                 says: "後面兩格同色",
                 cases: [
                     noteCase("L 32", "y' R U2 R' U2 D R' U R' U' R' U R2 D'", {
@@ -1047,7 +941,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "中間是藍色",
                 cases: [
                     noteCase("L 27", "y R' U R U' R' U R U R' U' R2 D R' U R D' R'", {
@@ -1065,7 +958,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "L",
                 says: "前面兩格同色",
                 cases: [
                     noteCase("L 25", "R2 D' r U2 M U R' D R U R", {
@@ -1083,7 +975,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "中間是綠色",
                 cases: [
                     noteCase("L 28", "y2 L' U R' U' L U' R' U2 R' U R' U' R U2 R2", {
@@ -1119,7 +1010,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     T1: {
         rows: [
             {
-                right: "B",
                 says: "後面兩格同色",
                 cases: [
                     noteCase("T 4", "R D R' U' R D' R2 U R U' R' U' R U R' U' R", {
@@ -1137,7 +1027,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "中間是綠色",
                 cases: [
                     noteCase("T 2", "y R2 U2 R' U R U' R U2 R U L' U R U' L", {
@@ -1155,7 +1044,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "L",
                 says: "前面兩格同色",
                 cases: [
                     noteCase("T 3", "y' R' U' R' D' R U' M' U2 r' D R2", {
@@ -1173,7 +1061,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "中間是前角對面色",
                 cases: [
                     noteCase("T 7", "y2 D R2 U' R U R U' R D' U2 R U2 R'", {
@@ -1209,7 +1096,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     T2: {
         rows: [
             {
-                right: "L",
                 says: "前面兩格同色",
                 cases: [
                     noteCase("T 14", "R' D' R U R' D R2 U' R' U R U R' U' R U R'", {
@@ -1227,7 +1113,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "中間是前角對面色",
                 cases: [
                     noteCase("T 16", "y' R2 U2 R U' R' U R' U2 R' U' L U' R' U L'", {
@@ -1245,7 +1130,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "後面兩格同色",
                 cases: [
                     noteCase("T 13", "y R U R D R' U M U2 r D' R2", {
@@ -1263,7 +1147,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "中間是綠色",
                 cases: [
                     noteCase("T 19", "y2 D' R2 U R' U' R' U R' D U2 R' U2 R", {
@@ -1299,7 +1182,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     S1: {
         rows: [
             {
-                right: "L",
                 says: "前面兩格同色",
                 cases: [
                     noteCase("S 7", "y R' U' R U R2 U' R' U' R U D' R U R' D R'"),
@@ -1308,7 +1190,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "中間是藍色",
                 cases: [
                     noteCase("S 3", "y R U R' U2 R' D' R U' R' D R2 U2 R'"),
@@ -1317,7 +1198,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "後面兩格同色",
                 cases: [
                     noteCase("S 2", "y' R U2 R D R' U' R D' R2 U R U2 R'"),
@@ -1326,7 +1206,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "中間是綠色",
                 cases: [
                     noteCase("S 1", "y2 L' U2 L U2 R U' L' U R' L"),
@@ -1353,7 +1232,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     S4: {
         rows: [
             {
-                right: "B",
                 says: "後面兩格同色",
                 cases: [
                     noteCase("S 44", "y2 R' D R' U R D' U R U' R' U' R2 U R U' R'", {
@@ -1371,7 +1249,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "L",
                 says: "前面兩格同色",
                 cases: [
                     noteCase("S 39", "y' R' U2 R U R2 D' R U' R' D R U2 R", {
@@ -1389,7 +1266,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "中間是綠色",
                 cases: [
                     noteCase("S 46", "y2 R' U2 R U R' U R' D' R U2 R' D R U2 R", {
@@ -1407,7 +1283,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "中間是前角對面色",
                 cases: [
                     noteCase("S 37", "L R' U L' U' R U2 L U2 L'", {
@@ -1443,7 +1318,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     AS2: {
         rows: [
             {
-                right: "R",
                 says: "後面兩格同色",
                 cases: [
                     noteCase("AS 19", "y' R U R' U' R2 U R U R' U' D R' U' R D' R", {
@@ -1461,7 +1335,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "中間是藍色",
                 cases: [
                     noteCase("AS 13", "y' R' U' R U2 R D R' U R D' R2 U2 R", {
@@ -1479,7 +1352,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "L",
                 says: "前面兩格同色",
                 cases: [
                     noteCase("AS 16", "y R' U2 R' D' R U R' D R2 U' R' U2 R", {
@@ -1497,7 +1369,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "中間是綠色",
                 cases: [
                     noteCase("AS 15", "y2 L U2 L' U2 R' U L U' R L'", {
@@ -1533,7 +1404,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     AS4: {
         rows: [
             {
-                right: "L",
                 says: "前面兩格同色",
                 cases: [
                     noteCase("AS 44", "y2 R D' R U' R' D U' R' U R U R2 U' R' U R", {
@@ -1551,7 +1421,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "後面兩格同色",
                 cases: [
                     noteCase("AS 37", "y R U2 R' U' R2 D R' U R D' R' U2 R'", {
@@ -1569,7 +1438,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "中間是前角對面色",
                 cases: [
                     noteCase("AS 45", "y2 R U2 R' U' R U' R D R' U2 R D' R' U2 R'", {
@@ -1587,7 +1455,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "中間是綠色",
                 cases: [
                     noteCase("AS 39", "L' R U' L U R' U2 L' U2 L", {
@@ -1623,7 +1490,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     S5: {
         rows: [
             {
-                right: "L",
                 says: "前面兩格同色",
                 cases: [
                     noteCase("S 51", "y R U' R2 U2 D' R U R' U D R2 U R'"),
@@ -1632,7 +1498,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "中間是藍色",
                 cases: [
                     noteCase("S 50", "y' F U R' F R F' R U' R' U R U' R' F'"),
@@ -1647,7 +1512,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "中間是前角對面色",
                 cases: [
                     noteCase("S 54", "y2 R' U2 R U R' U' L U' L' U2 R U L U2 L'"),
@@ -1659,7 +1523,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "後面兩格同色",
                 cases: [
                     noteCase("S 55", "y' R' U2 R U R' U' R L U' R' U L' U2 R"),
@@ -1683,7 +1546,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     AS5: {
         rows: [
             {
-                right: "F",
                 says: "後面兩格同色",
                 cases: [
                     noteCase("AS 60", "y' R' U R2 U2 D R' U' R U' D' R2 U' R", {
@@ -1701,7 +1563,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "中間是前角對面色",
                 cases: [
                     noteCase("AS 58", "y F R U R' U' R U R' F R' F' R U' F'", {
@@ -1719,7 +1580,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "中間是藍色",
                 cases: [
                     noteCase("AS 54", "y2 R U2 R' U' R U L' U L U2 R' U' L' U2 L", {
@@ -1737,7 +1597,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "L",
                 says: "前面兩格同色",
                 cases: [
                     noteCase("AS 56", "y R U2 R' U' R U R' L' U R U' L U2 R'", {
@@ -1770,7 +1629,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     S6: {
         rows: [
             {
-                right: "L",
                 says: "前面兩格同色",
                 cases: [
                     noteCase("S 61", "y R U R' U' R' U2 R U R' U R U' R U' R'"),
@@ -1782,7 +1640,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "後面兩格同色",
                 cases: [
                     noteCase("S 68", "y2 R' U2 R2 U2 R2 U' R2 U' R2 U R", {
@@ -1794,7 +1651,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "中間是綠色",
                 cases: [
                     noteCase("S 63", "y2 R U R2 U' R2 U' R2 U2 R2 U2 R'"),
@@ -1806,7 +1662,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "中間是前角對面色",
                 cases: [
                     noteCase("S 62", "y2 R U R' U R U' R' U R' U' R2 U' R' U R' U R"),
@@ -1832,7 +1687,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     AS6: {
         rows: [
             {
-                right: "B",
                 says: "後面兩格同色",
                 cases: [
                     noteCase("AS 62", "y' R' U' R U R U2 R' U' R U' R' U R' U R", {
@@ -1850,7 +1704,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "L",
                 says: "前面兩格同色",
                 cases: [
                     noteCase("AS 67", "y2 R U2 R2 U2 R2 U R2 U R2 U' R'", {
@@ -1868,7 +1721,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "中間是前角對面色",
                 cases: [
                     noteCase("AS 65", "y2 R' U' R2 U R2 U R2 U2 R2 U2 R", {
@@ -1886,7 +1738,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "中間是綠色",
                 cases: [
                     noteCase("AS 61", "y2 R' U' R U' R' U R U' R U R2 U R U' R U' R'", {
@@ -1918,7 +1769,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     S2: {
         rows: [
             {
-                right: "L",
                 says: "前面兩格同色",
                 cases: [
                     noteCase("S 15", "y' R2 D' R U2 R' D R U R U' R' U R U' R' U2 R", {
@@ -1933,7 +1783,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "中間是藍色",
                 cases: [
                     noteCase("S 16", "R U2 R' U' R U R' U' R U R D R' U2 R D' R2"),
@@ -1945,7 +1794,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "後面兩格同色",
                 cases: [
                     noteCase("S 18", "y F R' U2 R F' R' F U2 F' R"),
@@ -1954,7 +1802,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "中間是綠色",
                 cases: [
                     noteCase("S 22", "R U R' U R U' R D R' U R D' R' U2 R'"),
@@ -1980,7 +1827,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     AS1: {
         rows: [
             {
-                right: "R",
                 says: "後面兩格同色",
                 cases: [
                     noteCase("AS 1", "y R2 D R' U2 R D' R' U' R' U R U' R' U R U2 R'", {
@@ -1998,7 +1844,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "中間是藍色",
                 cases: [
                     noteCase("AS 2", "R' U2 R U R' U' R U R' U' R' D' R U2 R' D R2", {
@@ -2016,7 +1861,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "L",
                 says: "前面兩格同色",
                 cases: [
                     noteCase("AS 5", "R' F U2 F' R F R' U2 R F'", {
@@ -2034,7 +1878,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "中間是綠色",
                 cases: [
                     noteCase("AS 9", "R' U' R U' R' U R' D' R U' R' D R U2 R", {
@@ -2066,7 +1909,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     U6: {
         rows: [
             {
-                right: "L",
                 says: "三格同色",
                 cases: [
                     noteCase("U 61", "y' R U R' U R U2 R' U R U2 R' U' R U' R'"),
@@ -2078,7 +1920,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "中間是藍色",
                 cases: [
                     noteCase("U 63", "y2 R U2 R' U' R U' R' U' R U R' U R U2 R'"),
@@ -2093,7 +1934,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "中間是綠色",
                 cases: [
                     noteCase("U 65", "y2 R' U2 R U R' U R U R' U' R U' R' U2 R", {
@@ -2105,7 +1945,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "中間是對面色",
                 cases: [
                     noteCase("U 64", "y2 R' U2 R2 U R2 U R U' R U R' U' R U' R'", {
@@ -2130,7 +1969,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     T6: {
         rows: [
             {
-                right: "L",
                 says: "三格同色",
                 cases: [
                     noteCase("T 61", "R' U' R U' R' U2 R U R' U2 R U R' U R", {
@@ -2148,7 +1986,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "中間是藍色",
                 cases: [
                     noteCase("T 63", "R U R' U R U' R' U R' U' R2 U' R2 U2 R", {
@@ -2166,7 +2003,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "中間是綠色",
                 cases: [
                     noteCase("T 65", "R' U' R U' R' U R U' R U R2 U R2 U2 R'", {
@@ -2184,7 +2020,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "中間是對面色",
                 cases: [
                     noteCase("T 64", "y R U2 R' U' R U' R' U R U R' U R U2 R'", {
@@ -2215,7 +2050,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     U4: {
         rows: [
             {
-                right: "R",
                 says: "後面兩格同色",
                 cases: [
                     noteCase("U 38", "R U2 R' U' R U' R D' R U2 R' D R U2 R"),
@@ -2224,7 +2058,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "L",
                 says: "前面兩格同色",
                 cases: [
                     noteCase("U 40", "R' U2 R U R' U R' D R' U2 R D' R' U2 R'", {
@@ -2242,7 +2075,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "中間是藍色",
                 cases: [
                     noteCase("U 48", "y' R U2 R' U' R U' R D R' U R D' R' U' R'"),
@@ -2254,7 +2086,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "中間是綠色",
                 cases: [
                     noteCase("U 37", "y' R U R' U R U R' U2 R U' R2 D' R U' R' D R"),
@@ -2279,7 +2110,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     T4: {
         rows: [
             {
-                right: "R",
                 says: "後面兩格同色",
                 cases: [
                     noteCase("T 38", "y R' U2 R' D' R U2 R' D R' U R' U R U2 R'", {
@@ -2297,7 +2127,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "L",
                 says: "前面兩格同色",
                 cases: [
                     noteCase("T 40", "y' R U2 R D R' U2 R D' R U' R U' R' U2 R", {
@@ -2315,7 +2144,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "中間是藍色",
                 cases: [
                     noteCase("T 48", "y' R U' R2 D' R U' R' D R U' R U R' U R U R'", {
@@ -2333,7 +2161,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "中間是綠色",
                 cases: [
                     noteCase("T 37", "y R' D' R U R' D R2 U R' U2 R U' R' U' R U' R'", {
@@ -2364,7 +2191,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     U3: {
         rows: [
             {
-                right: "L",
                 says: "三格同色",
                 cases: [
                     noteCase("U 25", "y R U' R2 U' R2 U R2 D' R2 U R2 U' R2 D R'"),
@@ -2376,7 +2202,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "中間是藍色",
                 cases: [
                     noteCase("U 33", "y2 R' U' R U' R' U2 R U' R' U2 R' D' R U2 R' D R2", {
@@ -2388,7 +2213,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "中間是綠色",
                 cases: [
                     noteCase("U 34", "y2 R U R' U R U2 R' U R U2 R D R' U2 R D' R2"),
@@ -2403,7 +2227,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "中間是對面色",
                 cases: [
                     noteCase("U 36", "R2 D R' U2 R D' R' U2 R' U' R U2 R' U' R U' R'", {
@@ -2430,7 +2253,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     U5: {
         rows: [
             {
-                right: "L",
                 says: "前面兩格同色",
                 cases: [
                     noteCase("U 49", "y R U' R' U' R U R D R' U R D' R2"),
@@ -2439,7 +2261,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "後面兩格同色",
                 cases: [
                     noteCase("U 59", "y' R' U R U R' U' R' D' R U' R' D R2", {
@@ -2457,7 +2278,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "中間是藍色",
                 cases: [
                     noteCase("U 52", "y R2 D' R U R' D R U R U' R' U' R", {
@@ -2472,7 +2292,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "中間是綠色",
                 cases: [
                     noteCase("U 50", "F R U R' U' R U R' U' F2 L' U' L U F"),
@@ -2496,7 +2315,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     H3: {
         rows: [
             {
-                right: "L",
                 says: "三格同色",
                 cases: [
                     noteCase("H 25", "y' R' F R' F' R2 U R' U' R U' f R' f'"),
@@ -2508,7 +2326,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "中間是藍色",
                 cases: [
                     noteCase("H 30", "y R' U' R U' R' U2 R2 U2 L' U R' U' L U' R U' R'", {
@@ -2523,7 +2340,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "中間是綠色",
                 cases: [
                     noteCase("H 29", "y R U R' U R U2 R2 U2 L U' R U L' U R' U R"),
@@ -2532,7 +2348,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "中間是對面色",
                 cases: [
                     noteCase("H 27", "F R U R' U' R U R' U' R U R' U' F'"),
@@ -2552,7 +2367,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     H4: {
         rows: [
             {
-                right: "B",
                 says: "中間是藍色",
                 cases: [
                     noteCase("H 34", "y' R' U' R U' R' U R U' R' U2 R", {
@@ -2564,7 +2378,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "中間是綠色",
                 cases: [
                     noteCase("H 35", "y2 R' U2 R U R' U' R U R' U R", {
@@ -2579,7 +2392,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "L",
                 says: "前面兩格同色",
                 cases: [
                     noteCase("H 37", "R' U2 R U R' U R U R U R' U R U2 R'"),
@@ -2588,7 +2400,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "後面兩格同色",
                 cases: [
                     noteCase("H 38", "R U2 R' U' R U' R' U' R' U' R U' R' U2 R", {
@@ -2610,7 +2421,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     L5: {
         rows: [
             {
-                right: "L",
                 says: "前面兩格同色",
                 cases: [
                     noteCase("L 50", "y' R U' R' U R U' R' U' R U R' U2 R' D' R U R' D R"),
@@ -2622,7 +2432,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "中間是藍色",
                 cases: [
                     noteCase("L 51", "y2 R' U R U' R' U R U R' U' R U2 R D R' U' R D' R'", {
@@ -2634,7 +2443,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "中間是前角對面色",
                 cases: [
                     noteCase("L 54", "y2 r U R2 D' R U2 R' D R U r' F R F'"),
@@ -2646,7 +2454,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "後面兩格同色",
                 cases: [
                     noteCase("L 55", "y' R' U R U' R' U' R U' R' U R2 D R' U' R D' R'", {
@@ -2674,7 +2481,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     L6: {
         rows: [
             {
-                right: "F",
                 says: "中間是綠色",
                 cases: [
                     noteCase("L 66", "R U R' U R U' R' U R U2 R2 U' R U' R' U2 R"),
@@ -2686,7 +2492,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "中間是前角對面色",
                 cases: [
                     noteCase("L 63", "y' R U R' U R U2 R' U R' U' R U' R' U2 R", {
@@ -2701,7 +2506,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "後面兩格同色",
                 cases: [
                     noteCase("L 62", "y' R U2 R' U' R U' R' U R' U2 R U R' U R"),
@@ -2713,7 +2517,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "L",
                 says: "前面兩格同色",
                 cases: [
                     noteCase("L 67", "y2 R' U' R U' R' U2 R U' R U R' U R U2 R'", {
@@ -2740,7 +2543,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     T3: {
         rows: [
             {
-                right: "L",
                 says: "三格同色",
                 cases: [
                     noteCase("T 26", "y2 R U R D R' U' R D' R' U2 R' U' R U' R'"),
@@ -2752,7 +2554,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "中間是對面色",
                 cases: [
                     noteCase("T 34", "y' R U R' U R U' R' U' L' U2 R U2 R' U2 L"),
@@ -2764,7 +2565,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "中間和前角同色",
                 cases: [
                     noteCase("T 36", "L' U2 R U2 R' U2 L U R U R' U' R U' R'", {
@@ -2776,7 +2576,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "中間是前角對面色",
                 cases: [
                     noteCase("T 35", "L U2 R' U2 R U2 L' U' R' U' R U R' U R", {
@@ -2806,7 +2605,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     T5: {
         rows: [
             {
-                right: "L",
                 says: "三格同色",
                 cases: [
                     noteCase("T 60", "R U R' U R U R2 D' r U2 r' D R2 U R'"),
@@ -2818,7 +2616,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "中間和前角同色",
                 cases: [
                     noteCase("T 59", "y R U R' U' R2 D R' U2 R D' R2 U2 R U2 R'"),
@@ -2830,7 +2627,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "中間是藍色",
                 cases: [
                     noteCase("T 52", "y R U2 R' U2 R2 D R' U2 R D' R2 U R U' R'", {
@@ -2845,7 +2641,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "中間是綠色",
                 cases: [
                     noteCase("T 57", "y' R' U2 R U2 R2 D' R U2 R' D R2 U' R' U R", {
@@ -2872,7 +2667,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     "Pi 5": {
         rows: [
             {
-                right: "L",
                 says: "三格同色",
                 cases: [
                     noteCase("Pi 51", "y2 (R2 D R' U2 R D') (R' U' R') U (R2 D R' U2 R D' R2)"),
@@ -2884,7 +2678,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "中間是對面色",
                 cases: [
                     noteCase("Pi 52", "y (R U R' U' R U) (R2 D' R U' R' D) R U' R U2 R'"),
@@ -2896,7 +2689,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "中間和前角同色",
                 cases: [
                     noteCase("Pi 57", "y2 R U2 R' U (R' D' R U R' D) R2 U' R' U R U' R'", {
@@ -2908,7 +2700,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "F",
                 says: "中間是前角對面色",
                 cases: [
                     noteCase("Pi 49", "y2 R' U2 R U' R D R' U' R D' R2 U R U' R' U R", {
@@ -2938,7 +2729,6 @@ export const zbllNotes: Record<string, GroupNote> = {
     "Pi 6": {
         rows: [
             {
-                right: "F",
                 says: "中間和前角同色",
                 cases: [
                     noteCase("Pi 61", "R U2 R2 U' R2 U' R2 U2 R"),
@@ -2950,7 +2740,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "R",
                 says: "後面兩格同色",
                 cases: [
                     noteCase("Pi 63", "y' R U2 R' U2 R U' R' U2 R U' R' U2 R U R'"),
@@ -2962,7 +2751,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "L",
                 says: "前面兩格同色",
                 cases: [
                     noteCase("Pi 64", "y R' U2 R U2 R' U R U2 R' U R U2 R' U' R", {
@@ -2977,7 +2765,6 @@ export const zbllNotes: Record<string, GroupNote> = {
                 ],
             },
             {
-                right: "B",
                 says: "中間是前角對面色",
                 cases: [
                     noteCase("Pi 66", "y2 R' U R U2 R' U' R U2 R' U' R U2 R' U2 R", {
@@ -3003,33 +2790,7 @@ export const zbllNotes: Record<string, GroupNote> = {
     },
 };
 
-const moves = (alg: string) => algTokens(alg).filter((move) => !/^[xyz]/.test(move)).join(" ").replaceAll("2'", "2");
-
 export function noteOf(name: string): { group: string; note: GroupNote } | undefined {
     const found = Object.entries(zbllNotes).find(([, { chains }]) => chains.flat().includes(name));
     return found && { group: found[0], note: found[1] };
-}
-
-function solves(setup: string, alg: string): boolean {
-    return LAST_TURNS.some((last) => {
-        const colors = colorsAfter(`${setup} ${alg} ${last}`);
-        return colors.every((color, i) => color === colors[i - (i % 9)]);
-    });
-}
-
-function fromSetup(setup: string, alg: string): string {
-    const bare = alg.replace(/^y[2']? /, "");
-    return [alg, ...TURNS.map((turn) => `${turn} ${bare}`.trim())].find((turned) => solves(setup, turned)) ?? alg;
-}
-
-export function asInNote(section: AlgSection): AlgSection {
-    const noted = zbllNotes[section.header]?.rows.flatMap((row) => row.cases).filter((c) => !c.otherSide) ?? [];
-    const algorithms = section.algorithms.map((c) => {
-        const same = isCase(c) && noted.find(({ name }) => name === c.name);
-        if (!same) return c;
-        const others = [c.alg, ...(c.alternatives ?? [])].filter((alg) => moves(alg) !== moves(same.alg));
-        const setup = same.setup ?? invertAlg(same.alg);
-        return { ...c, alg: same.alg, setup, alternatives: [...new Set(others.map((alg) => fromSetup(setup, alg)))] };
-    });
-    return { ...section, algorithms };
 }
