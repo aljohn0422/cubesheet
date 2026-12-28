@@ -51,11 +51,11 @@
     </ul>
 
     <div class="ruled-frame">
-        <div class="ruled-grid grid md:grid-cols-[6rem_repeat(3,minmax(0,1fr))]">
+        <div class="ruled-grid grid md:grid-cols-[5rem_repeat(3,minmax(0,1fr))]">
             {#each note.rows as row, r (row.right)}
-                <div class="flex flex-col items-center justify-center gap-2 bg-soft px-2 text-center max-md:hidden">
+                <div class="relative flex items-center justify-center bg-soft max-md:hidden">
                     <CaseDiagram setup={presentCase(row.cases[0]).main.setup} stage="ll" size={56} only={RIGHT_SIDE} />
-                    <p class="text-balance text-xs font-semibold text-fg">{row.says}</p>
+                    <span class="sr-only">{row.says}</span>
                 </div>
                 {#each row.cases as c, column (c.name)}
                     {@const line = presentCase(c).main}
