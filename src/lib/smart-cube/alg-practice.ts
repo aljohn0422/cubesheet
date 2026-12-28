@@ -129,10 +129,6 @@ export class AlgPractice {
         return this.#main.steps[this.#main.at];
     }
 
-    get started(): boolean {
-        return this.#main.at > 0 || this.#main.turned.size > 0 || this.#main.extra.length > 0;
-    }
-
     get undo(): FaceTurn[] {
         return this.#main.extra.map(({ face, quarters }) => ({ face, quarters: signed(-quarters) })).reverse();
     }

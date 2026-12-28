@@ -30,8 +30,6 @@
             left: practice.left?.map((turn) => ({ ...turn, face: practice.playerFace(turn.face) })) ?? null,
             times: practice.times,
             streak: practice.streak,
-            started: practice.started,
-            insideSlice: practice.insideSlice,
         };
     }
 
@@ -52,9 +50,7 @@
         }
         if (off) return mistaken === "reversed" ? "轉反了，先轉回來" : "轉錯了，先轉回來";
         if (last === "finished") return shown.streak > 0 ? "做對了！再來一次" : "完成了！再一次，試試看都不轉錯";
-        if (last === "undone") return "很好，繼續";
-        if (shown.insideSlice) return "繼續把這一步轉完";
-        return shown.started ? "下一步" : "第一步";
+        return "";
     });
 
     function refresh() {
@@ -119,26 +115,31 @@
 {:else}
     <p class="alg flex flex-wrap justify-center gap-x-1 gap-y-1 text-lg" data-testid="practice-alg">
         {#each tokens as token, i}
-            <span
-                class="rounded-md px-1.5 {shown.step.tokens.includes(i)
-                    ? off
-                        ? 'text-errata underline decoration-2 underline-offset-4'
-                        : 'bg-brand'
-                    : i < shown.at
-                      ? 'text-fg-2'
-                      : ''}">{token}</span
+            {@const [, open, move, close] = /^(\(*)(.*?)(\)*)$/.exec(token)!}
+            <span class="whitespace-nowrap"
+                >{open}<span
+                    class="rounded-md px-1.5 {shown.step.tokens.includes(i)
+                        ? off
+                            ? 'text-errata underline decoration-2 underline-offset-4'
+                            : 'bg-brand'
+                        : i < shown.at
+                          ? 'text-fg-2'
+                          : ''}"
+                    data-current={shown.step.tokens.includes(i) || undefined}>{move}</span
+                >{close}</span
             >
         {/each}
     </p>
 
-    <div
-        class="rounded-lg px-4 py-3 text-center {off ? 'bg-errata text-white' : last === 'finished' ? 'bg-brand-soft' : 'bg-soft'}"
-        role="status"
-        data-testid="practice-notice"
-    >
-        <p class="text-sm font-semibold">{notice}</p>
-        {#if shown.undo.length <= MAX_UNDO}
-            <p class="mt-0.5 text-balance text-xl font-semibold leading-8">{words}</p>
+    <div class="flex min-h-11 items-center justify-center" role="status" data-testid="practice-notice">
+        {#if notice}
+            <p
+                class="w-full text-balance rounded-lg px-4 py-2 text-center font-semibold {off
+                    ? 'bg-errata text-white'
+                    : 'bg-brand-soft'}"
+            >
+                {notice}
+            </p>
         {/if}
     </div>
 
