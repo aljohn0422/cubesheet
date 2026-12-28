@@ -211,3 +211,89 @@ void main() {
     color = vec4(0.0, 0.0, 0.0, 0.4 * strength * shadow * edge.x * edge.y);
 }
 `;
+
+export const ARROW_VERTEX_SHADER = `#version 300 es
+in vec2 corner;
+uniform vec4 body;
+uniform vec3 axis;
+uniform vec3 fromFace;
+uniform vec3 toFace;
+uniform float layer;
+uniform float scale;
+uniform float reach;
+uniform float cameraDistance;
+uniform float zoom;
+uniform float lift;
+out vec2 at;
+${TURN}
+const float SURFACE = 1.53;
+const float BEND = 0.12;
+
+vec3 alongSurface(float s) {
+    float arc = BEND * 0.7854;
+    float angle = clamp(s, -arc, arc) / BEND + 0.7854;
+    vec3 place = (SURFACE - BEND) * (fromFace + toFace) + BEND * (cos(angle) * fromFace + sin(angle) * toFace);
+    return place - max(s - arc, 0.0) * fromFace - max(-s - arc, 0.0) * toFace;
+}
+
+void main() {
+    float along = corner.x * (reach + 0.12 * scale);
+    float across = corner.y * 0.6 * scale;
+    vec3 world = turn(body, alongSurface(along) + axis * (layer + across));
+    at = vec2(along, across) / scale;
+    float depth = cameraDistance - world.z;
+    float near = cameraDistance - 4.0;
+    float far = cameraDistance + 4.0;
+    gl_Position = vec4(world.x * zoom, world.y * zoom + lift * depth, (depth * (far + near) - 2.0 * far * near) / (far - near), depth);
+}
+`;
+
+export const ARROW_FRAGMENT_SHADER = `#version 300 es
+precision highp float;
+in vec2 at;
+uniform float reach;
+uniform float scale;
+uniform float heads;
+out vec4 color;
+const float HEAD_LENGTH = 0.6;
+const float HEAD_WIDTH = 0.38;
+const float SHAFT = 0.14;
+const float OUTLINE = 0.065;
+
+float head(vec2 p, float tip) {
+    vec2 slope = normalize(vec2(HEAD_WIDTH, HEAD_LENGTH));
+    return max(dot(vec2(p.x - tip, abs(p.y)), slope), tip - HEAD_LENGTH - p.x);
+}
+
+void main() {
+    float tip = reach / scale;
+    float end = tip - HEAD_LENGTH * (heads > 1.5 ? 1.6 : 0.9);
+    vec2 d = abs(at - vec2((end - tip) * 0.5, 0.0)) - vec2((end + tip) * 0.5, SHAFT);
+    float distance = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
+    distance = min(distance, head(at, tip));
+    if (heads > 1.5) distance = min(distance, head(at, tip - HEAD_LENGTH * 0.8));
+    float blur = max(fwidth(distance), 0.001);
+    float ink = 1.0 - smoothstep(-blur, blur, distance);
+    float shown = 1.0 - smoothstep(-blur, blur, distance - OUTLINE);
+    color = vec4(mix(vec3(1.0), vec3(0.09, 0.09, 0.11), ink) * shown, shown);
+}
+`;
+
+export const FADE_VERTEX_SHADER = `#version 300 es
+out vec2 at;
+void main() {
+    at = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0;
+    gl_Position = vec4(at * 2.0 - 1.0, 0.0, 1.0);
+}
+`;
+
+export const FADE_FRAGMENT_SHADER = `#version 300 es
+precision highp float;
+in vec2 at;
+uniform sampler2D before;
+uniform float share;
+out vec4 color;
+void main() {
+    color = texture(before, at) * share;
+}
+`;
