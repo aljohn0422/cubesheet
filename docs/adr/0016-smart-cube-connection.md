@@ -17,10 +17,12 @@ We want a smart cube to drive the site. The cube at hand is a QiYi M Pro V3 AI, 
   2. a guess from the name: its last four hex digits are the end of the address, and known cubes start with `CC:A2:00:00`, `CC:A3:00:00`, `CC:A3:00:01` or `CC:A6:00:00` depending on model and batch. `CC:A3:00:00` is tried first, then every other `CC:A?:00:00` and `CC:A?:00:01`, one second each;
   3. an address typed by the user.
 - **Every hello reply and state message is acknowledged** with its opcode and timestamp. A state message also lists earlier turns, and those newer than the last timestamp seen are recovered. A resent message has the same timestamp and adds no turn.
+- **Cubes that have connected are saved** (`saved-cubes.ts`, `localStorage`) with their name, a label, the address and the gyro mount. The Bluetooth name identifies a cube, since browsers can change `device.id`. Connecting to a saved cube skips the search for its address. Where the browser has `getDevices`, it also skips the device picker; elsewhere the picker lists only that cube. Removing a cube also gives back the browser's Bluetooth permission where it can.
 - Writes are queued, because Web Bluetooth rejects overlapping GATT operations.
 
 ## Consequences
 
+- Saved cubes belong to one browser and one site address, so each Vercel preview address starts with an empty list.
 - On desktop Chrome, `watchAdvertisements` needs the flag `enable-experimental-web-platform-features`. The page explains how to turn it on when it is missing.
 - Needs HTTPS or localhost, and Chrome or Edge on a computer or Android, or Bluefy on iOS. Safari and Firefox have no Web Bluetooth.
 - The cube accepts one connection at a time, so the phone app must be closed.

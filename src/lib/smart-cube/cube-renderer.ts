@@ -1,4 +1,5 @@
-import { CUBE_COLORS } from "$lib/cube-colors";
+import { FACELET_FACES, PIECES, roundedCube, type Piece } from "./cube-geometry";
+import { FRAGMENT_SHADER, VERTEX_SHADER } from "./cube-shaders";
 import {
     angleBetween,
     blend,
@@ -6,20 +7,10 @@ import {
     fromAxisAngle,
     IDENTITY,
     multiply,
-    rotate,
-    type Face,
     type Quat,
     type Vec3,
 } from "./orientation";
 import { parseMove } from "./scramble-tracker";
-
-interface Tile {
-    face: Face;
-    index: number;
-    center: Vec3;
-    right: Vec3;
-    down: Vec3;
-}
 
 interface Turn {
     axis: number;
@@ -28,81 +19,107 @@ interface Turn {
     start: number;
 }
 
-const FACE_ORDER: Face[] = ["U", "R", "F", "D", "L", "B"];
-const FACE_FRAMES: Record<Face, { right: Vec3; down: Vec3 }> = {
-    U: { right: [1, 0, 0], down: [0, 0, 1] },
-    R: { right: [0, 0, -1], down: [0, -1, 0] },
-    F: { right: [1, 0, 0], down: [0, -1, 0] },
-    D: { right: [1, 0, 0], down: [0, 0, -1] },
-    L: { right: [0, 0, 1], down: [0, -1, 0] },
-    B: { right: [-1, 0, 0], down: [0, -1, 0] },
+const PLASTIC: Record<string, Vec3> = {
+    U: [0.925, 0.93, 0.94],
+    R: [0.9, 0.1, 0.14],
+    F: [0.03, 0.7, 0.27],
+    D: [1, 0.87, 0],
+    L: [1, 0.46, 0],
+    B: [0.02, 0.36, 0.86],
 };
-const COLORS: Record<string, string> = {
-    U: CUBE_COLORS.white,
-    R: CUBE_COLORS.red,
-    F: CUBE_COLORS.green,
-    D: CUBE_COLORS.yellow,
-    L: CUBE_COLORS.orange,
-    B: CUBE_COLORS.blue,
-};
+const CORE_COLOR: Vec3 = [0.13, 0.13, 0.15];
 
 const CAMERA_DISTANCE = 11;
-const VIEW = multiply(fromAxisAngle([1, 0, 0], 0.52), fromAxisAngle([0, 1, 0], -0.56));
-const LIGHT: Vec3 = [-0.33, 0.8, 0.5];
-const BODY_HALF = 1.47;
-const TILE_HALF = 0.455;
-const TILE_RADIUS = 0.15;
-const TILE_HEIGHT = 1.5;
-const BODY_COLOR = "#26262b";
-const TURN_MS = 130;
+const ZOOM = 3.6;
+const VIEW = multiply(fromAxisAngle([1, 0, 0], 0.65), fromAxisAngle([0, 1, 0], -0.52));
+const PIECE_HALF = 0.497;
+const PIECE_RADIUS = 0.105;
+const ROUND_STEPS = 5;
+const CORE_SIZE = 1.4;
+const TURN_MS = 180;
 const FOLLOW_MS = 45;
 const STILL = 0.0005;
 
-const add = (a: Vec3, b: Vec3, scale: number): Vec3 => [
-    a[0] + b[0] * scale,
-    a[1] + b[1] * scale,
-    a[2] + b[2] * scale,
-];
-const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-
-const TILES: Tile[] = FACE_ORDER.flatMap((face, f) =>
-    Array.from({ length: 9 }, (_, i) => {
-        const { right, down } = FACE_FRAMES[face];
-        const lifted = add([0, 0, 0], FACE_NORMALS[face], TILE_HEIGHT);
-        const center = add(add(lifted, right, (i % 3) - 1), down, Math.floor(i / 3) - 1);
-        return { face, index: f * 9 + i, center, right, down };
-    }),
-);
-
-function shade(hex: string, light: number): string {
-    const channels = [1, 3, 5].map((at) => Math.round(Math.min(255, parseInt(hex.slice(at, at + 2), 16) * light)));
-    return `rgb(${channels.join(",")})`;
+function compile(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
+    const shader = gl.createShader(type)!;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    return shader;
 }
 
-const axisVector = (axis: number, length: number): Vec3 =>
-    [0, 1, 2].map((i) => (i === axis ? length : 0)) as Vec3;
+function link(gl: WebGL2RenderingContext): WebGLProgram {
+    const program = gl.createProgram();
+    gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, VERTEX_SHADER));
+    gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER));
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) {
+        throw new Error(gl.getProgramInfoLog(program) ?? "Shader failed");
+    }
+    return program;
+}
+
+function addMesh(gl: WebGL2RenderingContext, program: WebGLProgram, mesh: Float32Array) {
+    const array = gl.createVertexArray();
+    gl.bindVertexArray(array);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.STATIC_DRAW);
+    ["position", "normal"].forEach((name, i) => {
+        const location = gl.getAttribLocation(program, name);
+        gl.enableVertexAttribArray(location);
+        gl.vertexAttribPointer(location, 3, gl.FLOAT, false, 24, i * 12);
+    });
+    return { array, count: mesh.length / 6 };
+}
+
+const axisVector = (axis: number): Vec3 => [0, 1, 2].map((i) => (i === axis ? 1 : 0)) as Vec3;
 
 export class CubeRenderer {
-    #context: CanvasRenderingContext2D;
+    #gl: WebGL2RenderingContext;
+    #piece!: ReturnType<typeof addMesh>;
+    #core!: ReturnType<typeof addMesh>;
+    #uniform!: (name: string) => WebGLUniformLocation | null;
     #facelets: string;
     #target: Quat = IDENTITY;
     #shown: Quat = IDENTITY;
     #turn: Turn | null = null;
-    #size = 0;
     #dirty = true;
     #lastFrame = 0;
     #calm: boolean;
 
-    constructor(canvas: HTMLCanvasElement, facelets: string, calm: boolean) {
-        this.#context = canvas.getContext("2d")!;
+    constructor(gl: WebGL2RenderingContext, facelets: string, calm: boolean) {
+        this.#gl = gl;
         this.#facelets = facelets;
         this.#calm = calm;
+        this.setUp();
+    }
+
+    setUp() {
+        const gl = this.#gl;
+        const program = link(gl);
+        const locations = new Map<string, WebGLUniformLocation | null>();
+        this.#uniform = (name) => {
+            if (!locations.has(name)) locations.set(name, gl.getUniformLocation(program, name));
+            return locations.get(name)!;
+        };
+        gl.useProgram(program);
+        this.#piece = addMesh(gl, program, roundedCube(PIECE_HALF, PIECE_RADIUS, ROUND_STEPS));
+        this.#core = addMesh(gl, program, roundedCube(1, 0.999, 12));
+        gl.enable(gl.DEPTH_TEST);
+        gl.enable(gl.CULL_FACE);
+        gl.uniform1f(this.#uniform("cameraDistance"), CAMERA_DISTANCE);
+        gl.uniform1f(this.#uniform("zoom"), ZOOM);
+        gl.uniform3fv(this.#uniform("core"), CORE_COLOR);
+        gl.uniform3fv(
+            this.#uniform("faceNormals"),
+            FACELET_FACES.flatMap((face) => FACE_NORMALS[face]),
+        );
+        this.#dirty = true;
     }
 
     resize(cssSize: number, ratio: number) {
-        const { canvas } = this.#context;
+        const { canvas } = this.#gl;
         canvas.width = canvas.height = Math.round(cssSize * ratio);
-        this.#size = canvas.width;
+        this.#gl.viewport(0, 0, canvas.width, canvas.height);
         this.#dirty = true;
     }
 
@@ -129,7 +146,7 @@ export class CubeRenderer {
     #angle(now: number): number {
         if (!this.#turn) return 0;
         const progress = Math.min(1, Math.max(0, (now - this.#turn.start) / TURN_MS));
-        return this.#turn.from * (1 - progress) ** 3;
+        return this.#turn.from * (1 - progress) ** 2;
     }
 
     frame(now: number) {
@@ -143,105 +160,45 @@ export class CubeRenderer {
             this.#dirty = true;
             if (now - this.#turn.start >= TURN_MS) this.#turn = null;
         }
-        if (!this.#dirty || this.#size === 0) return;
+        if (!this.#dirty || this.#gl.canvas.width === 0 || this.#gl.isContextLost()) return;
         this.#dirty = false;
         this.#draw(now);
     }
 
     #draw(now: number) {
-        const context = this.#context;
-        context.clearRect(0, 0, this.#size, this.#size);
+        const gl = this.#gl;
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         const view = multiply(VIEW, this.#shown);
-        if (!this.#turn) {
-            this.#drawSlab(view, 0, -1, 1);
-            return;
-        }
-        const { axis, layer } = this.#turn;
-        const turning = multiply(view, fromAxisAngle(axisVector(axis, 1), this.#angle(now)));
-        const cameraSide = rotate(view, axisVector(axis, layer))[2] * CAMERA_DISTANCE > 0.5;
-        const still = () => this.#drawSlab(view, axis, layer > 0 ? -1 : 0, layer > 0 ? 0 : 1);
-        const moving = () => this.#drawSlab(turning, axis, layer, layer);
-        for (const part of cameraSide ? [still, moving] : [moving, still]) part();
-    }
+        this.#drawCore(view);
 
-    #project([x, y, z]: Vec3): [number, number] {
-        const scale = (this.#size * 1.83) / (CAMERA_DISTANCE - z);
-        return [this.#size / 2 + x * scale, this.#size / 2 - y * scale];
-    }
-
-    #facesCamera(normal: Vec3, point: Vec3): boolean {
-        return dot(normal, [-point[0], -point[1], CAMERA_DISTANCE - point[2]]) > 0;
-    }
-
-    #drawSlab(view: Quat, axis: number, first: number, last: number) {
-        const low = [-BODY_HALF, -BODY_HALF, -BODY_HALF];
-        const high = [BODY_HALF, BODY_HALF, BODY_HALF];
-        if (first > -1) low[axis] = first - 0.5;
-        if (last < 1) high[axis] = last + 0.5;
-
-        for (const face of FACE_ORDER) this.#drawBodyFace(view, face, low, high);
-        for (const tile of TILES) {
-            const layer = Math.max(-1, Math.min(1, Math.round(tile.center[axis])));
-            if (layer >= first && layer <= last) this.#drawTile(view, tile);
+        const turn = this.#turn;
+        const turning = turn ? multiply(view, fromAxisAngle(axisVector(turn.axis), this.#angle(now))) : view;
+        gl.bindVertexArray(this.#piece.array);
+        gl.uniform1f(this.#uniform("size"), 1);
+        for (const piece of PIECES) {
+            const moves = turn !== null && piece.position[turn.axis] === turn.layer;
+            this.#drawPiece(piece, moves ? turning : view);
         }
     }
 
-    #drawBodyFace(view: Quat, face: Face, low: number[], high: number[]) {
-        const normal = FACE_NORMALS[face];
-        const { right, down } = FACE_FRAMES[face];
-        const corners = [
-            [-1, -1],
-            [1, -1],
-            [1, 1],
-            [-1, 1],
-        ].map(([u, v]) => {
-            const direction = add(add(normal, right, u), down, v);
-            return rotate(view, direction.map((part, i) => (part > 0 ? high[i] : low[i])) as Vec3);
-        });
-        if (!this.#facesCamera(rotate(view, normal), corners[0])) return;
-        const context = this.#context;
-        context.beginPath();
-        corners.forEach((corner) => context.lineTo(...this.#project(corner)));
-        context.closePath();
-        context.fillStyle = context.strokeStyle = BODY_COLOR;
-        context.lineJoin = "round";
-        context.lineWidth = this.#size * 0.014;
-        context.fill();
-        context.stroke();
+    #drawCore(view: Quat) {
+        const gl = this.#gl;
+        gl.bindVertexArray(this.#core.array);
+        gl.uniform4fv(this.#uniform("rotation"), view);
+        gl.uniform3f(this.#uniform("offset"), 0, 0, 0);
+        gl.uniform1f(this.#uniform("size"), CORE_SIZE);
+        gl.uniform4fv(this.#uniform("plastics"), new Float32Array(24));
+        gl.drawArrays(gl.TRIANGLES, 0, this.#core.count);
     }
 
-    #drawTile(view: Quat, tile: Tile) {
-        const normal = rotate(view, FACE_NORMALS[tile.face]);
-        const center = rotate(view, tile.center);
-        if (!this.#facesCamera(normal, center)) return;
-        const right = rotate(view, tile.right);
-        const down = rotate(view, tile.down);
-        const at = (u: number, v: number) => this.#project(add(add(center, right, u), down, v));
-
-        const context = this.#context;
-        const inner = TILE_HALF - TILE_RADIUS;
-        context.beginPath();
-        context.moveTo(...at(-inner, -TILE_HALF));
-        for (const [u, v] of [
-            [1, -1],
-            [1, 1],
-            [-1, 1],
-            [-1, -1],
-        ]) {
-            const alongFirst = u * v < 0;
-            const enter = alongFirst ? at(u * inner, v * TILE_HALF) : at(u * TILE_HALF, v * inner);
-            const leave = alongFirst ? at(u * TILE_HALF, v * inner) : at(u * inner, v * TILE_HALF);
-            context.lineTo(...enter);
-            context.quadraticCurveTo(...at(u * TILE_HALF, v * TILE_HALF), ...leave);
-        }
-        context.closePath();
-
-        const light = 0.88 + 0.15 * Math.max(0, dot(normal, LIGHT));
-        const color = COLORS[this.#facelets[tile.index]] ?? BODY_COLOR;
-        const gloss = context.createLinearGradient(...at(-TILE_HALF, -TILE_HALF), ...at(TILE_HALF, TILE_HALF));
-        gloss.addColorStop(0, shade(color, light * 1.07));
-        gloss.addColorStop(1, shade(color, light * 0.95));
-        context.fillStyle = gloss;
-        context.fill();
+    #drawPiece(piece: Piece, rotation: Quat) {
+        const gl = this.#gl;
+        const plastics = piece.facelets.flatMap((facelet) =>
+            facelet === null ? [0, 0, 0, 0] : [...(PLASTIC[this.#facelets[facelet]] ?? CORE_COLOR), 1],
+        );
+        gl.uniform4fv(this.#uniform("rotation"), rotation);
+        gl.uniform3fv(this.#uniform("offset"), piece.position);
+        gl.uniform4fv(this.#uniform("plastics"), plastics);
+        gl.drawArrays(gl.TRIANGLES, 0, this.#piece.count);
     }
 }

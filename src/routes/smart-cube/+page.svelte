@@ -2,7 +2,7 @@
     import { onMount } from "svelte";
     import { Bluetooth, Shuffle } from "lucide-svelte";
     import LiveCube from "$lib/components/smart-cube/live-cube.svelte";
-    import { canReadAdvertisements, QiyiConnection, requestQiyiCube } from "$lib/smart-cube/qiyi-connection";
+    import { canReadAdvertisements, QiyiConnection, requestQiyiCube, revokeCube } from "$lib/smart-cube/qiyi-connection";
     import {
         DEFAULT_MOUNT,
         findHold,
@@ -16,13 +16,22 @@
         type Quat,
     } from "$lib/smart-cube/orientation";
     import { normalizeMac, type CubeMessage } from "$lib/smart-cube/qiyi-protocol";
+    import {
+        changeCube,
+        forgetCube,
+        loadCubes,
+        MAX_LABEL_LENGTH,
+        rememberCube,
+        storeCubes,
+        type SavedCube,
+    } from "$lib/smart-cube/saved-cubes";
     import { ScrambleTracker, type ScrambleProgress } from "$lib/smart-cube/scramble-tracker";
     import { ScrambleQueue } from "$lib/timer/scrambles";
 
     type Status = "idle" | "connecting" | "need-mac" | "connected";
 
     const MAX_LOG = 500;
-    const MOUNT_KEY = "smart-cube-mount";
+    const OLD_MOUNT_KEY = "smart-cube-mount";
     const SOLVED = [..."URFDLB"].map((face) => face.repeat(9)).join("");
     const COLOR_NAMES: Record<Face, string> = { U: "白", R: "紅", F: "綠", D: "黃", L: "橘", B: "藍" };
 
@@ -39,6 +48,42 @@
     let copied = $state(false);
 
     let connection: QiyiConnection | null = null;
+    let attempt = 0;
+
+    let cubes = $state<SavedCube[]>([]);
+    let renaming = $state<string | null>(null);
+    let labelDraft = $state("");
+    let removing = $state<string | null>(null);
+    const label = $derived(cubes.find((saved) => saved.name === name)?.label ?? name);
+
+    function keepCubes(next: SavedCube[]) {
+        cubes = next;
+        if (!storeCubes(next)) problem = "瀏覽器不讓這個網頁儲存資料，下次要重新連線。";
+    }
+
+    function startRename(saved: SavedCube) {
+        removing = null;
+        renaming = saved.name;
+        labelDraft = saved.label;
+    }
+
+    function saveLabel(event: SubmitEvent) {
+        event.preventDefault();
+        if (renaming) keepCubes(changeCube(cubes, renaming, { label: labelDraft.trim() || renaming }));
+        renaming = null;
+    }
+
+    function removeCube(saved: SavedCube) {
+        if (status !== "idle" && saved.name === name) reset();
+        keepCubes(forgetCube(cubes, saved.name));
+        removing = null;
+        revokeCube(saved.name).catch((error) => write(`瀏覽器的藍牙授權沒有清掉：${error}`));
+    }
+
+    const lastUsedText = (time: number) =>
+        new Date(time).toLocaleDateString("zh-TW", { year: "numeric", month: "numeric", day: "numeric" });
+
+    const focusField = (node: HTMLInputElement) => node.select();
 
     let cube: LiveCube;
     const view = new ViewTracker(DEFAULT_MOUNT);
@@ -138,16 +183,12 @@
         view.calibrate(pose.quat, true);
         updateView();
         calibrated = true;
-        try {
-            localStorage.setItem(MOUNT_KEY, JSON.stringify(mount));
-        } catch {
-            write("瀏覽器不讓網頁儲存軸向，下次要重新設定");
-        }
+        keepCubes(changeCube(cubes, name, { mount }));
     }
 
-    function savedMount(): Mount | null {
+    function oldMount(): Mount | null {
         try {
-            return parseMount(localStorage.getItem(MOUNT_KEY));
+            return parseMount(localStorage.getItem(OLD_MOUNT_KEY));
         } catch {
             return null;
         }
@@ -156,8 +197,7 @@
     onMount(() => {
         supported = "bluetooth" in navigator;
         readsAdvertisements = canReadAdvertisements() || /Bluefy/i.test(navigator.userAgent);
-        const mount = savedMount();
-        if (mount) useMount(mount);
+        cubes = loadCubes();
         newScramble();
         return () => connection?.close();
     });
@@ -178,6 +218,7 @@
     }
 
     function reset() {
+        attempt++;
         connection?.close();
         connection = null;
         status = "idle";
@@ -200,20 +241,26 @@
             mac = found;
             status = "connected";
             write(`交握成功，MAC ${found}`);
+            const isNew = !cubes.some((saved) => saved.name === name);
+            const remembered = rememberCube(cubes, name, found, Date.now());
+            keepCubes(isNew ? changeCube(remembered, name, { mount: oldMount() }) : remembered);
+            useMount(cubes.find((saved) => saved.name === name)?.mount ?? DEFAULT_MOUNT);
         } else {
             status = "need-mac";
             write("魔方沒有回應任何 MAC");
         }
     }
 
-    async function connect() {
+    async function connect(saved: SavedCube | null) {
+        const current = ++attempt;
         problem = "";
         battery = null;
         mac = "";
         log = [];
         status = "connecting";
         try {
-            const device = await requestQiyiCube();
+            const device = await requestQiyiCube(saved?.name ?? null);
+            if (current !== attempt) return;
             name = device.name ?? "未命名";
             connection = new QiyiConnection(device, {
                 onmessage: receive,
@@ -225,9 +272,11 @@
                     problem = "魔方斷線了。";
                 },
             });
-            finishHandshake(await connection.open());
+            const known = saved ?? cubes.find((other) => other.name === name);
+            const found = await connection.open(known?.mac ?? null);
+            if (current === attempt) finishHandshake(found);
         } catch (error) {
-            fail(error);
+            if (current === attempt) fail(error);
         }
     }
 
@@ -264,18 +313,23 @@
 {:else}
     <div class="flex flex-wrap items-center gap-4">
         {#if status === "idle"}
-            <button type="button" class="button-brand" disabled={!supported} onclick={connect}>
+            <button
+                type="button"
+                class={cubes.length > 0 ? "button-alt" : "button-brand"}
+                disabled={!supported}
+                onclick={() => connect(null)}
+            >
                 <Bluetooth class="size-4" aria-hidden="true" />
-                連線
+                {cubes.length > 0 ? "連接新的魔方" : "連線"}
             </button>
         {:else}
-            <button type="button" class="button-alt" onclick={reset} disabled={status === "connecting"}>中斷連線</button>
+            <button type="button" class="button-alt" onclick={reset}>{status === "connecting" ? "取消" : "中斷連線"}</button>
         {/if}
         <p class="text-sm text-fg-2" role="status">
             {#if status === "connecting"}
-                連線中…
+                連線中，轉一下魔方喚醒它…
             {:else if status === "connected"}
-                已連上 {name}
+                已連上 {label}
             {:else if status === "need-mac"}
                 藍牙連上了，但魔方沒有回應
             {:else}
@@ -285,7 +339,7 @@
     </div>
 {/if}
 
-{#if supported && !readsAdvertisements && status !== "connected"}
+{#if supported && !readsAdvertisements && cubes.length === 0 && status !== "connected"}
     <div class="mt-6 rounded-lg bg-soft px-4 py-3 text-sm leading-6">
         <p class="font-semibold">這個瀏覽器還讀不到魔方的位址，只能用猜的</p>
         <ol class="mt-1 list-decimal pl-5">
@@ -315,6 +369,49 @@
         </label>
         <button type="submit" class="button-alt">再試一次</button>
     </form>
+{/if}
+
+{#if supported && cubes.length > 0 && (status === "idle" || status === "connected")}
+    <details class="mt-6" open={status === "idle"}>
+        <summary class="cursor-pointer text-sm font-semibold leading-6">我的魔方</summary>
+        <ul class="mt-2 divide-y divide-divider rounded-xl border border-divider" data-testid="cubes">
+            {#each cubes as saved (saved.name)}
+                <li class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
+                    {#if renaming === saved.name}
+                        <form class="flex min-w-0 flex-1 flex-wrap items-center gap-2" onsubmit={saveLabel}>
+                            <input
+                                class="min-h-11 min-w-0 flex-1 rounded-lg border border-line px-3"
+                                aria-label="魔方名稱"
+                                bind:value={labelDraft}
+                                maxlength={MAX_LABEL_LENGTH}
+                                autocomplete="off"
+                                use:focusField
+                            />
+                            <button type="submit" class="button-outline">儲存</button>
+                            <button type="button" class="button-outline" onclick={() => (renaming = null)}>取消</button>
+                        </form>
+                    {:else}
+                        <div class="min-w-40 flex-1">
+                            <p class="break-words font-semibold leading-6">{saved.label}</p>
+                            <p class="text-xs leading-5 text-fg-2">
+                                {saved.label === saved.name ? "" : `${saved.name}・`}{lastUsedText(saved.lastUsed)} 用過
+                            </p>
+                        </div>
+                        {#if removing === saved.name}
+                            <button type="button" class="button-outline text-errata" onclick={() => removeCube(saved)}>確定移除</button>
+                            <button type="button" class="button-outline" onclick={() => (removing = null)}>取消</button>
+                        {:else}
+                            {#if status === "idle"}
+                                <button type="button" class="button-brand" onclick={() => connect(saved)}>連線</button>
+                            {/if}
+                            <button type="button" class="button-outline" onclick={() => startRename(saved)}>改名</button>
+                            <button type="button" class="button-outline" onclick={() => (removing = saved.name)}>移除</button>
+                        {/if}
+                    {/if}
+                </li>
+            {/each}
+        </ul>
+    </details>
 {/if}
 
 <div class="mt-8 flex items-start gap-3 rounded-lg bg-soft py-1.5 pl-4 pr-1.5">

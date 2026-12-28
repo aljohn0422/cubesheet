@@ -7,6 +7,7 @@
 
     let canvas: HTMLCanvasElement;
     let renderer: CubeRenderer | null = null;
+    let failed = $state(false);
 
     export function orient(quat: Quat) {
         if (renderer) renderer.orientation = quat;
@@ -18,8 +19,17 @@
 
     onMount(() => {
         const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const cube = new CubeRenderer(canvas, facelets, calm);
+        const gl = canvas.getContext("webgl2", { antialias: true, alpha: true });
+        if (!gl) {
+            failed = true;
+            return;
+        }
+        const cube = new CubeRenderer(gl, facelets, calm);
         renderer = cube;
+        const keepContext = (event: Event) => event.preventDefault();
+        const restore = () => cube.setUp();
+        canvas.addEventListener("webglcontextlost", keepContext);
+        canvas.addEventListener("webglcontextrestored", restore);
         const observer = new ResizeObserver(() => cube.resize(canvas.clientWidth, devicePixelRatio));
         observer.observe(canvas);
         let request = requestAnimationFrame(function draw(now) {
@@ -29,6 +39,8 @@
         return () => {
             cancelAnimationFrame(request);
             observer.disconnect();
+            canvas.removeEventListener("webglcontextlost", keepContext);
+            canvas.removeEventListener("webglcontextrestored", restore);
             renderer = null;
         };
     });
@@ -37,3 +49,6 @@
 <div role="img" aria-label={label}>
     <canvas bind:this={canvas} class="mx-auto block aspect-square w-full max-w-[26rem]" aria-hidden="true"></canvas>
 </div>
+{#if failed}
+    <p class="text-center text-sm text-fg-2">這個瀏覽器沒有開啟 WebGL，無法顯示立體方塊。</p>
+{/if}

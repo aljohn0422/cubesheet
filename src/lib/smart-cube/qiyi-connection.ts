@@ -21,12 +21,25 @@ export interface QiyiEvents {
     onlog(line: string): void;
 }
 
-export function requestQiyiCube(): Promise<BluetoothDevice> {
+async function findGrantedCube(name: string): Promise<BluetoothDevice | null> {
+    if (typeof navigator.bluetooth.getDevices !== "function") return null;
+    const devices = await navigator.bluetooth.getDevices().catch(() => []);
+    return devices.find((device) => device.name === name) ?? null;
+}
+
+export async function requestQiyiCube(savedName: string | null): Promise<BluetoothDevice> {
+    const granted = savedName && (await findGrantedCube(savedName));
+    if (granted) return granted;
     return navigator.bluetooth.requestDevice({
-        filters: [{ namePrefix: "QY-" }, { namePrefix: "XMD-" }],
+        filters: savedName ? [{ name: savedName }] : [{ namePrefix: "QY-" }, { namePrefix: "XMD-" }],
         optionalServices: [SERVICE],
         optionalManufacturerData: [COMPANY_ID],
     });
+}
+
+export async function revokeCube(name: string): Promise<void> {
+    const device = await findGrantedCube(name);
+    await device?.forget?.();
 }
 
 function toHex(bytes: Uint8Array): string {
@@ -78,6 +91,7 @@ export class QiyiConnection {
     #writes: Promise<void> = Promise.resolve();
     #lastTimestamp = 0;
     #replied = false;
+    #closed = false;
     #settleReply: (() => void) | null = null;
 
     constructor(device: BluetoothDevice, events: QiyiEvents) {
@@ -85,12 +99,11 @@ export class QiyiConnection {
         this.#events = events;
     }
 
-    async open(): Promise<string | null> {
+    async open(savedMac: string | null): Promise<string | null> {
         const name = this.#device.name ?? "";
         this.#events.onlog(`裝置：${name}`);
-        this.#events.onlog(`瀏覽器能讀廣播：${canReadAdvertisements() ? "可以" : "不行"}`);
-        const advertised = await readAdvertisedMac(this.#device);
-        this.#events.onlog(advertised ? `廣播裡的 MAC：${advertised}` : "讀不到廣播裡的 MAC，改用名稱推算");
+        const known = savedMac ?? (await this.#readMac());
+        if (this.#closed) return null;
 
         this.#device.addEventListener("gattserverdisconnected", this.#onDisconnected);
         const server = await this.#device.gatt!.connect();
@@ -102,7 +115,14 @@ export class QiyiConnection {
         this.#characteristic = characteristic;
         this.#events.onlog("已訂閱 fff6 通知");
 
-        return this.handshake([...new Set([...(advertised ? [advertised] : []), ...guessMacs(name)])]);
+        return this.handshake([...new Set([...(known ? [known] : []), ...guessMacs(name)])]);
+    }
+
+    async #readMac(): Promise<string | null> {
+        this.#events.onlog(`瀏覽器能讀廣播：${canReadAdvertisements() ? "可以" : "不行"}`);
+        const advertised = await readAdvertisedMac(this.#device);
+        this.#events.onlog(advertised ? `廣播裡的 MAC：${advertised}` : "讀不到廣播裡的 MAC，改用名稱推算");
+        return advertised;
     }
 
     async handshake(macs: string[]): Promise<string | null> {
@@ -118,6 +138,7 @@ export class QiyiConnection {
     }
 
     close() {
+        this.#closed = true;
         this.#characteristic?.removeEventListener("characteristicvaluechanged", this.#onValue);
         this.#characteristic = null;
         this.#device.removeEventListener("gattserverdisconnected", this.#onDisconnected);
