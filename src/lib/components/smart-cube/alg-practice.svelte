@@ -7,7 +7,8 @@
     import { AlgPractice } from "$lib/smart-cube/alg-practice";
     import { algTokens, moveWords, readToken } from "$lib/smart-cube/alg-steps";
     import type { CubeMessage } from "$lib/smart-cube/qiyi-protocol";
-    import { smartCube, SOLVED } from "$lib/smart-cube/session.svelte";
+    import { SOLVED } from "$lib/smart-cube/faces";
+    import { smartCube } from "$lib/smart-cube/session.svelte";
     import { allowSound, playFinished, playRight, playWrong, restSound } from "$lib/smart-cube/sounds";
     import { practiceSettings } from "$lib/smart-cube/practice-settings.svelte";
 

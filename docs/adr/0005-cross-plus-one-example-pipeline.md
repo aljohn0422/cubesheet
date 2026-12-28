@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-25
-- Replaces comments in: `scripts/reco/fetch.mjs`, `scripts/reco/analyze.mjs`, `data/cross-plus-one.ts`, `cross1/cube-stage.svelte`, `cross1/watch.svelte`
+- Replaces comments in: `scripts/reco/fetch.mjs`, `scripts/reco/analyze.mjs`, `data/cross-plus-one.ts`, `cross/cube-stage.svelte`, `cross/watch.svelte`
 
 ## Context
 

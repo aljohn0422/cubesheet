@@ -17,8 +17,9 @@
     import type { CubeMessage } from "$lib/smart-cube/qiyi-protocol";
     import { MAX_LABEL_LENGTH, type SavedCube } from "$lib/smart-cube/saved-cubes";
     import { ScrambleTracker, type ScrambleProgress } from "$lib/smart-cube/scramble-tracker";
-    import { COLOR_NAMES, holdName, smartCube, SOLVED } from "$lib/smart-cube/session.svelte";
-    import { ScrambleQueue } from "$lib/timer/scrambles";
+    import { COLOR_NAMES, holdName, SOLVED } from "$lib/smart-cube/faces";
+    import { smartCube } from "$lib/smart-cube/session.svelte";
+    import { ScrambleQueue } from "$lib/scrambles";
 
     const MAX_UNDO = 4;
     const LOW_BATTERY = 15;

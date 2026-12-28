@@ -10,7 +10,7 @@ SvelteKit renders pages on the server first. Two dependencies cannot be evaluate
 
 ## Decisions
 
-- **cubing.js scramble generator** (`cubing/scramble`, used by 盲解練習) starts a Web Worker. It is loaded with a dynamic `import()` inside `onMount`, never imported at the top of a module.
+- **cubing.js scramble generator** (`cubing/scramble`) starts a Web Worker. `$lib/scrambles.ts` is the only place that loads it, with a dynamic `import()`, and pages ask for a scramble from `onMount` on. The timer, 智能魔方 and 盲解練習 take theirs from a `ScrambleQueue`, which makes the next one ahead of time. The cross trainer calls `randomScramble333` itself, because it throws away scrambles whose cross is too short.
 - **Worker bundle format:** that worker code-splits. Vite's default worker format is `iife`, which cannot code-split. So `vite.config.ts` sets `worker.format: "es"`.
 - **sr-visualizer** depends on svg.js, which reads `window` as soon as it is imported. `CubeImage` imports it dynamically inside an `$effect` ([0004](0004-client-side-2d-diagrams.md)).
 

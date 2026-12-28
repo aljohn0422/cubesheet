@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-25
-- Replaces comments in: `playerCard.svelte`, `cross1/cube-stage.svelte`, `cube/presets.ts`, `data/cross-plus-one.ts`, `app.css`
+- Replaces comments in: `playerCard.svelte`, `cross/cube-stage.svelte`, `cube/presets.ts`, `data/cross-plus-one.ts`, `app.css`
 
 ## Decisions
 

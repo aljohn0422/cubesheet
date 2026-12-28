@@ -5,7 +5,7 @@
     import { elapsed, HOLD_MS, REST, step, type Input, type Phase } from "$lib/timer/machine";
     import { localPrefs, type RecentWindow, type Theme } from "$lib/timer/prefs";
     import { IndexedDbRepository } from "$lib/timer/repository";
-    import { ScrambleQueue } from "$lib/timer/scrambles";
+    import { ScrambleQueue } from "$lib/scrambles";
     import { MAX_NAME_LENGTH, type EventId } from "$lib/timer/schema";
     import { formatMs, formatResult, formatSolve, result, trimmedIndexes } from "$lib/timer/stats";
     import { openTimerStore, type TimerStore } from "$lib/timer/store.svelte";

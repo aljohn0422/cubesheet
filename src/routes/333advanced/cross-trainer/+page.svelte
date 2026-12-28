@@ -2,10 +2,10 @@
     import { onMount, type Snippet } from "svelte";
     import type { Action } from "svelte/action";
     import { Eye, EyeOff, Pause, Play, RotateCcw, Shuffle, SkipForward, StepBack, StepForward } from "lucide-svelte";
-    import CubeStage from "$lib/components/cross1/cube-stage.svelte";
+    import CubeStage from "$lib/components/cross/cube-stage.svelte";
     import { Playback } from "$lib/components/cube/playback.svelte";
-    import PairCube from "$lib/components/cross1/pair-cube.svelte";
-    import PairSwatch from "$lib/components/cross1/pair-swatch.svelte";
+    import PairCube from "$lib/components/cross/pair-cube.svelte";
+    import PairSwatch from "$lib/components/cross/pair-swatch.svelte";
     import { PAIRS, crossMask, pairName } from "$lib/cross/pairs";
     import {
         MIN_CROSS_STM,
@@ -17,6 +17,7 @@
         type CrossSolutions,
         type XCross,
     } from "$lib/cross/solver";
+    import { randomScramble333 } from "$lib/scrambles";
 
     const CAMERA_DISTANCE = 6.67;
     const MOSAIC = ["bg-soft", "bg-mute", "bg-divider/70", "bg-white"];
@@ -117,14 +118,14 @@
     async function newScramble() {
         const id = ++latest;
         try {
-            const [{ randomScrambleForEvent }, solve] = await Promise.all([import("cubing/scramble"), loadCrossSolver()]);
-            let next: string;
-            let found: CrossSolutions;
-            do {
-                next = (await randomScrambleForEvent("333")).toString();
+            let [next, solve] = await Promise.all([randomScramble333(), loadCrossSolver()]);
+            if (id !== latest) return;
+            let found = solve(next);
+            while (found.stm < MIN_CROSS_STM) {
+                next = await randomScramble333();
                 if (id !== latest) return;
                 found = solve(next);
-            } while (found.stm < MIN_CROSS_STM);
+            }
             scramble = next;
             solutions = found;
             xcross = undefined;

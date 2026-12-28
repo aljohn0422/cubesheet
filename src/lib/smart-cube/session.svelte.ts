@@ -1,5 +1,6 @@
 import { canReadAdvertisements, QiyiConnection, requestQiyiCube, revokeCube } from "./qiyi-connection";
-import type { Face, Quat } from "./orientation";
+import { SOLVED } from "./faces";
+import type { Quat } from "./orientation";
 import { normalizeMac, type CubeMessage } from "./qiyi-protocol";
 import { changeCube, forgetCube, loadCubes, rememberCube, storeCubes, type SavedCube } from "./saved-cubes";
 
@@ -13,10 +14,6 @@ export interface SessionListener {
 }
 
 const MAX_LOG = 500;
-
-export const SOLVED = [..."URFDLB"].map((face) => face.repeat(9)).join("");
-export const COLOR_NAMES: Record<Face, string> = { U: "白", R: "紅", F: "綠", D: "黃", L: "橘", B: "藍" };
-export const holdName = (up: Face, front: Face) => `${COLOR_NAMES[up]}上${COLOR_NAMES[front]}前`;
 
 class SmartCubeSession {
     supported = $state<boolean | null>(null);

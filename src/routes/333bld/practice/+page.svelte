@@ -7,6 +7,7 @@
     import { doScramble } from "$lib/blindfold/cube";
     import { findCycle, findLetter, pieceLetterGroups } from "$lib/blindfold/cycles";
     import { randomRecognition, type RecogItem } from "$lib/blindfold/recognition";
+    import { ScrambleQueue } from "$lib/scrambles";
 
     type Mode = "scramble" | "pair" | "recognition";
     type PieceType = "edge" | "corner";
@@ -28,11 +29,11 @@
 
     let scramble = $state("");
     let failed = $state(false);
+    const queue = new ScrambleQueue();
 
     async function newScramble() {
         try {
-            const { randomScrambleForEvent } = await import("cubing/scramble");
-            scramble = (await randomScrambleForEvent("333")).toString();
+            scramble = await queue.take();
             failed = false;
         } catch {
             failed = true;

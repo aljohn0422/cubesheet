@@ -2,7 +2,7 @@
 
 - Status: Accepted. The pair checkbox row is superseded by [0010](0010-cross-trainer-pair-reveal.md); the shape of `solve`'s result, the order of the list and its length by [0011](0011-cross-trainer-rotation-ranking.md); the search and the load time by [0012](0012-cross-trainer-xcross.md).
 - Date: 2026-12-02
-- Replaces comments in: `lib/cross/solver.ts`, `lib/cross/pairs.ts`, `cross1/pair-swatch.svelte`, `333advanced/cross-trainer/+page.svelte`
+- Replaces comments in: `lib/cross/solver.ts`, `lib/cross/pairs.ts`, `cross/pair-swatch.svelte`, `333advanced/cross-trainer/+page.svelte`
 
 ## Context
 
