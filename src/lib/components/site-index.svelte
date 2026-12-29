@@ -1,8 +1,7 @@
 <script lang="ts">
     import { version } from "$app/environment";
     import { page } from "$app/state";
-    import { anchorHref } from "$lib/anchor";
-    import { navGroups } from "$lib/nav";
+    import { navGroups, notation } from "$lib/nav";
 
     let { onnavigate }: { onnavigate?: () => void } = $props();
 
@@ -23,7 +22,12 @@
             >
         </li>
         <li>
-            <a href={anchorHref("記號說明", "/")} onclick={onnavigate} class="nav-link {idle}">記號說明</a>
+            <a
+                href={notation.url}
+                onclick={onnavigate}
+                class="nav-link {isActive(notation.url) ? current : idle}"
+                aria-current={isActive(notation.url) ? "page" : undefined}>{notation.title}</a
+            >
         </li>
     </ul>
 

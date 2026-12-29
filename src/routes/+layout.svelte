@@ -18,7 +18,8 @@
     let { children } = $props();
 
     const current = $derived(findNav(page.url.pathname));
-    const wide = $derived(current?.item.wide === true);
+    const home = $derived(page.url.pathname === "/");
+    const wide = $derived(home || current?.item.wide === true);
     const fullscreen = $derived(current?.item.fullscreen === true);
     const documentTitle = $derived(
         current
@@ -161,7 +162,9 @@
                     </div>
                 {/if}
                 {@render children?.()}
-                <Pager />
+                {#if !home}
+                    <Pager />
+                {/if}
                 {#if current?.item.cards}
                     <CardSheet />
                 {/if}

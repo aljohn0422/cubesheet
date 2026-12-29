@@ -364,7 +364,7 @@
   ],
   "narrative": {
     "northStar": "The Framework Guide",
-    "overview": "**Creative North Star: \"The Framework Guide\"**\n\nThe notebook reads like a programming framework's documentation site, the VitePress default theme in light mode. A reader always knows where they are in the learning order and where to go next. The left sidebar tree lists every chapter grouped by puzzle, the right outline tracks the section in view, and previous/next pager cards at the foot of each page carry the learning order. The content itself is guide prose followed by case tables. There is no hero, no landing page and no decorative imagery. The home page is a documentation index: a page title, a summary, and tables of chapters.\n\nDensity is reference-grade but calm. One 688px reading column, generous section breaks (48px), hairline dividers in place of boxes, and soft grey panels in place of shadows. Algorithms are treated as code: monospace, semibold, on a soft code chip, so they read like the code samples in a framework guide. Brand yellow is a marker and a fill. It shows where you are (outline marker, active tab underline, selected row tint) and what to press (play, primary pill). It never carries text.\n\nThe world is light only. The retired ink-on-paper cheat-sheet world (black frame, display-size notation, Schibsted Grotesk) does not apply and none of its rules carry over.",
+    "overview": "**Creative North Star: \"The Framework Guide\"**\n\nThe notebook reads like a programming framework's documentation site, the VitePress default theme in light mode. A reader always knows where they are in the learning order and where to go next. The left sidebar tree lists every chapter grouped by puzzle, the right outline tracks the section in view, and previous/next pager cards at the foot of each page carry the learning order. The content itself is guide prose followed by case tables. There is no decorative imagery. The home page is a picture index of every chapter.\n\nDensity is reference-grade but calm. One 688px reading column, generous section breaks (48px), hairline dividers in place of boxes, and soft grey panels in place of shadows. Algorithms are treated as code: monospace, semibold, on a soft code chip, so they read like the code samples in a framework guide. Brand yellow is a marker and a fill. It shows where you are (outline marker, active tab underline, selected row tint) and what to press (play, primary pill). It never carries text.\n\nThe world is light only. The retired ink-on-paper cheat-sheet world (black frame, display-size notation, Schibsted Grotesk) does not apply and none of its rules carry over.",
     "keyCharacteristics": [
       "White ground, #f6f6f7 soft panels (sidebar, code chips, table heads), #e2e2e3 hairline dividers.",
       "Inter with Noto Sans TC for all prose; a system monospace for every formula.",
@@ -426,14 +426,14 @@
       "Do set every formula in the mono face at semibold: bare inside a case cell, on the Soft Panel code chip everywhere else.",
       "Do show growing collections as a data table with filter tabs and counts, search, sortable headers with `aria-sort`, and a height-capped scroll with a sticky head.",
       "Do keep every control at least 44px and every count in tabular numerals.",
-      "Do add pages through `navGroups` so the sidebar, home tables, pager and `<title>` stay in sync."
+      "Do add pages through `navGroups` so the sidebar, home page, pager and `<title>` stay in sync."
     ],
     "donts": [
       "Don't set text in #facc15 or put a yellow fill behind anything but Text Grey.",
       "Don't put a one-sided border bar on a rounded box; tips are a full tint.",
       "Don't put a code chip inside a case cell.",
       "Don't add shadows to anything that scrolls with the page.",
-      "Don't add a hero, a landing banner or decorative imagery; the home page is a documentation index.",
+      "Don't add a landing banner or decorative imagery; every picture on the home page leads to a chapter.",
       "Don't introduce interface chroma beyond the yellow family, or alter the WCA sticker colours.",
       "Don't bring back the ink-on-paper cheat-sheet frame, display-size notation or Schibsted Grotesk.",
       "Don't apply `PLAYER_MASKS` to puzzles other than 3x3."
