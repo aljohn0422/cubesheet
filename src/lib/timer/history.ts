@@ -1,5 +1,5 @@
 import type { Solve } from "./schema";
-import { averageAt, result, type Result } from "./stats";
+import { formatDay, formatResult, formatSolve, result, rollingAverage, trimmedIndexes, type Result } from "./stats";
 
 export interface Row {
     solve: Solve;
@@ -7,27 +7,70 @@ export interface Row {
     result: Result;
     ao5: Result | null;
     ao12: Result | null;
+    ao100: Result | null;
 }
 
-export type AverageSize = 5 | 12;
+export const AVERAGE_SIZES = [5, 12, 100] as const;
+export type AverageSize = (typeof AVERAGE_SIZES)[number];
 
 export function averageOf(row: Row, n: AverageSize): Result | null {
-    return n === 5 ? row.ao5 : row.ao12;
+    if (n === 5) return row.ao5;
+    return n === 12 ? row.ao12 : row.ao100;
 }
 
 export function isTime(r: Result | null): r is number {
     return typeof r === "number";
 }
 
-export function rollingAverage(results: readonly Result[], n: number): (Result | null)[] {
-    return results.map((_, i) => averageAt(results, i + 1 - n, i + 1));
-}
-
 export function history(solves: readonly Solve[]): Row[] {
     const results = solves.map(result);
     const ao5 = rollingAverage(results, 5);
     const ao12 = rollingAverage(results, 12);
-    return solves.map((solve, i) => ({ solve, number: i + 1, result: results[i], ao5: ao5[i], ao12: ao12[i] }));
+    const ao100 = rollingAverage(results, 100);
+    return solves.map((solve, i) => ({ solve, number: i + 1, result: results[i], ao5: ao5[i], ao12: ao12[i], ao100: ao100[i] }));
+}
+
+export function bestRow(rows: readonly Row[], of: (row: Row) => Result | null): Row | null {
+    let best: Row | null = null;
+    let fastest = Infinity;
+    for (const row of rows) {
+        const value = of(row);
+        if (!isTime(value) || value >= fastest) continue;
+        best = row;
+        fastest = value;
+    }
+    return best;
+}
+
+export interface Look {
+    n: AverageSize;
+    at: "now" | "best" | { id: string };
+}
+
+export interface AverageView {
+    title: string;
+    n: AverageSize;
+    value: Result;
+    made: { row: Row; trimmed: boolean }[];
+}
+
+export function averageView(rows: readonly Row[], look: Look): AverageView | null {
+    const { n, at } = look;
+    const end = at === "now" ? rows.at(-1) : at === "best" ? bestRow(rows, (row) => averageOf(row, n)) : rows.find((row) => row.solve.id === at.id);
+    const value = end ? averageOf(end, n) : null;
+    if (!end || value === null) return null;
+    const kept = rows.slice(end.number - n, end.number);
+    const trimmed = trimmedIndexes(kept.map((row) => row.result));
+    const name = at === "now" ? "目前 " : at === "best" ? "最佳 " : "";
+    return { title: `${name}ao${n}`, n, value, made: kept.map((row, i) => ({ row, trimmed: trimmed.has(i) })) };
+}
+
+export function averageText(view: AverageView): string {
+    const lines = view.made.map(({ row, trimmed }, i) => {
+        const time = formatSolve(row.solve);
+        return `${i + 1}. ${trimmed ? `(${time})` : time}   ${row.solve.scramble}`.trimEnd();
+    });
+    return [`ao${view.n}: ${formatResult(view.value)}`, formatDay(view.made[view.made.length - 1].row.solve.createdAt), "", ...lines].join("\n");
 }
 
 export type Filter = "all" | "favorite" | "penalty";

@@ -1,4 +1,4 @@
-import type { AverageSize } from "./history";
+import { AVERAGE_SIZES, type AverageSize } from "./history";
 
 export const SHOWS = ["newest", "fastest", "favorite", "penalty"] as const;
 export type Show = (typeof SHOWS)[number];
@@ -22,7 +22,7 @@ export function readPlace(search: string): Place {
         view: q.get("view") === "chart" ? "chart" : "list",
         show: SHOWS.find((s) => s === q.get("show")) ?? "newest",
         range: RANGES.find((r) => String(r) === q.get("range")) ?? "all",
-        average: q.get("average") === "5" ? 5 : 12,
+        average: AVERAGE_SIZES.find((n) => String(n) === q.get("average")) ?? 12,
         goal: Number.isInteger(goal) && goal > 0 && goal < 3600 ? goal * 1000 : null,
         solve: q.get("solve") || null,
     };

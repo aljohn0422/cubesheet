@@ -12,6 +12,7 @@ describe("the place on the results page", () => {
     it("comes back the same from its address", () => {
         const place: Place = { view: "chart", show: "penalty", range: 100, average: 5, goal: 12000, solve: "a-1" };
         expect(readPlace(placeSearch(place))).toEqual(place);
+        expect(readPlace(placeSearch({ ...place, average: 100 })).average).toBe(100);
     });
 
     it("falls back to the start for values it does not know", () => {
