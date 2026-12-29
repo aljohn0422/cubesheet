@@ -53,7 +53,7 @@
                     >
                         <CaseTrigger
                             {card}
-                            onopen={() => dialog.show({ title: c.name, line, card })}
+                            onopen={() => dialog.show({ title: c.name, line })}
                             label="{at.letter} {c.name}：{c.alg}"
                             class="absolute inset-0 transition-colors {at.memorise
                                 ? 'hover:bg-soft active:bg-mute'

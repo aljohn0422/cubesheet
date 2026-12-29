@@ -17,7 +17,7 @@
     const view = $derived(presentCase(item));
     const cardOf = (line: CaseLine) => set && { set, name, alg: line.alg };
     let dialog: CaseDialog;
-    const open = (line: CaseLine, title = name) => dialog.show({ title, line, card: cardOf(line) });
+    const open = (line: CaseLine, title = name) => dialog.show({ title, line });
     const listed = $derived(rows > 1 || view.alternatives.length > 0);
 </script>
 

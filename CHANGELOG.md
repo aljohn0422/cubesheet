@@ -10,6 +10,7 @@ The menu shows the version in `package.json` and the deployed commit. Raise the 
 
 | Version | Date | What changed |
 | --- | --- | --- |
+| 3.8.3 | 2026-12-29 | No flashcard button in the player dialog |
 | 3.8.2 | 2026-12-29 | Formula pages open faster, above all ZBLL on a phone |
 | 3.8.1 | 2026-12-29 | Quieter timer: the screen no longer turns black, red and green digits show when to let go, a shorter hold starts it |
 | 3.8.0 | 2026-12-29 | Flashcards: collect formulas in a basket, save them as a deck, practise them |
