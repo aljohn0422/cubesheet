@@ -6,8 +6,8 @@ type Point = [number, number];
 
 const DISTANCE = 15;
 const RIM = 0.6;
-const GAP = 0.1;
-const EDGE = 0.055;
+const GAP = 0.075;
+const EDGE = 0.042;
 const ROUNDING: Record<DiagramView, { sticker: number; body: number }> = {
     top: { sticker: 0.17, body: 0.16 },
     corner: { sticker: 0.15, body: 0.09 },
