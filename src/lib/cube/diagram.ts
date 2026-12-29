@@ -1,4 +1,4 @@
-import { faceletCorners, INNER_RADIUS } from "./cube-geometry";
+import { faceletCorners } from "./cube-geometry";
 import { degrees, FACE_NORMALS, FACES, fromAxisAngle, multiply, rotate, type Face, type Quat, type Vec3 } from "./orientation";
 
 export type DiagramView = "top" | "corner";
@@ -8,7 +8,6 @@ const DISTANCE = 15;
 const RIM = 0.6;
 const GAP = 0.09;
 const ROUNDING = 0.14;
-const SEAM = 0.015;
 const ARROW_LENGTH = 0.8;
 const HEAD_LENGTH = 0.3;
 const HEAD_WIDTH = 0.17;
@@ -44,26 +43,6 @@ function sticker(corners: Point[]): string {
     return `${path.join("")}Z`;
 }
 
-function plastic(view: Quat, facelet: number): string {
-    const corners = faceletCorners(facelet);
-    const [column, row] = [facelet % 3, Math.floor((facelet % 9) / 3)];
-    const inner = INNER_RADIUS[1 + Number(column !== 1) + Number(row !== 1)];
-    const point = (across: number, along: number) =>
-        project(view, corners[0].map((part, i) => part + (corners[1][i] - part) * across + (corners[3][i] - part) * along) as Vec3);
-    const path = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([right, down], i) => {
-        const [edgeAcross, edgeAlong] = [column === right * 2, row === down * 2];
-        const radius = edgeAcross || edgeAlong ? 0 : inner;
-        const [inAcross, inAlong] = [1 - right * 2, 1 - down * 2];
-        const across = right + (edgeAcross ? 0 : SEAM * inAcross);
-        const along = down + (edgeAlong ? 0 : SEAM * inAlong);
-        const ends = [point(across, along + inAlong * radius), point(across + inAcross * radius, along)];
-        if (i % 2) ends.reverse();
-        const start = `${i ? "L" : "M"}${at(ends[0])}`;
-        return radius ? `${start}Q${at(point(across, along))} ${at(ends[1])}` : start;
-    });
-    return `${path.join("")}Z`;
-}
-
 function rimCorners(view: Quat, face: Face, corners: Vec3[]): Point[] {
     const [x, y] = rotate(view, FACE_NORMALS[face]);
     return corners.map((corner, i) => {
@@ -82,18 +61,12 @@ function layOut(name: DiagramView) {
         if (name === "corner" || face === "D" || facelet % 9 > 2) return [];
         return [{ facelet, corners: rimCorners(view, face, corners) }];
     });
-    const faces = facing.map((face) => {
-        const first = FACES.indexOf(face) * 9;
-        const outer = [0, 2, 8, 6].map((i, corner) => project(view, faceletCorners(first + i)[corner]));
-        return { face, path: `M${outer.map(at).join("L")}Z` };
-    });
     const points = drawn.flatMap(({ corners }) => corners);
     const [xs, ys] = [0, 1].map((axis) => points.map((point) => point[axis]));
     const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
     const side = Math.max(right - left, bottom - top);
     const box = [(left + right - side) / 2, (top + bottom - side) / 2, side, side].map(number).join(" ");
-    const shape = (facelet: number, corners: Point[]) => (name === "corner" ? plastic(view, facelet) : sticker(corners));
-    return { box, faces, stickers: drawn.map(({ facelet, corners }) => ({ facelet, path: shape(facelet, corners) })) };
+    return { box, stickers: drawn.map(({ facelet, corners }) => ({ facelet, path: sticker(corners) })) };
 }
 
 const layouts: Partial<Record<DiagramView, ReturnType<typeof layOut>>> = {};

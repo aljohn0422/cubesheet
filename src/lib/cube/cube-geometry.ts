@@ -79,7 +79,7 @@ export function roundedCube(half: number, radius: number, roundSteps: number): F
 
 export const PIECE_HALF = 0.489;
 const EDGE_RADIUS = 0.05;
-export const INNER_RADIUS = [0, 0.36, 0.32, 0.13];
+const INNER_RADIUS = [0, 0.36, 0.32, 0.13];
 const CORNER_STEPS = 8;
 const BEVEL_STEPS = 4;
 

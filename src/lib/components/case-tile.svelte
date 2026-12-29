@@ -20,15 +20,15 @@
 <button
     type="button"
     aria-pressed={selected}
-    class="flex w-[4.5rem] shrink-0 flex-col items-center gap-1.5 rounded-lg border p-1.5 transition-colors {selected
-        ? 'border-brand-text bg-brand-soft'
+    class="flex min-w-0 flex-col items-center gap-0.5 rounded-xl border bg-white px-1 pb-1.5 pt-2 md:gap-1.5 md:pb-2 md:pt-3 transition-colors [&>svg]:size-[3.25rem] md:[&>svg]:size-14 roomy:[&>svg]:size-[4.75rem] {selected
+        ? 'border-brand-text shadow-[inset_0_0_0_1px_theme(colors.brand.text)]'
         : 'border-divider hover:border-line hover:bg-soft'}"
     {onclick}
 >
     {#if setup}
-        <CaseDiagram {setup} {stage} size={48} />
+        <CaseDiagram {setup} {stage} size={56} />
     {:else}
-        <svg viewBox="0 0 52 52" class="size-12" aria-hidden="true">
+        <svg viewBox="0 0 52 52" aria-hidden="true">
             {#each [0, 1, 2] as row}
                 {#each [0, 1, 2] as col}
                     <rect
@@ -45,8 +45,5 @@
             {/each}
         </svg>
     {/if}
-    <span
-        class="w-full px-1 text-center text-xs font-semibold leading-6 {selected ? 'text-brand-deep' : 'text-fg'}"
-        >{label}</span
-    >
+    <span class="whitespace-nowrap rounded px-2 text-sm font-semibold leading-6 text-fg roomy:text-base roomy:leading-6 {selected ? 'bg-brand' : ''}">{label}</span>
 </button>

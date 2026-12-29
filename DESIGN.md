@@ -191,8 +191,8 @@ A neutral VitePress grey ladder on white, with one yellow brand family split int
 - **Brand Yellow** (brand): the fill and marker colour. Used for the outline's active marker, the 2px active-tab underline, the play button, the primary pill button, the logo's stickers and the skip link. Never used for text and never as text background behind small type except as the button fill under #3c3c43 labels.
 - **Pressed Yellow** (brand-hover): hover state of every yellow fill, and the checkbox `accent-color`.
 - **Amber Ink** (brand-text): the brand's text voice. Links (with a 40% amber underline that goes solid on hover), the active sidebar item, heading `#` anchors, pager titles, the selected case-tile border, input focus border, and the global `:focus-visible` outline (2px, 2px offset).
-- **Deep Amber** (brand-deep): text on the yellow tint. Selected table rows, the active step in the step list, tip titles, selected case-tile labels, text selection.
-- **Yellow Tint** (brand-soft): the selected-row, active-step, selected-tile and tip background, and the `::selection` background.
+- **Deep Amber** (brand-deep): text on the yellow tint. Selected table rows, the active step in the step list, tip titles, text selection.
+- **Yellow Tint** (brand-soft): the selected-row, active-step and tip background, and the `::selection` background.
 
 ### Neutral
 - **Ground White** (ground): page body, top bar, dialogs, the outline popover, the sticky local bar (95% with backdrop blur).
@@ -202,7 +202,7 @@ A neutral VitePress grey ladder on white, with one yellow brand family split int
 - **Soft Panel** (soft): sidebar and mobile sheet ground, code chips, inline code, badges, table heads, icon buttons, alt buttons, search input at rest, hover fill on cases and rows, the divider strip between case groups, image loading placeholder.
 - **Pressed Panel** (mute): hover on soft-filled controls, active (pressed) fill on case cells.
 - **Hairline** (divider): every border by default (`*` border colour), section top rules, table rules, ruled case grids.
-- **Strong Hairline** (line): hovered border of an idle case tile, scrollbar thumb.
+- **Strong Hairline** (line): hovered border of an idle case tile, the line under a listed case, scrollbar thumb.
 - **Errata Red** (errata): only the 「圖片無法顯示」 fallback inside a cube image. Not a general error or emphasis colour.
 
 ### Named Rules
@@ -240,9 +240,9 @@ A three-column documentation shell. A 64px top bar carries the logo and full sit
 
 Side gutters are 24px on phones, 32px from 768px, 48px from 1280px. Pages start 32px below the bar (48px from 1024px) and end with 96px of space after the pager.
 
-**The One Measure Rule.** Every page uses one 43rem (688px) column. A page opts into the 60rem (960px) column only with page data `wide: true` (十字練習 and 十字 +1, which need a cube stage beside a list, and the large sets ZBLS and ZBLL), and a wide page hides the right outline. On ZBLS and ZBLL the choice of set and group moves into the empty strip of the top bar (the local bar on phones) as underlined tabs once the picker tiles have scrolled away, so it costs no height.
+**The One Measure Rule.** Every page uses one 43rem (688px) column. A page opts into the 60rem (960px) column only with page data `wide: true` (十字練習 and 十字 +1, which need a cube stage beside a list, and the large sets ZBLS and ZBLL), and a wide page hides the right outline. On ZBLS and ZBLL the choice of set and group moves into the empty strip of the top bar (the local bar on phones) as 16px tabs, the chosen ones on a Brand Yellow chip, once the picker tiles have scrolled away, so it costs no height.
 
-Sections are separated by 48px and a hairline top rule with 24px above the heading. Case grids are one column on phones and two from 768px. On phones, horizontal picker rows (ZBLL) become a single snap scroller that bleeds to the screen edges.
+Sections are separated by 48px and a hairline top rule with 24px above the heading. Case grids are one column on phones and two from 768px. The picker tiles on ZBLS and ZBLL are four per row on phones.
 
 ## Elevation & Depth
 
@@ -258,7 +258,7 @@ Dialog and sheet overlays dim the page with black at 50%.
 
 ## Shapes
 
-Soft, consistent corners in three steps plus the pill. 12px for framed panels (ruled case grids, the step list, dialogs, the outline popover, the mobile sheet's open edge); 8px for cells and chips inside them (data tables, code chips, tips, pager cards, case tiles, inputs, step rows); 4px for inline code. Every button and badge is a full pill. Borders are 1px hairlines; the only 2px strokes are the tab underline, the outline marker and the focus ring, and those strokes are themselves rounded.
+Soft, consistent corners in three steps plus the pill. 12px for framed panels (ruled case grids, case tiles, the step list, dialogs, the outline popover, the mobile sheet's open edge); 8px for cells and chips inside them (data tables, code chips, tips, pager cards, inputs, step rows); 4px for inline code. Every button and badge is a full pill. Borders are 1px hairlines; the only 2px strokes are the tab underline, the outline marker and the focus ring, and those strokes are themselves rounded.
 
 **The Full Tint Rule.** No one-sided bars on rounded boxes. A tip is a full Yellow Tint fill with a Deep Amber title, never a left border stripe.
 
@@ -289,7 +289,7 @@ Soft, consistent corners in three steps plus the pill. 12px for framed panels (r
 - **Badge:** Soft Panel pill, 12px medium Secondary Grey, tabular numerals; counts and 未收錄.
 
 ### Cards / Containers
-- **Case cell (Vis2dCard):** a cell in a ruled 12px grid, 16px padding, an 80px cube diagram (rounded stickers in the site's cube colours with equally wide gaps, no outer margin and no dark body; F2L is drawn like the 3D cube instead: solid pieces in the 3D cube's shapes, one light level per face, last layer pieces in dark grey and everything else in full colour, with a thin grey edge on white) beside one line with the case name (16px semibold in Amber Ink, so it is told apart from the formula at a glance) and, at the right edge, the move count, then the formula. The name starts at the top of the diagram whatever the length of the formula, so names and counts line up across a row. Hover Soft Panel, pressed Pressed Panel; the whole cell opens the player dialog. In a section where cases have several formulas, the diagram and name take a Soft Panel row of their own (Pressed Panel on hover), which marks where a case begins, and every formula, the main one first, is an equal 44px row of 14px type with a faint line (Pressed Panel grey) inset to the cell padding between them, while a 2px Strong Hairline ends each case and its count at the right edge; rows align across the section with subgrid. From 52rem of grid width (the wide pages on a desktop) the Soft Panel is a 96px column at the left instead, with the name under the diagram, and the formulas fill the rest; this shows about 60% more cases per screen. Group breaks inside a grid are an 8px Soft Panel strip.
+- **Case cell (Vis2dCard):** a cell in a ruled 12px grid, 16px padding, an 80px cube diagram (rounded stickers in the site's cube colours with equally wide gaps, no outer margin and no dark body; F2L shows the cube from its front corner with the same loose flat stickers, hidden stickers in light grey `#c3c6ce` so the pair stands out, and a dark grey edge on white so it is not read as grey) beside one line with the case name (16px semibold in Amber Ink, so it is told apart from the formula at a glance) and, at the right edge, the move count, then the formula. The name starts at the top of the diagram whatever the length of the formula, so names and counts line up across a row. Hover Soft Panel, pressed Pressed Panel; the whole cell opens the player dialog. In a section where cases have several formulas, the diagram and name take a Soft Panel row of their own (Pressed Panel on hover), which marks where a case begins, and every formula, the main one first, is an equal 44px row of 14px type with a faint line (Pressed Panel grey) inset to the cell padding between them, while a 2px Strong Hairline ends each case and its count at the right edge; rows align across the section with subgrid. From 52rem of grid width (the wide pages on a desktop) the Soft Panel is a 96px column at the left instead, with the name under the diagram, and the formulas fill the rest; this shows about 60% more cases per screen. Group breaks inside a grid are an 8px Soft Panel strip.
 - **Tip:** full Yellow Tint, 8px corners, 12px by 16px padding, 14px semibold Deep Amber title over body text.
 - **Figure:** a ruled 12px frame of two cells with a 14px Secondary Grey caption below.
 - **Pager card:** 8px hairline card, 12px caption over a 14px semibold Amber Ink title; the border turns Amber Ink on hover. Previous left, next right-aligned, two columns from 640px.
@@ -320,7 +320,7 @@ Soft, consistent corners in three steps plus the pill. 12px for framed panels (r
 A 448px white dialog with 12px corners and the Float shadow. Under 640px it fills the screen width less 16px, the cube fills the dialog as far as the height allows, and the formula grows to 20px, since the phone often stands beside the cube. From top to bottom: the case name, the bare formula (centred, like everything under it), the 3D cube (up to 288px on a desktop), one control row (restart, step back, yellow play, step forward, skip to the end) and the speed picker (0.5× to 2×). The next move is marked in yellow, done moves fade to Secondary Ink, and tapping a move jumps to it. Smart cube practice keeps the name, formula and cube in the same places, so switching does not make them jump. The two cross pages use the same control row.
 
 ### Case Tile Picker
-72px-wide tiles with a 48px diagram over a 12px semibold label, 8px hairline corners. Hover Strong Hairline border on Soft Panel; selected Amber Ink border on Yellow Tint with a Deep Amber label. 「全部」 is an authored blank 3x3 drawing.
+Two rows of white tiles that fill the column: as many columns as there are sets from 768px, four on a phone so every choice shows without sideways scrolling. A 76px diagram (56px on a narrow column, 52px on a phone) over a 16px semibold label (14px when narrow), 12px hairline corners. Hover Strong Hairline border on Soft Panel. Selected: a 2px Amber Ink border and the label on a Brand Yellow chip; the tile stays white, because yellow behind yellow stickers made them harder to see. The rows have no caption. 「全部」 is an authored blank 3x3 drawing.
 
 ### Timer (full-screen tool)
 `fullscreen: true` in `navGroups` drops the top bar, sidebar and pager. Its idea is **lights out**: starting a solve turns the room dark and leaves only the time. The user picked it from three drawn directions (a full-colour field and a ruler of recent times were the others). The colours are its own: neutral greys and one gold. They follow the system setting until the sun/moon button beside 首頁 is pressed; from then on this device remembers light or dark. Each colour is written once as `light-dark(light, dark)`, and the button only sets `color-scheme` on the page:

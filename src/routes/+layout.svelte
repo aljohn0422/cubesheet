@@ -134,18 +134,24 @@
         <div class="mx-auto flex max-w-[73rem] justify-center gap-12 px-6 pb-24 pt-8 md:px-8 lg:pt-12 xl:px-12">
             <main id="main" class="min-w-0 flex-1 {wide ? 'max-w-[60rem]' : 'max-w-[43rem]'}">
                 {#if current && !page.error}
+                    {#snippet extent()}
+                        {#if current.item.extent !== undefined}
+                            <span class="badge ml-1 align-middle tracking-normal">收錄 {current.item.extent} 個</span>
+                        {/if}
+                    {/snippet}
                     <div class="mb-10">
                         <h1 class="page-title">
                             {current.item.title}
+                            {#if !current.item.summary}
+                                {@render extent()}
+                            {/if}
                         </h1>
                         {#if current.item.lede}
                             <p class="mt-2 text-sm text-fg-2">{current.item.lede}</p>
-                        {:else if current.item.summary || current.item.extent !== undefined}
+                        {:else if current.item.summary}
                         <p class="mt-3 text-fg-2">
                             {current.item.summary}
-                            {#if current.item.extent !== undefined}
-                                <span class="badge ml-1 align-middle">收錄 {current.item.extent} 個</span>
-                            {/if}
+                            {@render extent()}
                         </p>
                         {/if}
                     </div>

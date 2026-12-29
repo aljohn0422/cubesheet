@@ -61,8 +61,7 @@
         return { update: () => void tick().then(update) };
     }
 
-    const tileRow =
-        "relative flex gap-2 sm:flex-wrap sm:gap-1.5 max-sm:-mx-6 max-sm:snap-x max-sm:scroll-px-6 max-sm:overflow-x-auto max-sm:px-6 max-sm:pb-2 max-sm:[&>*]:snap-start";
+    const tileRow = "grid grid-cols-4 gap-2 md:grid-cols-[repeat(var(--columns),minmax(0,1fr))]";
 
     function iconSetup(section: AlgSection) {
         const first = section.algorithms.find(isCase);
@@ -71,7 +70,9 @@
 </script>
 
 {#snippet tab(label: string, selected: boolean, onclick: () => void)}
-    <button type="button" class="tab shrink-0 whitespace-nowrap px-2.5 after:!bottom-0 after:!inset-x-2.5" aria-pressed={selected} {onclick}>{label}</button>
+    <button type="button" class="group flex min-h-11 shrink-0 items-center whitespace-nowrap px-0.5 text-base font-medium" aria-pressed={selected} {onclick}>
+        <span class="rounded-md px-2 py-0.5 leading-6 transition-colors {selected ? 'bg-brand font-semibold text-fg' : 'text-fg-2 group-hover:bg-soft group-hover:text-fg'}">{label}</span>
+    </button>
 {/snippet}
 
 {#snippet tabs()}
@@ -79,7 +80,7 @@
         class="relative flex min-w-0 flex-1 items-center overflow-x-auto [scrollbar-width:none] max-lg:-mr-6 max-lg:pr-6"
         use:centred={subset.name + group?.header}
     >
-        <div class="flex lg:-ml-2.5" role="group" aria-label={labels[0]}>
+        <div class="flex lg:-ml-2" role="group" aria-label={labels[0]}>
             {#each subsets as s (s.name)}
                 {@render tab(s.name, s.name === subset.name, () => jump(s.name))}
             {/each}
@@ -94,9 +95,8 @@
     </div>
 {/snippet}
 
-<div bind:this={picker} class="mb-12 grid gap-x-4 gap-y-3 sm:grid-cols-[3rem_minmax(0,1fr)]">
-    <p class="pt-1 text-sm font-semibold text-fg">{labels[0]}</p>
-    <div class={tileRow} role="group" aria-label={labels[0]} use:centred={subset.name}>
+<div bind:this={picker} class="mb-10 grid gap-4 md:mb-12 md:gap-5 [container-type:inline-size]" style:--columns={subsets.length}>
+    <div class={tileRow} role="group" aria-label={labels[0]}>
         {#each subsets as s (s.name)}
             <CaseTile
                 label={s.name}
@@ -108,8 +108,7 @@
         {/each}
     </div>
 
-    <p class="pt-1 text-sm font-semibold text-fg max-sm:mt-2">{labels[1]}</p>
-    <div class={tileRow} role="group" aria-label={labels[1]} use:centred={subset.name + group?.header}>
+    <div class={tileRow} role="group" aria-label={labels[1]}>
         <CaseTile label="全部" selected={!group} onclick={() => select(subset.name)} />
         {#each subset.sections as section (section.header)}
             <CaseTile
