@@ -1,0 +1,28 @@
+# Changelog
+
+The menu shows the version in `package.json` and the deployed commit. Raise the version in every change that visitors can see:
+
+- **Major:** the site becomes something else, like the redesign or the first timer
+- **Minor:** a new page, tool, algorithm set or feature
+- **Patch:** a fix or an adjustment
+
+`npm version minor --no-git-tag-version` updates both package files. Versions before 3.6.0 were assigned afterwards from the merge history.
+
+| Version | Date | What changed |
+| --- | --- | --- |
+| 3.6.0 | 2026-12-29 | Version number in the menu |
+| 3.5.1 | 2026-12-29 | Denser timer results page (#24) |
+| 3.5.0 | 2026-12-29 | ZBLS and VHLS, new case diagrams |
+| 3.4.0 | 2026-12-28 | Timer: lights out, records, import and backup, shortcuts (#23) |
+| 3.3.0 | 2026-12-28 | ZBLL recognition notes |
+| 3.2.0 | 2026-12-28 | Timer results page with a list and charts (#22) |
+| 3.1.0 | 2026-12-28 | Smart cube practice (#21) |
+| 3.0.1 | 2026-12-13 to 19 | Phone layouts for the timer and the cross trainer (#18, #19, #20) |
+| 3.0.0 | 2026-12-13 | Full-screen timer (#17) |
+| 2.5.0 | 2026-12-04 | XCross and easier solutions first in the cross trainer (#14) |
+| 2.4.0 | 2026-12-03 | Cross trainer (#12, #13) |
+| 2.3.0 | 2026-11-29 | Documentation-style layout, reworked cross +1 (#11) |
+| 2.2.0 | 2026-11-23 | ZBLL library and cross +1 (#4) |
+| 2.1.0 | 2026-11-18 | Blindfold practice (#2, #3) |
+| 2.0.0 | 2026-11-18 | Redesign as a cheat sheet (#1) |
+| 1.0.0 | 2025-03 | OLL, PLL and F2L pages |

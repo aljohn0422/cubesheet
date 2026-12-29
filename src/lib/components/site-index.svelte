@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { version } from "$app/environment";
     import { page } from "$app/state";
     import { anchorHref } from "$lib/anchor";
     import { navGroups } from "$lib/nav";
@@ -50,3 +51,5 @@
         </section>
     {/each}
 </nav>
+
+<p class="border-t border-divider pt-4 text-xs tabular-nums text-fg-2">版本 {version}</p>

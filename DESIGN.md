@@ -312,7 +312,7 @@ Soft, consistent corners in three steps plus the pill. 12px for framed panels (r
 
 ### Navigation
 - **Top bar:** 64px, logo (an authored 3x3 of yellow stickers outlined in Text Grey) and the full site name at 15px semibold; a hairline under the content side only.
-- **Sidebar tree:** Soft Panel. 首頁 and 記號說明 first, then one section per `navGroups` group under a hairline, with a 14px bold group title. Links are 14px medium Secondary Grey (32px, 44px on coarse pointers) with a right-aligned count; the current page is semibold Amber Ink.
+- **Sidebar tree:** Soft Panel. 首頁 and 記號說明 first, then one section per `navGroups` group under a hairline, with a 14px bold group title. Links are 14px medium Secondary Grey (32px, 44px on coarse pointers) with a right-aligned count; the current page is semibold Amber Ink. Under the last section, 版本, the version in `package.json` and the deployed commit, as in v3.6.0 (f012b6d) (12px Secondary Grey), so a visitor can tell whether a new deployment has reached them.
 - **Right outline:** 本頁目錄 heading, links on a 1px left hairline. The active section is Text Grey medium and is tracked by a 2px Brand Yellow marker that slides between links (300ms, `cubic-bezier(0.16, 1, 0.3, 1)`, off under reduced motion). Under 1280px it becomes a floating popover.
 - **Mobile:** 48px sticky local bar (選單 left, 本頁目錄 right), sheet slides from the left, closes on navigation.
 
