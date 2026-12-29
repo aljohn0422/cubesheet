@@ -7,6 +7,7 @@
     import { onMount } from "svelte";
     import { ChartLine, ChevronDown, ChevronRight, ChevronUp, House, Moon, RotateCw, Sun } from "lucide-svelte";
     import BigTime from "$lib/components/timer/big-time.svelte";
+    import RecentTrend from "$lib/components/timer/recent-trend.svelte";
     import SessionMenu from "$lib/components/timer/session-menu.svelte";
     import SolveButtons from "$lib/components/timer/solve-buttons.svelte";
     import StatGrid from "$lib/components/timer/stat-grid.svelte";
@@ -447,6 +448,8 @@
         </div>
     </section>
 
+    <div class="trend"><RecentTrend solves={store?.currentSolves ?? []} /></div>
+
     <div
         class="surface"
         class:covered={sheetOpen}
@@ -587,6 +590,7 @@
 
     .top,
     .scramble,
+    .trend,
     .record,
     .actions,
     .bottom,
@@ -595,7 +599,7 @@
         transition: opacity 0.32s ease-out;
     }
 
-    .alone :is(.top, .scramble, .record, .actions, .bottom, .strip, .warning) {
+    .alone :is(.top, .scramble, .trend, .record, .actions, .bottom, .strip, .warning) {
         opacity: 0;
         transition-duration: 0.2s;
     }
@@ -679,6 +683,15 @@
     .small {
         width: 44px;
         height: 44px;
+    }
+
+    .trend {
+        position: absolute;
+        right: 0;
+        bottom: 110px;
+        left: 0;
+        height: min(190px, calc(50% - clamp(36px, 6.25vw, 98px) - 184px));
+        pointer-events: none;
     }
 
     .surface {
@@ -780,7 +793,18 @@
         display: none;
     }
 
+    @media (min-width: 601px) and (max-height: 640px) {
+        .trend {
+            display: none;
+        }
+    }
+
     @media (max-width: 600px) {
+        .trend {
+            bottom: 72px;
+            height: min(170px, calc(50% - 160px));
+        }
+
         .record {
             top: calc(50% + 48px);
         }

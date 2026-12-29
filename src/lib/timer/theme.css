@@ -36,6 +36,7 @@ html:has(.timer-theme) body {
     --hover: light-dark(rgb(21 24 27 / 0.06), rgb(213 218 222 / 0.08));
     --star: light-dark(#b37a00, #f4be48);
     --best: light-dark(#8a5c00, #f4be48);
+    --trend: light-dark(#2f7de1, #5b9bf0);
     --wait: light-dark(#d3202f, #ff6b6b);
     --go: light-dark(#0b7f3a, #45d483);
     --danger: light-dark(#ca1243, #e88a92);

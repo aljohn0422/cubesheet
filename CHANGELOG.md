@@ -10,6 +10,7 @@ The menu shows the version in `package.json` and the deployed commit. Raise the 
 
 | Version | Date | What changed |
 | --- | --- | --- |
+| 3.9.0 | 2026-12-29 | Timer: a quiet blue curve of the last 60 solves under the time, which fades out during a solve |
 | 3.8.5 | 2026-12-29 | Timer on phones: the screen stays on during a solve, leaving mid-solve asks first, deleting the solve just made brings its scramble back, naming a session no longer zooms |
 | 3.8.4 | 2026-12-29 | The phone status bar takes the colour of the timer |
 | 3.8.3 | 2026-12-29 | No flashcard button in the player dialog |
