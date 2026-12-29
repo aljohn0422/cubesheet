@@ -51,6 +51,31 @@ export function averageAt(results: readonly Result[], start: number, end: number
     return Math.round((sum - low - (misses ? 0 : high)) / (n - 2) / 10) * 10;
 }
 
+export function rollingAverage(results: readonly Result[], n: number): (Result | null)[] {
+    const trim = trimCount(n);
+    if (trim === 1) return results.map((_, i) => averageAt(results, i + 1 - n, i + 1));
+    const sorted: number[] = [];
+    const placeOf = (value: number) => {
+        let low = 0;
+        let high = sorted.length;
+        while (low < high) {
+            const middle = (low + high) >> 1;
+            if (sorted[middle] < value) low = middle + 1;
+            else high = middle;
+        }
+        return low;
+    };
+    return results.map((r, i) => {
+        if (i >= n) sorted.splice(placeOf(rank(results[i - n])), 1);
+        sorted.splice(placeOf(rank(r)), 0, rank(r));
+        if (sorted.length < n) return null;
+        if (sorted[n - trim - 1] === Infinity) return "DNF";
+        let sum = 0;
+        for (let k = trim; k < n - trim; k++) sum += sorted[k];
+        return Math.round(sum / (n - 2 * trim) / 10) * 10;
+    });
+}
+
 export function currentAverage(results: readonly Result[], n: number): Result | null {
     if (results.length < n) return null;
     return averageAt(results, results.length - n, results.length);
@@ -165,6 +190,11 @@ export function formatMs(ms: number): string {
     const seconds = Math.floor(cs / 100) % 60;
     const hundredths = String(cs % 100).padStart(2, "0");
     return minutes ? `${minutes}:${String(seconds).padStart(2, "0")}.${hundredths}` : `${seconds}.${hundredths}`;
+}
+
+export function formatDay(at: number): string {
+    const d = new Date(at);
+    return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
 }
 
 export function formatResult(r: Result | null): string {

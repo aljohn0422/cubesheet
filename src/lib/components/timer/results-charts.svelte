@@ -2,6 +2,7 @@
     import { untrack } from "svelte";
     import BigTime from "$lib/components/timer/big-time.svelte";
     import {
+        AVERAGE_SIZES,
         averageOf,
         axisLabel,
         clockLabel,
@@ -377,7 +378,7 @@
             )}
             {@render choices(
                 "平均線",
-                ([5, 12] as const).map((n) => ({ text: `ao${n}`, on: size === n, set: () => (size = n) })),
+                AVERAGE_SIZES.map((n) => ({ text: `ao${n}`, on: size === n, set: () => (size = n) })),
             )}
         </div>
     </section>
@@ -727,6 +728,14 @@
     }
 
     @media (max-width: 360px) {
+        .controls {
+            margin-inline: -6px;
+        }
+
+        .controls .choice {
+            padding-inline: 6px;
+        }
+
         dd {
             font-size: 17px;
         }

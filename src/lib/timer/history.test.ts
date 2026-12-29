@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
     arrange,
+    averageText,
+    averageView,
     axisLabel,
+    bestRow,
     clockLabel,
     dateLabel,
     dayLabel,
@@ -14,7 +17,6 @@ import {
     mean,
     periodLabel,
     periods,
-    rollingAverage,
     shareUnder,
     shortDate,
     signedSeconds,
@@ -22,6 +24,7 @@ import {
     warmUp,
 } from "./history";
 import { newSolve, type Solve } from "./schema";
+import { average, rollingAverage, type Result } from "./stats";
 
 const at = (month: number, day: number, hour = 12, year = 2026) => new Date(year, month - 1, day, hour).getTime();
 
@@ -39,6 +42,47 @@ describe("history", () => {
 
     it("keeps a DNF average as DNF", () => {
         expect(rollingAverage(["DNF", "DNF", 1000, 1000, 1000, 1000], 5).slice(4)).toEqual(["DNF", 1000]);
+    });
+});
+
+describe("ao100", () => {
+    it("is the same rolled along as worked out from each hundred alone", () => {
+        const results: Result[] = Array.from({ length: 260 }, (_, i) => (i % 23 === 0 || (i > 120 && i < 126) ? "DNF" : 9000 + ((i * 7919) % 6000)));
+        const rolled = rollingAverage(results, 100);
+        expect(rolled).toEqual(results.map((_, i) => (i < 99 ? null : average(results.slice(i - 99, i + 1)))));
+        expect(rolled.slice(99)).toContain("DNF");
+        expect(rolled.slice(99).some((r) => typeof r === "number")).toBe(true);
+    });
+});
+
+describe("averageView", () => {
+    const rows = history([10, 11, 12, 13, 14, 20, 21].map((s, i) => solve(s * 1000, at(1, 1) + i, { id: `s${i}`, scramble: `R${i}` })));
+
+    it("finds the solves behind the best, the current and any other average", () => {
+        const best = averageView(rows, { n: 5, at: "best" })!;
+        expect([best.title, best.value]).toEqual(["最佳 ao5", 12000]);
+        expect(best.made.map((m) => [m.row.solve.id, m.trimmed])).toEqual([["s0", true], ["s1", false], ["s2", false], ["s3", false], ["s4", true]]);
+        expect(averageView(rows, { n: 5, at: "now" })!.made[0].row.solve.id).toBe("s2");
+        expect(averageView(rows, { n: 5, at: { id: "s5" } })!.title).toBe("ao5");
+    });
+
+    it("is nothing without enough solves, a finished best or the solve itself", () => {
+        expect(averageView(rows, { n: 12, at: "now" })).toBeNull();
+        expect(averageView(rows, { n: 5, at: { id: "s3" } })).toBeNull();
+        expect(averageView(rows, { n: 5, at: { id: "gone" } })).toBeNull();
+        const missed = history([1, 2, 3, 4, 5].map((s, i) => solve(s * 1000, at(1, 1) + i, { penalty: "DNF" })));
+        expect(averageView(missed, { n: 5, at: "best" })).toBeNull();
+        expect(averageView(missed, { n: 5, at: "now" })!.value).toBe("DNF");
+    });
+
+    it("copies as text with the trimmed ones in parentheses", () => {
+        const text = averageText(averageView(rows, { n: 5, at: "best" })!);
+        expect(text.split("\n")).toEqual(["ao5: 12.00", "2026/1/1", "", "1. (10.00)   R0", "2. 11.00   R1", "3. 12.00   R2", "4. 13.00   R3", "5. (14.00)   R4"]);
+    });
+
+    it("keeps the first of two equal bests", () => {
+        const same = history([5, 4, 4].map((s, i) => solve(s * 1000, at(1, 1) + i)));
+        expect(bestRow(same, (r) => r.result)?.number).toBe(2);
     });
 });
 
