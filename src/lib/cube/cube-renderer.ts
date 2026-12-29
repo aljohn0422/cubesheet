@@ -36,6 +36,8 @@ const ARROW_REACH = 2.1;
 const HALF_ARROW_REACH = 2.45;
 const ARROW_SCALE = [1, 1.5, 2];
 const ARROW_STEPS = 72;
+const ARROW_COLOR: Vec3 = [0.09, 0.09, 0.11];
+const BACK_ARROW_COLOR: Vec3 = [0.77, 0.19, 0.1];
 const CAMERA_LATITUDE = 0.737;
 const CAMERA_LONGITUDE = -0.52;
 const VIEW = multiply(fromAxisAngle([1, 0, 0], CAMERA_LATITUDE), fromAxisAngle([0, 1, 0], CAMERA_LONGITUDE));
@@ -117,7 +119,7 @@ export class CubeRenderer {
     #hasBefore = false;
     #facelets: string;
     #motion: CubeMotion;
-    #demo: { parts: Part[]; start: number; speed: number } | null = null;
+    #demo: { parts: Part[]; start: number; speed: number; back: boolean } | null = null;
     #demoProgress = "";
     #pose: Pose | null = null;
     #dirty = true;
@@ -183,10 +185,10 @@ export class CubeRenderer {
         else for (const move of moves) this.#motion.turn(move, now);
     }
 
-    demonstrate(facelets: string, hold: Quat, parts: Part[], speed: number, now: number) {
+    demonstrate(facelets: string, hold: Quat, parts: Part[], speed: number, back: boolean, now: number) {
         this.#facelets = facelets;
         this.#motion.place(hold);
-        this.#demo = parts.length > 0 ? { parts, start: now + DEMO_WAIT / speed, speed } : null;
+        this.#demo = parts.length > 0 ? { parts, start: now + DEMO_WAIT / speed, speed, back } : null;
         this.#hasBefore = false;
         this.#dirty = true;
     }
@@ -270,6 +272,7 @@ export class CubeRenderer {
         gl.uniform1f(uniform("layer"), layers.reduce((sum, layer) => sum + layer, 0) / layers.length);
         gl.uniform1f(uniform("scale"), ARROW_SCALE[layers.length - 1]);
         gl.uniform1f(uniform("reach"), half ? HALF_ARROW_REACH : ARROW_REACH);
+        gl.uniform3fv(uniform("ink"), this.#demo?.back ? BACK_ARROW_COLOR : ARROW_COLOR);
         gl.uniform1f(uniform("heads"), half ? 2 : 1);
         gl.bindVertexArray(this.#arrowMesh.array);
         gl.disable(gl.CULL_FACE);

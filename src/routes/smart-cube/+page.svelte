@@ -3,6 +3,7 @@
     import { Check, Copy, Shuffle } from "lucide-svelte";
     import CubeConnector from "$lib/components/smart-cube/cube-connector.svelte";
     import LiveCube from "$lib/components/cube/live-cube.svelte";
+    import type { Mistake } from "$lib/components/cube/mistake-sign.svelte";
     import {
         DEFAULT_MOUNT,
         findHold,
@@ -20,6 +21,7 @@
     import { ScrambleQueue } from "$lib/scrambles";
 
     const MAX_UNDO = 4;
+    const SOLVED_CUBE = { up: "white", front: "green", right: "red" } as const;
 
     let copied = $state<string | null>(null);
 
@@ -37,11 +39,14 @@
     let scrambleFailed = $state(false);
     let startedUnsolved = $state(false);
 
-    const guidance = $derived.by(() => {
-        if (smartCube.status !== "connected" || !progress || progress.finished) return "";
-        if (progress.undo.length > MAX_UNDO || (startedUnsolved && !progress.hold)) return "先把魔方還原";
-        if (progress.offTrack) return progress.undo.length > 0 ? `轉回 ${progress.undo.join(" ")}` : "轉錯了";
-        return "";
+    const mistake = $derived.by((): Mistake | null => {
+        if (smartCube.status !== "connected" || !progress || progress.finished) return null;
+        if (progress.undo.length > MAX_UNDO || (startedUnsolved && !progress.hold)) {
+            return { sign: "restart", words: "先把魔方還原", cube: SOLVED_CUBE };
+        }
+        if (!progress.offTrack) return null;
+        const moves = progress.undo.join(" ");
+        return moves ? { sign: "back", words: `轉回 ${moves}`, moves } : { sign: "wrong", words: "轉錯了" };
     });
 
     async function newScramble() {
@@ -194,7 +199,7 @@
 </div>
 
 <div class="mt-4">
-    <LiveCube bind:this={cube} initialFacelets={smartCube.facelets} notice={guidance} label="目前的魔方，{seenName}" />
+    <LiveCube bind:this={cube} initialFacelets={smartCube.facelets} {mistake} label="目前的魔方，{seenName}" />
     {#if smartCube.status === "connected"}
         <p class="text-center text-xl font-semibold leading-7" data-testid="hold">{seenName}</p>
     {/if}

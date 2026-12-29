@@ -5,6 +5,7 @@
     import AlgText from "$lib/components/cube/alg-text.svelte";
     import SpeedPicker from "$lib/components/cube/speed-picker.svelte";
     import LiveCube from "$lib/components/cube/live-cube.svelte";
+    import type { Mistake } from "$lib/components/cube/mistake-sign.svelte";
     import { AlgPractice } from "$lib/smart-cube/alg-practice";
     import { algTokens, moveWords, readToken } from "$lib/cube/alg-steps";
     import type { CubeMessage } from "$lib/smart-cube/qiyi-protocol";
@@ -16,6 +17,7 @@
     let { alg }: { alg: string } = $props();
 
     const SOUNDS = { right: playRight, wrong: playWrong, finished: playFinished };
+    const PRACTICE_CUBE = { up: "yellow", front: "blue", right: "red" } as const;
 
     const practice = untrack(() => new AlgPractice(alg));
     const tokens = $derived(algTokens(alg));
@@ -48,16 +50,17 @@
         return hinted && !shown.off ? Math.max(...shown.step.tokens) + 1 : at;
     });
     const label = $derived(`黃色朝上，藍色朝自己。${guided ? `示範：${words}` : ""}`);
-    const notice = $derived.by(() => {
-        if (shown.mistake === "lost") return "差太多了，從頭來";
-        if (shown.mistake === "reversed") return "轉反了";
-        if (shown.mistake === "wrong") return at === 0 ? "轉錯了，要藍色朝自己" : "轉錯了";
-        return "";
+    const mistake = $derived.by((): Mistake | null => {
+        if (shown.mistake === "lost") return { sign: "restart", words: "差太多了，從頭來" };
+        if (shown.mistake === "reversed") return { sign: "wrong", words: "轉反了" };
+        if (shown.mistake !== "wrong") return null;
+        return at === 0 ? { sign: "wrong", words: "轉錯了，要藍色朝自己", cube: PRACTICE_CUBE } : { sign: "wrong", words: "轉錯了" };
     });
 
     function refresh() {
         shown = read();
-        cube?.demonstrate(smartCube.facelets, practice.view, guided ? practice.demonstration : [], practiceSettings.speed);
+        const parts = guided ? practice.demonstration : [];
+        cube?.demonstrate(smartCube.facelets, practice.view, parts, practiceSettings.speed, shown.off);
     }
 
     function restart() {
@@ -125,7 +128,7 @@
     </p>
 
     <div class="dialog-cube">
-        <LiveCube bind:this={cube} initialFacelets={smartCube.facelets} {notice} {label} />
+        <LiveCube bind:this={cube} initialFacelets={smartCube.facelets} {mistake} {label} />
     </div>
 
     <div class="flex justify-center gap-2">

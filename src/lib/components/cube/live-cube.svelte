@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onMount } from "svelte";
+    import MistakeSign, { type Mistake } from "./mistake-sign.svelte";
     import { CubeRenderer, type Pose } from "$lib/cube/cube-renderer";
     import type { Part } from "$lib/cube/alg-steps";
     import type { Quat } from "$lib/cube/orientation";
@@ -7,9 +8,9 @@
     let {
         initialFacelets,
         label,
-        notice = "",
+        mistake = null,
         onframe,
-    }: { initialFacelets: string; label: string; notice?: string; onframe?: (now: number) => void } = $props();
+    }: { initialFacelets: string; label: string; mistake?: Mistake | null; onframe?: (now: number) => void } = $props();
 
     const PIXEL_RATIO = 2;
 
@@ -25,8 +26,8 @@
         renderer?.show(next, moves, performance.now());
     }
 
-    export function demonstrate(facelets: string, hold: Quat, parts: Part[], speed: number) {
-        renderer?.demonstrate(facelets, hold, parts, speed, performance.now());
+    export function demonstrate(facelets: string, hold: Quat, parts: Part[], speed: number, back: boolean) {
+        renderer?.demonstrate(facelets, hold, parts, speed, back, performance.now());
     }
 
     export function hold(facelets: string, pose: Pose) {
@@ -72,9 +73,9 @@
     <div role="img" aria-label={label}>
         <canvas bind:this={canvas} class="mx-auto block aspect-square w-full max-w-[26rem]" aria-hidden="true"></canvas>
     </div>
-    <div class="pointer-events-none absolute inset-x-0 top-0 flex justify-center" role="status" data-testid="notice">
-        {#if notice}
-            <p class="rounded-full bg-errata px-4 py-1 text-center text-sm font-semibold text-white">{notice}</p>
+    <div class="pointer-events-none absolute inset-x-0 top-0 flex justify-center" role="status" data-testid="mistake">
+        {#if mistake}
+            <MistakeSign {...mistake} />
         {/if}
     </div>
 </div>
