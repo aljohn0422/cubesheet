@@ -1,7 +1,7 @@
 <script lang="ts">
     import { beforeNavigate } from "$app/navigation";
     import { onMount } from "svelte";
-    import { ChartLine, Check, ChevronDown, ChevronRight, ChevronUp, House, Moon, RotateCw, Settings, Sun, Undo2 } from "lucide-svelte";
+    import { ChartLine, Check, ChevronDown, ChevronUp, House, Moon, RotateCw, Settings, Sun, Undo2 } from "lucide-svelte";
     import BigTime from "$lib/components/timer/big-time.svelte";
     import SessionMenu from "$lib/components/timer/session-menu.svelte";
     import SolveButtons from "$lib/components/timer/solve-buttons.svelte";
@@ -397,11 +397,12 @@
         const trimmed = range ? trimmedIndexes(results.slice(start, end)) : new Set<number>();
         return {
             count: solves.length,
+            long: [best, ...results.slice(start, end), ...averages.flatMap((a) => [a.now, a.best])].some((v) => typeof v === "number" && v >= 60000),
             latest: solves.at(-1),
             best: best === null ? undefined : solves[results.indexOf(best)],
             singleTarget: formatResult(singleTarget(best)),
             averages,
-            title: range ? `${KIND_LABEL[look.kind]} ao${look.n} 的 ${look.n} 次` : solves.length ? `目前 ${solves.length} 次` : "",
+            title: range ? `${KIND_LABEL[look.kind]} ao${look.n}` : "",
             made: solves.slice(start, end).map((solve, i) => ({
                 id: solve.id,
                 number: start + i + 1,
@@ -414,13 +415,12 @@
     function openSheet() {
         pickedId = null;
         sheet?.showModal();
+        sheet?.focus();
         sheetOpen = true;
     }
 
     function swipeSheetOpen() {
-        if (!narrow) return;
-        openSheet();
-        sheet?.focus();
+        if (narrow) openSheet();
     }
 
     function closeSheet() {
@@ -465,7 +465,7 @@
 
 {#snippet singleCell(kind: AverageKind, solve: Solve | undefined)}
     <td class={kind}>
-        <button type="button" aria-label="{KIND_LABEL[kind]}單次 {solve ? formatSolve(solve) : '—'}，選這一次" disabled={!solve} onclick={() => solve && pick(solve.id)}
+        <button type="button" class="figure" aria-label="{KIND_LABEL[kind]}單次 {solve ? formatSolve(solve) : '—'}，選這一次" disabled={!solve} onclick={() => solve && pick(solve.id)}
             >{solve ? formatSolve(solve) : "—"}</button
         >
     </td>
@@ -564,10 +564,13 @@
     <dialog class="sheet" tabindex="-1" aria-label="成績" bind:this={sheet} use:closeOnOutsideClick onclose={sheetClosed}>
         <div class="sheet-body">
             <div class="sheet-top" role="presentation" onpointerdown={(e) => slideDown(e, "sheet")}>
+                {#if sheetStats?.count}
+                    <a href="/timer/results" class="text-button sheet-link">總覽</a>
+                    <a href="/timer/results?view=chart" class="text-button sheet-link">圖表</a>
+                {/if}
                 <button type="button" class="tool-button sheet-close" aria-label="收起成績" onclick={closeSheet}>
                     <ChevronDown class="size-5" aria-hidden="true" />
                 </button>
-                {#if sheetStats?.count}<a href="/timer/results?view=chart" class="text-button strong sheet-charts">圖表</a>{/if}
             </div>
             {#if sheetStats}
                 <div class="picked">
@@ -584,52 +587,51 @@
                     {/if}
                 </div>
 
-                <table class="compare">
-                    <thead>
-                        <tr>
-                            <th scope="col"><a href="/timer/results" class="all-solves" aria-label="看全部 {sheetStats.count} 次成績">共 {sheetStats.count} 次<ChevronRight class="size-3.5" aria-hidden="true" /></a></th>
-                            <th scope="col">目前</th>
-                            <th scope="col">最佳</th>
-                            <th scope="col">下次要</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <th scope="row">單次</th>
-                            {@render singleCell("now", sheetStats.latest)}
-                            {@render singleCell("best", sheetStats.best)}
-                            <td class="target">{sheetStats.singleTarget}</td>
-                        </tr>
-                        {#each sheetStats.averages as a (a.n)}
+                <div class="figures" class:long={sheetStats.long}>
+                    <table>
+                        <thead>
                             <tr>
-                                <th scope="row">ao{a.n}</th>
-                                {#each ["now", "best"] as const as kind (kind)}
-                                    {@const on = look.n === a.n && look.kind === kind && a.windows[kind] !== null}
-                                    <td class={kind}>
-                                        <button
-                                            type="button"
-                                            class:on
-                                            aria-pressed={on}
-                                            aria-label="{KIND_LABEL[kind]} ao{a.n} {formatResult(a[kind])}，看是哪幾次"
-                                            disabled={a.windows[kind] === null}
-                                            onclick={() => (look = { n: a.n, kind })}>{formatResult(a[kind])}</button
-                                        >
-                                    </td>
-                                {/each}
-                                <td class="target">{a.target}</td>
+                                <td></td>
+                                <th scope="col">單次</th>
+                                {#each sheetStats.averages as a (a.n)}<th scope="col">ao{a.n}</th>{/each}
                             </tr>
-                        {/each}
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            {#each ["now", "best"] as const as kind (kind)}
+                                <tr>
+                                    <th scope="row">{KIND_LABEL[kind]}</th>
+                                    {@render singleCell(kind, kind === "now" ? sheetStats.latest : sheetStats.best)}
+                                    {#each sheetStats.averages as a (a.n)}
+                                        {@const on = look.n === a.n && look.kind === kind && a.windows[kind] !== null}
+                                        <td class={kind}>
+                                            <button
+                                                type="button"
+                                                class="figure"
+                                                class:on
+                                                aria-pressed={on}
+                                                aria-label="{KIND_LABEL[kind]} ao{a.n} {formatResult(a[kind])}，看是哪幾次"
+                                                disabled={a.windows[kind] === null}
+                                                onclick={() => (look = { n: a.n, kind })}>{formatResult(a[kind])}</button
+                                            >
+                                        </td>
+                                    {/each}
+                                </tr>
+                            {/each}
+                            <tr class="muted">
+                                <th scope="row">下次要</th>
+                                <td>{sheetStats.singleTarget}</td>
+                                {#each sheetStats.averages as a (a.n)}<td>{a.target}</td>{/each}
+                            </tr>
+                        </tbody>
+                    </table>
 
-                <div>
                     <p class="small-label" id="made-title">{sheetStats.title}</p>
                     <ol class="made" aria-labelledby="made-title">
                         {#each sheetStats.made as m (m.id)}
                             {@const on = !undoId && picked?.solve.id === m.id}
                             <li>
-                                <button type="button" class:on class:muted={m.trimmed} aria-pressed={on} aria-label="第 {m.number} 次，{m.text}" onclick={() => pick(m.id)}
-                                    >{m.trimmed ? `(${m.text})` : m.text}</button
+                                <button type="button" class="figure" class:on class:muted={m.trimmed} aria-pressed={on} aria-label="第 {m.number} 次，{m.text}" onclick={() => pick(m.id)}
+                                    >{#if m.trimmed}<span class="open">(</span>{m.text}){:else}{m.text}{/if}</button
                                 >
                             </li>
                         {/each}
@@ -959,25 +961,23 @@
         .sheet-body {
             display: flex;
             flex-direction: column;
-            gap: 20px;
-            padding: 8px 20px max(28px, env(safe-area-inset-bottom));
+            padding: 12px 20px max(28px, env(safe-area-inset-bottom));
         }
 
         .sheet-top {
-            display: grid;
-            grid-template-columns: 1fr 64px 1fr;
+            display: flex;
+            min-height: 44px;
+            margin: 0 -10px 16px;
+        }
+
+        .sheet-link {
+            display: inline-flex;
+            align-items: center;
+            font-size: 16px;
         }
 
         .sheet-close {
-            grid-column: 2;
-            width: 64px;
-        }
-
-        .sheet-charts {
-            display: inline-flex;
-            align-items: center;
-            justify-self: end;
-            margin-right: -10px;
+            margin: 0 -2px 0 auto;
         }
 
         .picked {
@@ -999,7 +999,6 @@
 
         .picked-solve {
             display: grid;
-            gap: 4px;
             white-space: nowrap;
         }
 
@@ -1010,23 +1009,24 @@
         }
 
         .small-label,
-        .compare thead th {
-            font: 500 12px/16px var(--ui);
-            letter-spacing: 0.04em;
+        .figures th {
+            font: 500 13px/18px var(--ui);
+            letter-spacing: 0;
             color: var(--muted);
+            text-align: left;
+            white-space: nowrap;
         }
 
         .small-label {
-            min-height: 16px;
+            min-height: 18px;
             margin: 0;
         }
 
         .picked-time,
-        .compare td,
-        .made {
+        .figures {
             font-family: var(--mono);
             font-variant-numeric: tabular-nums;
-            letter-spacing: -0.04em;
+            letter-spacing: -0.05em;
             white-space: nowrap;
         }
 
@@ -1041,101 +1041,102 @@
             font-size: clamp(21px, 6.7vw, 26px);
         }
 
-        .compare {
+        .figures {
+            --track: 56px;
+            position: relative;
+            z-index: 0;
+            margin-top: 20px;
+            font-size: 17px;
+            font-weight: 500;
+        }
+
+        .figures.long {
+            --track: 64px;
+            font-size: 15px;
+        }
+
+        .figures table {
             width: 100%;
             table-layout: fixed;
             border-collapse: collapse;
         }
 
-        .compare th {
+        .figures :is(th, td) {
             padding: 0;
-            text-align: left;
         }
 
-        .compare thead th {
-            width: 26%;
-            padding: 0 8px 4px 0;
-            text-align: right;
+        .figures thead :last-child {
+            width: var(--track);
         }
 
-        .compare thead th:first-child {
-            width: 22%;
-            text-align: left;
+        .figures tbody :is(th, td) {
+            height: 40px;
         }
 
-        .all-solves {
-            position: relative;
-            display: inline-flex;
-            align-items: center;
-            gap: 2px;
-            white-space: nowrap;
-        }
-
-        .all-solves::after {
-            content: "";
-            position: absolute;
-            inset: -20px -12px -8px;
-        }
-
-        .compare tbody tr {
-            border-top: 1px solid var(--line);
-        }
-
-        .compare tbody th {
-            font: 500 14px/1 var(--ui);
-            color: var(--muted);
-        }
-
-        .compare td {
-            padding: 0;
-            text-align: right;
-            font-size: clamp(13px, 4vw, 15px);
-            font-weight: 500;
-        }
-
-        .compare .now {
+        .figures .best {
             font-weight: 600;
+            color: var(--best);
         }
 
-        .compare .target {
-            padding-right: 8px;
+        .figures .best :disabled {
+            font-weight: 500;
             color: var(--muted);
         }
 
-        .compare button {
-            width: 100%;
-            height: 44px;
-            padding-right: 8px;
-            border-radius: 8px;
-            text-align: right;
+        .figures .small-label {
+            margin-top: 24px;
         }
 
         .made {
             display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-template-columns: repeat(4, var(--track));
+            justify-content: space-between;
             align-content: start;
-            min-height: 132px;
-            margin: 6px -10px 0;
-            font-size: clamp(12px, 3.7vw, 14px);
-            font-weight: 500;
+            min-height: 120px;
+            margin: 4px 0 0;
         }
 
-        .made button {
-            width: 100%;
-            height: 44px;
-            padding-left: 10px;
+        .figure {
+            position: relative;
+            width: var(--track);
+            height: 40px;
             text-align: left;
+        }
+
+        .figure::before {
+            content: "";
+            position: absolute;
+            inset: 2px -14px 2px -10px;
+            z-index: -1;
             border-radius: 8px;
         }
 
-        .compare button:focus-visible,
-        .made button:focus-visible {
+        .figure.on::before {
+            background: var(--hover);
+        }
+
+        .figure:focus-visible {
+            outline: none;
+        }
+
+        .figure:focus-visible::before {
+            outline: 2px solid var(--focus);
             outline-offset: -2px;
         }
 
-        .compare button.on,
-        .made button.on {
-            background: var(--hover);
+        .open {
+            position: absolute;
+            right: 100%;
+        }
+    }
+
+    @media (max-width: 359px) {
+        .figures {
+            font-size: 15px;
+        }
+
+        .figures.long {
+            font-size: 13px;
         }
     }
 
