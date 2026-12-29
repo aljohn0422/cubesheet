@@ -6,8 +6,9 @@ describe("prefs", () => {
         const data = new Map<string, string>();
         const storage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => data.set(k, v) } as unknown as Storage;
         const prefs = storagePrefs(() => storage);
-        prefs.write({ sessionId: "a", theme: "dark" });
-        expect(prefs.read()).toEqual({ sessionId: "a", theme: "dark" });
+        const saved = { sessionId: "a", theme: "dark", swipes: { up: "none", down: "+2", left: "DNF", right: "delete" } } as const;
+        prefs.write(saved);
+        expect(prefs.read()).toEqual(saved);
     });
 
     it("falls back to defaults on junk", () => {
@@ -15,6 +16,12 @@ describe("prefs", () => {
         expect(parsePrefs("null")).toEqual(DEFAULT_PREFS);
         expect(parsePrefs('{"sessionId":3,"theme":"sepia"}')).toEqual(DEFAULT_PREFS);
         expect(parsePrefs('{"window":"none","theme":"dark"}')).toEqual({ ...DEFAULT_PREFS, theme: "dark" });
+    });
+
+    it("keeps the swipes it knows and defaults the rest", () => {
+        const { swipes } = parsePrefs('{"swipes":{"up":"DNF","down":"explode","left":4}}');
+        expect(swipes).toEqual({ ...DEFAULT_PREFS.swipes, up: "DNF" });
+        expect(parsePrefs('{"swipes":"left"}')).toEqual(DEFAULT_PREFS);
     });
 
     it("never throws when storage is blocked or full", () => {

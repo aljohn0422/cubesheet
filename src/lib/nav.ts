@@ -114,7 +114,10 @@ export const navGroups: NavGroup[] = [
                 url: "/timer",
                 summary: "按住空白鍵或螢幕，放開開始計時。",
                 fullscreen: true,
-                subpages: [{ title: "成績", url: "/timer/results" }],
+                subpages: [
+                    { title: "成績", url: "/timer/results" },
+                    { title: "設定", url: "/timer/settings" },
+                ],
             },
             {
                 title: "智能魔方",
