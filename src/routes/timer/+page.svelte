@@ -1031,28 +1031,28 @@
         }
 
         .picked-time {
-            font-size: clamp(28px, 8.72vw, 34px);
+            font-size: 28px;
             font-weight: 500;
-            line-height: 44px;
+            line-height: 40px;
             letter-spacing: -0.06em;
         }
 
         .picked-time.long {
-            font-size: clamp(21px, 6.7vw, 26px);
+            font-size: clamp(21px, 6.4vw, 25px);
         }
 
         .figures {
-            --track: 56px;
+            --track: 49px;
             position: relative;
             z-index: 0;
             margin-top: 20px;
-            font-size: 17px;
+            font-size: 15px;
             font-weight: 500;
         }
 
         .figures.long {
-            --track: 64px;
-            font-size: 15px;
+            --track: 60px;
+            font-size: 14px;
         }
 
         .figures table {
@@ -1131,10 +1131,6 @@
     }
 
     @media (max-width: 359px) {
-        .figures {
-            font-size: 15px;
-        }
-
         .figures.long {
             font-size: 13px;
         }
