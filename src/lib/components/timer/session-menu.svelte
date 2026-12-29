@@ -321,6 +321,8 @@
         user-select: text;
         -webkit-user-select: text;
         -webkit-touch-callout: default;
+        width: 100%;
+        min-width: 0;
         min-height: 44px;
         padding: 0 12px;
         border: 1px solid var(--line);
@@ -328,6 +330,7 @@
         background: var(--bg);
         color: var(--ink);
         font: inherit;
+        font-size: 16px;
     }
 
     .menu-form-actions {

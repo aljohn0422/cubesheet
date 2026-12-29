@@ -31,7 +31,7 @@ The 計時器 page records solves. Today they stay on one device, but the record
 - Device-only settings (the chosen session, light or dark) are not records. They live in localStorage under `cubesheet.timer.prefs` and never sync.
 - A failed save keeps its records pending and sends them again with the next save. `saveFailed` turns on when a save fails and off only when nothing is pending, so a later success cannot hide an earlier loss. Records still pending when the page closes are lost.
 - If IndexedDB cannot be opened or read, `openTimerStore` falls back to a `MemoryRepository`: the timer works, nothing is kept, and the page says so.
-- The scramble on screen is kept in sessionStorage until it is solved or skipped. Otherwise a visit to the results page would replace it, and a cube already scrambled would be saved under the wrong scramble.
+- The scramble on screen is kept in sessionStorage until it is solved or skipped. Otherwise a visit to the results page would replace it, and a cube already scrambled would be saved under the wrong scramble. Deleting the solve just made brings its scramble back, so an accidental start does not cost the scramble already on the cube; 復原 returns to the next one. Once a scramble is skipped by hand, a delete no longer changes it.
 - Reading and writing the prefs never throws; blocked or full localStorage means default prefs.
 
 ### Backup and import
@@ -58,6 +58,8 @@ The 計時器 page records solves. Today they stay on one device, but the record
 - While running, any key or any press anywhere stops the clock. Repeats of a held key count for nothing: with two hands on the keyboard, the second key would stop the clock as soon as the space bar let it start.
 - Leaving the window, or a touch the system takes over, ends a hold and the wait after a stop, because the release may never arrive. A running clock goes on.
 - When a hold that began with a touch turns ready, `tap()` (`haptics.ts`) gives a short vibration. Android has `navigator.vibrate`. iOS Safari has no vibration API, so on iOS 18 and later the page clicks a hidden `<input type="checkbox" switch>`, whose toggle plays the system haptic; older iOS gives nothing. Keyboard holds never vibrate: on a desktop browser without `vibrate` the hidden switch would be clicked for nothing.
+- While the clock runs, the page holds a screen wake lock (`wake-lock.ts`), because a phone would otherwise lock itself in a long solve. The browser drops the lock when the page is hidden, so it is asked for again when the page is back. A refusal is ignored.
+- Leaving while the clock runs asks first: our own question for a move inside the site, the browser's for a reload or a closed tab. Browsers may skip theirs, above all on iOS.
 - Scrambles are WCA random-state from `cubing/scramble` ([0008](0008-browser-only-dependencies.md)). `ScrambleQueue` (`$lib/scrambles.ts`) keeps the next one ready while you solve.
 
 ### Testing runes
