@@ -78,7 +78,7 @@
                 {#each notation as row}
                     <tr class="border-t border-divider">
                         <td class="whitespace-nowrap px-4 py-3 align-top">
-                            <code class="inline-code text-sm font-semibold [word-spacing:0.2em]">{row.symbol}</code>
+                            <code class="inline-code font-sans text-sm font-medium [word-spacing:0.14em]">{row.symbol}</code>
                         </td>
                         <td class="px-4 py-3 leading-6 [text-wrap:pretty]">{row.meaning}</td>
                     </tr>

@@ -205,7 +205,7 @@
         <label class="text-sm font-medium">
             魔方的 MAC 位址
             <input
-                class="alg mt-1 block min-h-11 w-56 rounded-lg border border-line px-3"
+                class="alg mt-1 block font-mono min-h-11 w-56 rounded-lg border border-line px-3"
                 bind:value={macDraft}
                 placeholder="CC:A3:00:00:26:25"
                 autocomplete="off"

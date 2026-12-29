@@ -25,7 +25,7 @@ const config: Config = {
 			},
 			fontFamily: {
 				sans: ["Inter", '"Noto Sans TC"', "PingFang TC", ...fontFamily.sans],
-				mono: ['"JetBrains Mono"', "ui-monospace", "SFMono-Regular", '"SF Mono"', "Menlo", "Monaco", "Consolas", '"Liberation Mono"', '"Courier New"', "monospace"],
+				mono: ["ui-monospace", "SFMono-Regular", '"SF Mono"', "Menlo", "Monaco", "Consolas", '"Liberation Mono"', '"Courier New"', "monospace"],
 			},
 			fontSize: {
 				xs: ["0.75rem", { lineHeight: "1rem" }],

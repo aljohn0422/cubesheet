@@ -19,15 +19,13 @@
     }
 </script>
 
-{#snippet letters(move: string)}{#if move.endsWith("'")}{move.slice(0, -1)}<span class="alg-prime">'</span>{:else}{move}{/if}{/snippet}
-
 {#snippet turn(text: string, index: number)}{@const marked = !!current?.includes(index)}{#if onpick}<button
             type="button"
             class={moveClass(index, marked)}
             aria-current={marked ? "step" : undefined}
-            onclick={() => onpick(index)}>{@render letters(text)}</button
-        >{:else if current}<span class={moveClass(index, marked)} data-current={marked || undefined}>{@render letters(text)}</span
-        >{:else}{@render letters(text)}{/if}{/snippet}
+            onclick={() => onpick(index)}>{text}</button
+        >{:else if current}<span class={moveClass(index, marked)} data-current={marked || undefined}>{text}</span
+        >{:else}{text}{/if}{/snippet}
 
 <span class="alg-text"
     >{#each groups as group, g}{#if g}{" "}{/if}<span class={groupClass(group)}

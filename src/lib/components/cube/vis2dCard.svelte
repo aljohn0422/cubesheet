@@ -18,7 +18,7 @@
 {/snippet}
 
 {#snippet formula(line: CaseLine)}
-    <span class="mx-4 flex min-h-11 w-full items-baseline gap-3 py-2.5 {line === view.main ? '' : 'border-t border-divider'}">
+    <span class="mx-4 flex min-h-11 w-full items-baseline gap-3 py-2.5 {line === view.main ? '' : 'border-t border-mute'}">
         <span class="min-w-0 flex-1 text-balance text-sm leading-6"><AlgText alg={line.alg} /></span>
         {@render count(line)}
     </span>
@@ -26,7 +26,7 @@
 
 <div
     class={listed
-        ? "relative isolate grid grid-rows-subgrid [grid-row:span_calc(var(--rows)+1)] roomy:grid-cols-[6rem_minmax(0,1fr)] roomy:[grid-row:span_var(--rows)]"
+        ? "ruled-case relative isolate grid grid-rows-subgrid [grid-row:span_calc(var(--rows)+1)] roomy:grid-cols-[6rem_minmax(0,1fr)] roomy:[grid-row:span_var(--rows)]"
         : "flex flex-col"}
     style:--rows={listed ? rows : undefined}
 >

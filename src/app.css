@@ -60,8 +60,8 @@
   }
 
   .alg-text {
-    @apply font-mono font-semibold;
-    word-spacing: -0.18em;
+    @apply font-medium;
+    word-spacing: 0.14em;
   }
   @media (min-width: 360px) {
     .alg-group {
@@ -74,9 +74,6 @@
   .alg-bracket {
     @apply font-normal text-fg-2;
     margin-inline: -0.05em;
-  }
-  .alg-prime {
-    margin-inline: -0.12em -0.16em;
   }
   .alg-move {
     @apply rounded-md;
@@ -92,7 +89,7 @@
   }
 
   .alg {
-    @apply font-mono text-alg font-semibold [word-spacing:0.15em];
+    @apply text-alg font-medium [word-spacing:0.14em];
   }
 
   .nav-link {
@@ -128,6 +125,12 @@
   .ruled-grid > * {
     border-right: 1px solid theme("colors.divider");
     border-bottom: 1px solid theme("colors.divider");
+  }
+  .ruled-grid > .ruled-case {
+    border-bottom: 2px solid theme("colors.line");
+  }
+  .ruled-grid:has(> .ruled-case) {
+    margin-bottom: -2px;
   }
 
   .tab-row {

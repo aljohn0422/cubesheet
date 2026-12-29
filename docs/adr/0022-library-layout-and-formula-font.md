@@ -13,9 +13,10 @@ A layout review of the library pages found that ZBLS and ZBLL showed fewer than 
 - **On a phone the card stays stacked.** Side by side, almost twice as many formulas broke in two.
 - **The picker hands its tabs to the layout** through `page-bar.svelte.ts`, which draws them in a bar that was already there. Choosing one scrolls back to the start of the cases. These pages have no outline on a desktop, because the tabs list the same groups.
 - **The button of a card lies over the whole card and the other formulas lie above it**, so the subgrid rows are direct children and no button has to be a grid.
-- **Formulas are set in JetBrains Mono**, loaded from Google Fonts with the other faces. It is the same on every device, narrower than the system faces, and its `l` cannot be read as `I`. Eight faces were compared on real formulas.
+- **Formulas are set in Inter**, like the rest of the site, at medium weight with 0.14em of extra space between moves. The user chose it from eight faces shown on real formulas, over JetBrains Mono, which was tried first. It is the same on every device and adds no download.
+- **The line under a case is 2px and darker, the lines between its formulas are fainter.** They were the same hairline, and the user could not see at a glance which formulas belong together. An 8px strip was as clear but took more room.
 - **Case names are in the amber text colour**, by the user's wish to tell a name from a formula at a glance. Grey was too close to the formula and blue is a cube colour.
 
 ## Consequences
 
-- With the font and the wide page, the formulas of ZBLL U that break in two went from 143 to 33 of 279, and the page is 39% shorter at 1440px.
+- With the wide page, the formulas of ZBLL U that break in two went from 143 to 59 of 279, and the page is 36% shorter at 1440px.
