@@ -5,10 +5,9 @@
     import type { Stage } from "$lib/data/types";
     import { FACE_COLORS } from "$lib/cube/faces";
 
-    const UNSEEN = "unseen";
-    const PAINT: Record<string, string> = { ...FACE_COLORS, [HIDDEN]: "#8a8f9a", [UNSEEN]: "#d2d2d6" };
-    const CORNER_HIDDEN = "#c3c6ce";
+    const PAINT: Record<string, string> = { ...FACE_COLORS, [HIDDEN]: "#c3c6ce" };
     const WHITE_EDGE = "#747983";
+    const TOP_FACE = 9;
 
     let {
         setup,
@@ -26,7 +25,8 @@
         const paths = new Map<string, string>();
         for (const { facelet, path } of layout.stickers) {
             const real = stickers[state[facelet]];
-            const color = !only || real === "D" || only.includes(facelet) ? real : UNSEEN;
+            const color = !only || real === "D" || only.includes(facelet) ? real : HIDDEN;
+            if (color === HIDDEN && !corner && facelet >= TOP_FACE) continue;
             paths.set(color, (paths.get(color) ?? "") + path);
         }
         return [...paths];
@@ -37,7 +37,7 @@
     {#each colors as [color, path] (color)}
         <path
             d={path}
-            fill={corner && color === HIDDEN ? CORNER_HIDDEN : PAINT[color]}
+            fill={PAINT[color]}
             stroke={color === "U" ? WHITE_EDGE : undefined}
             stroke-width="0.05"
         />
