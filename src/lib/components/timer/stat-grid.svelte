@@ -43,15 +43,15 @@
     }
 
     .label {
-        font: 400 15px/20px var(--ui);
+        font: 400 0.9375rem/1.25rem var(--ui);
         font-variant-numeric: tabular-nums;
         color: var(--muted);
     }
 
     .now {
-        font: 500 clamp(22px, 2.1vw, 30px) / 1.1 var(--mono);
+        font: 500 calc(clamp(22px, 2.1vw, 30px) * var(--scale)) / 1.1 var(--mono);
         font-variant-numeric: tabular-nums;
-        letter-spacing: -0.06em;
+        letter-spacing: calc(-0.06em * var(--tight));
     }
 
     @media (min-width: 601px) and (max-height: 500px) {

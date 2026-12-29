@@ -77,14 +77,14 @@
 
     .time {
         margin-left: -0.05em;
-        font: 500 46px/1.1 var(--mono);
+        font: 500 2.875rem/1.1 var(--mono);
         font-variant-numeric: tabular-nums;
-        letter-spacing: -0.07em;
+        letter-spacing: calc(-0.07em * var(--tight));
         white-space: nowrap;
     }
 
     .label {
-        font: 500 13px/18px var(--ui);
+        font: 500 0.8125rem/1.125rem var(--ui);
         font-variant-numeric: tabular-nums;
         color: var(--muted);
         white-space: nowrap;
@@ -97,9 +97,9 @@
     }
 
     .value {
-        font: 500 17px/24px var(--mono);
+        font: 500 1.0625rem/1.5rem var(--mono);
         font-variant-numeric: tabular-nums;
-        letter-spacing: -0.05em;
+        letter-spacing: calc(-0.05em * var(--tight));
         color: var(--muted);
         white-space: nowrap;
     }
@@ -142,7 +142,7 @@
         }
 
         .time {
-            font-size: 60px;
+            font-size: 3.75rem;
         }
 
         .curve {

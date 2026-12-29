@@ -3,12 +3,20 @@ import { DEFAULT_SWIPES, parseSwipes, type SwipeMap } from "./swipe";
 export const THEMES = ["system", "light", "dark"] as const;
 export type Theme = (typeof THEMES)[number];
 
+export const FONTS = ["martian", "google"] as const;
+export type Font = (typeof FONTS)[number];
+
+export const FONT_SIZES = [14, 15, 16, 17, 18, 19, 20] as const;
+export type FontSize = (typeof FONT_SIZES)[number];
+
 export interface Prefs {
     sessionId: string | null;
     theme: Theme;
     swipes: SwipeMap;
     inspection: boolean;
     hideTime: boolean;
+    font: Font;
+    fontSize: FontSize;
 }
 
 export interface PrefStorage {
@@ -16,7 +24,7 @@ export interface PrefStorage {
     write(prefs: Prefs): void;
 }
 
-export const DEFAULT_PREFS: Prefs = { sessionId: null, theme: "system", swipes: DEFAULT_SWIPES, inspection: false, hideTime: false };
+export const DEFAULT_PREFS: Prefs = { sessionId: null, theme: "system", swipes: DEFAULT_SWIPES, inspection: false, hideTime: false, font: "martian", fontSize: 16 };
 
 export function parsePrefs(raw: string | null): Prefs {
     try {
@@ -27,6 +35,8 @@ export function parsePrefs(raw: string | null): Prefs {
             swipes: parseSwipes(o.swipes),
             inspection: o.inspection === true,
             hideTime: o.hideTime === true,
+            font: FONTS.includes(o.font) ? o.font : DEFAULT_PREFS.font,
+            fontSize: FONT_SIZES.includes(o.fontSize) ? o.fontSize : DEFAULT_PREFS.fontSize,
         };
     } catch {
         return { ...DEFAULT_PREFS };

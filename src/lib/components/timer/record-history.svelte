@@ -58,7 +58,7 @@
 
     .title {
         margin-right: auto;
-        font: 500 13px/20px var(--ui);
+        font: 500 0.8125rem/1.25rem var(--ui);
         color: var(--muted);
     }
 
@@ -84,9 +84,9 @@
     }
 
     .value {
-        font: 500 17px/24px var(--mono);
+        font: 500 1.0625rem/1.5rem var(--mono);
         font-variant-numeric: tabular-nums;
-        letter-spacing: -0.05em;
+        letter-spacing: calc(-0.05em * var(--tight));
         white-space: nowrap;
     }
 
@@ -97,7 +97,7 @@
 
     .date {
         grid-column: 4;
-        font: 500 13px/18px var(--ui);
+        font: 500 0.8125rem/1.125rem var(--ui);
         font-variant-numeric: tabular-nums;
         color: var(--muted);
         white-space: nowrap;

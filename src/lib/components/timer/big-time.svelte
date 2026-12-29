@@ -9,7 +9,7 @@
 
 <style>
     .point {
-        margin-inline: -0.14em;
+        margin-inline: calc(-0.14em * var(--tight));
     }
 
     .plus {
