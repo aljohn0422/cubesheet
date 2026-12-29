@@ -5,14 +5,19 @@ export type DiagramView = "top" | "corner";
 type Point = [number, number];
 
 const DISTANCE = 15;
-const RIM = 0.5;
+const RIM = 0.6;
 const GAP = 0.1;
-const ROUNDING = 0.18;
-const EDGE = 0.07;
-const BODY_RADIUS = 0.55;
+const EDGE = 0.055;
+const ROUNDING: Record<DiagramView, { sticker: number; body: number }> = {
+    top: { sticker: 0.17, body: 0.16 },
+    corner: { sticker: 0.15, body: 0.09 },
+};
 const ARROW_LENGTH = 0.8;
 const HEAD_LENGTH = 0.3;
 const HEAD_WIDTH = 0.17;
+
+const FACE_TIPS: Record<number, number> = { 0: 0, 2: 1, 8: 2, 6: 3 };
+const RIM_TIPS: Record<number, number> = { 0: 3, 2: 2 };
 
 const VIEWS: Record<DiagramView, Quat> = {
     top: fromAxisAngle([1, 0, 0], degrees(90)),
@@ -34,28 +39,39 @@ const towards = ([ax, ay]: Point, [bx, by]: Point): Point => {
     return [(bx - ax) / length, (by - ay) / length];
 };
 
-function sticker(corners: Point[]): string {
+function rounded(corners: Point[], rounding: number, gap = 0): string {
     const path = corners.map((corner, i) => {
-        const [back, on] = [towards(corner, corners[(i + 3) % 4]), towards(corner, corners[(i + 1) % 4])];
-        const inset = GAP / 2 / Math.abs(back[0] * on[1] - back[1] * on[0]);
+        const ends = [corners.at(i - 1)!, corners[(i + 1) % corners.length]];
+        const [back, on] = ends.map((end) => towards(corner, end));
+        const inset = gap && gap / 2 / Math.abs(back[0] * on[1] - back[1] * on[0]);
         const tip: Point = [corner[0] + (back[0] + on[0]) * inset, corner[1] + (back[1] + on[1]) * inset];
-        const along = ([x, y]: Point): Point => [tip[0] + x * ROUNDING, tip[1] + y * ROUNDING];
-        return `${i ? "L" : "M"}${at(along(back))}Q${at(tip)} ${at(along(on))}`;
+        const [from, to] = [back, on].map(([x, y], end): Point => {
+            const room = Math.hypot(ends[end][0] - corner[0], ends[end][1] - corner[1]) - gap;
+            const radius = Math.min(rounding, room * 0.48);
+            return [tip[0] + x * radius, tip[1] + y * radius];
+        });
+        return `${i ? "L" : "M"}${at(from)}Q${at(tip)} ${at(to)}`;
     });
     return `${path.join("")}Z`;
 }
 
 function rimCorners(view: Quat, face: Face, corners: Vec3[]): Point[] {
     const [x, y] = rotate(view, FACE_NORMALS[face]);
-    const out = ([px, py]: Point): Point => [px + x * RIM, py - y * RIM];
-    const [start, end] = corners.map((corner) => project(view, corner));
-    return [start, end, out(end), out(start)];
+    return corners.map((corner, i) => {
+        const point = project(view, corner);
+        return i < 2 ? point : [point[0] + x * RIM, point[1] - y * RIM];
+    });
 }
 
-const faceCorners = (view: Quat, face: Face) =>
-    [0, 2, 8, 6].map((i, corner) => project(view, faceletCorners(FACES.indexOf(face) * 9 + i)[corner]));
-
-const outline = (corners: Point[]) => `M${corners.map(at).join("L")}Z`;
+function silhouette(name: DiagramView, drawn: { facelet: number; corners: Point[] }[]): Point[] {
+    const tips = drawn.flatMap(({ facelet, corners }) => {
+        const tip = corners[(name === "top" && facelet > 8 ? RIM_TIPS : FACE_TIPS)[facelet % 9]];
+        return tip ? [tip] : [];
+    });
+    const unique = [...new Map(tips.map((tip) => [at(tip), tip])).values()];
+    const angle = ([x, y]: Point) => Math.atan2(y, x);
+    return unique.filter((tip) => Math.hypot(...tip) > 1).sort((a, b) => angle(a) - angle(b));
+}
 
 function layOut(name: DiagramView) {
     const view = VIEWS[name];
@@ -73,13 +89,10 @@ function layOut(name: DiagramView) {
     const side = Math.max(right - left, bottom - top) + EDGE * 2;
     const [x, y] = [(left + right - side) / 2, (top + bottom - side) / 2];
     const box = [x, y, side, side].map(number).join(" ");
-    const near = (start: number) => [start + BODY_RADIUS, start + side - BODY_RADIUS];
-    const [[west, east], [north, south]] = [near(x), near(y)];
-    const body =
-        name === "top"
-            ? { path: outline([[west, north], [east, north], [east, south], [west, south]]), stroke: BODY_RADIUS * 2 }
-            : { path: facing.map((face) => outline(faceCorners(view, face))).join(""), stroke: EDGE * 2 };
-    return { box, body, stickers: drawn.map(({ facelet, corners }) => ({ facelet, path: sticker(corners) })) };
+    const rounding = ROUNDING[name];
+    const body = { path: rounded(silhouette(name, drawn), rounding.body), stroke: EDGE * 2 };
+    const stickers = drawn.map(({ facelet, corners }) => ({ facelet, path: rounded(corners, rounding.sticker, GAP) }));
+    return { box, body, stickers };
 }
 
 const layouts: Partial<Record<DiagramView, ReturnType<typeof layOut>>> = {};

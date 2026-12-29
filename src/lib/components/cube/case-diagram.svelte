@@ -5,8 +5,8 @@
     import type { Stage } from "$lib/data/types";
     import { FACE_COLORS } from "$lib/cube/faces";
 
-    const BODY = "#2f323a";
-    const HIDDEN_ON_TOP = "#3e424c";
+    const BODY = "#1c1d21";
+    const HIDDEN_ON_TOP = "#5b5f69";
     const HIDDEN_ON_CORNER = "#a9adb7";
 
     let {
@@ -26,8 +26,8 @@
         const paths = new Map<string, string>();
         for (const { facelet, path } of layout.stickers) {
             const real = stickers[state[facelet]];
-            if (only && real !== "D" && !only.includes(facelet)) continue;
-            paths.set(real, (paths.get(real) ?? "") + path);
+            const color = !only || real === "D" || only.includes(facelet) ? real : HIDDEN;
+            paths.set(color, (paths.get(color) ?? "") + path);
         }
         return [...paths];
     });
