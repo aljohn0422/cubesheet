@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Check, ChevronDown } from "lucide-svelte";
+    import { ChevronDown, Download, Pencil, Plus, Trash2, Upload } from "lucide-svelte";
     import EventIcon from "$lib/components/timer/event-icon.svelte";
     import { focusAndSelect } from "$lib/focus";
     import { backupName, backupText, readTransfer, TransferError, type TransferProblem } from "$lib/timer/transfer";
@@ -174,24 +174,24 @@
             {#if view === "list"}
                 <ul>
                     {#each store.liveSessions as s (s.id)}
-                        <li>
-                            <button type="button" class="menu-item" aria-current={s.id === store.current?.id} onclick={() => pickSession(s.id)}>
+                        {@const current = s.id === store.current?.id}
+                        <li class="row" class:current>
+                            <button type="button" class="menu-item" aria-current={current} onclick={() => pickSession(s.id)}>
                                 <EventIcon event={s.event} />
                                 {#if s.name !== EVENT_NAME[s.event]}<span class="sr-only">{EVENT_NAME[s.event]}</span>{/if}
                                 <span class="truncate">{s.name}</span>
-                                {#if s.id === store.current?.id}<span class="tick"><Check class="size-4" aria-hidden="true" /></span>{/if}
                             </button>
+                            {#if current}
+                                <button type="button" class="row-button" aria-label="重新命名" title="重新命名" onclick={() => startDraft("rename")}><Pencil class="size-4" aria-hidden="true" /></button>
+                                <button type="button" class="row-button danger" aria-label="刪除" title="刪除" onclick={deleteSession}><Trash2 class="size-4" aria-hidden="true" /></button>
+                            {/if}
                         </li>
                     {/each}
                 </ul>
-                <div class="menu-actions">
-                    <button type="button" class="menu-item" onclick={() => startDraft("new")}>新增</button>
-                    <button type="button" class="menu-item" onclick={() => startDraft("rename")}>重新命名</button>
-                    <button type="button" class="menu-item danger" onclick={deleteSession}>刪除</button>
-                </div>
-                <div class="menu-actions">
-                    <button type="button" class="menu-item" disabled={store.liveCount === 0} onclick={backUp}>備份全部成績</button>
-                    <button type="button" class="menu-item" onclick={() => fileInput?.click()}>匯入成績</button>
+                <button type="button" class="menu-item quiet" onclick={() => startDraft("new")}><span class="lead"><Plus class="size-4" aria-hidden="true" /></span>新增 session</button>
+                <div class="files">
+                    <button type="button" class="menu-item quiet" disabled={store.liveCount === 0} title="備份全部 session 的成績" onclick={backUp}><span class="lead"><Download class="size-4" aria-hidden="true" /></span>備份成績</button>
+                    <button type="button" class="menu-item quiet" onclick={() => fileInput?.click()}><span class="lead"><Upload class="size-4" aria-hidden="true" /></span>匯入成績</button>
                 </div>
             {:else if view === "report"}
                 <div class="report" role="status">
@@ -259,7 +259,7 @@
         top: calc(100% + 4px);
         left: 0;
         z-index: 10;
-        width: min(272px, calc(100vw - 40px));
+        width: min(288px, calc(100vw - 40px));
         padding: 4px;
         border: 1px solid var(--line);
         border-radius: 12px;
@@ -292,33 +292,67 @@
         background: var(--hover);
     }
 
-    .menu-item[aria-current="true"] {
+    .row {
+        display: flex;
+        border-radius: 8px;
+    }
+
+    .row .menu-item {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .current {
+        background: var(--hover);
+    }
+
+    .current .menu-item {
         font-weight: 600;
     }
 
-    .menu-item.danger {
-        color: var(--danger);
+    .current .menu-item:hover {
+        background: none;
     }
 
-    .menu-actions {
-        display: flex;
-        font-size: 0.875rem;
-    }
-
-    .menu ul + .menu-actions {
-        margin-top: 4px;
-        padding-top: 4px;
-        border-top: 1px solid var(--line);
-    }
-
-    .menu-actions .menu-item {
-        width: auto;
+    .row-button {
+        display: grid;
+        flex: none;
+        width: 36px;
+        height: 36px;
+        place-items: center;
+        border-radius: 8px;
         color: var(--muted);
     }
 
-    .menu-actions .menu-item.danger {
-        margin-left: auto;
+    .row-button:hover {
+        color: var(--ink);
+    }
+
+    .row-button.danger:hover {
         color: var(--danger);
+    }
+
+    .row-button:focus-visible {
+        outline-offset: -2px;
+    }
+
+    .quiet {
+        color: var(--muted);
+    }
+
+    .lead {
+        display: grid;
+        flex: none;
+        width: 1.25rem;
+        place-items: center;
+    }
+
+    .files {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        margin-top: 4px;
+        padding-top: 4px;
+        border-top: 1px solid var(--line);
     }
 
     .menu-item:disabled {
@@ -342,11 +376,6 @@
         display: grid;
         gap: 6px;
         padding: 4px;
-    }
-
-    .tick {
-        flex: none;
-        margin-left: auto;
     }
 
     .event-name {
