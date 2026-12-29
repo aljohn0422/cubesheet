@@ -169,7 +169,7 @@ components:
 
 **Creative North Star: "The Framework Guide"**
 
-The notebook reads like a programming framework's documentation site, the VitePress default theme in light mode. A reader always knows where they are in the learning order and where to go next. The left sidebar tree lists every chapter grouped by puzzle, the right outline tracks the section in view, and previous/next pager cards at the foot of each page carry the learning order. The content itself is guide prose followed by case tables. There is no hero, no landing page and no decorative imagery. The home page is a documentation index: a page title, a summary, and tables of chapters.
+The notebook reads like a programming framework's documentation site, the VitePress default theme in light mode. A reader always knows where they are in the learning order and where to go next. The left sidebar tree lists every chapter grouped by puzzle, the right outline tracks the section in view, and previous/next pager cards at the foot of each page carry the learning order. The content itself is guide prose followed by case tables. There is no decorative imagery. The home page is a picture index of every chapter (see Home).
 
 Density is reference-grade but calm. One 688px reading column, generous section breaks (48px), hairline dividers in place of boxes, and soft grey panels in place of shadows. Algorithms are treated as code: medium weight, evenly spaced, on a soft code chip, so they read like the code samples in a framework guide. Brand yellow is a marker and a fill. It shows where you are (outline marker, active tab underline, selected row tint) and what to press (play, primary pill). It never carries text.
 
@@ -225,7 +225,7 @@ A neutral VitePress grey ladder on white, with one yellow brand family split int
 - **Body** (400, 16px/28px): guide prose in a 688px column.
 - **Label** (500 to 700, 14px/24px): sidebar links, tabs, table text, case names (600), sidebar group titles (700), buttons (600).
 - **Caption** (400, 12px/16px): counts, move counts written `(13)` without 步 (the user's choice), 上一頁/下一頁 labels, badges (500). Numbers are always `tabular-nums`.
-- **Alg** (Inter 500, 0.14em extra word spacing, 15px/24px): scrambles and the step list; it is the same size as the site name in the top bar. In a case cell the main formula is 16px/26px and alternatives are 14px/24px. In the player dialog it is 18px/32px, and 20px/36px on phones. The home notation symbols are 14px (the label size). Brackets are regular weight in Secondary Ink, and lines are balanced. A bracketed group of up to 8 moves stays on one line from 360px wide; longer groups and loose moves wrap between moves, and a bracket never leaves its move.
+- **Alg** (Inter 500, 0.14em extra word spacing, 15px/24px): scrambles and the step list; it is the same size as the site name in the top bar. In a case cell the main formula is 16px/26px and alternatives are 14px/24px. In the player dialog it is 18px/32px, and 20px/36px on phones. The notation symbols are 14px (the label size). Brackets are regular weight in Secondary Ink, and lines are balanced. A bracketed group of up to 8 moves stays on one line from 360px wide; longer groups and loose moves wrap between moves, and a bracket never leaves its move.
 
 **Timer exception:** the full-screen timer (`/timer` and `/timer/results`) has its own type. Google Sans Code carries the digits (500, `clamp(72px, 12.5vw, 196px)`, and `clamp(44px, 14vw, 56px)` up to 600px wide, where the scramble is `clamp(17px, 5.1vw, 20px)`; the user found 94px and then 64px digits too big on a phone; -0.06em), the scramble (500) and the stats (600); Inter Tight carries its labels and buttons. Both load only on the timer pages. The user first picked Martian Mono over thin faces and the system mono, asked for a lighter weight than 700, and then chose Google Sans Code after trying both. Martian Mono stays as a choice in the settings. The tracking values are written for Martian Mono, and `--tight` (0.35) loosens them for Google Sans Code, which is narrower and keeps its slashed zero. With Martian Mono, two changes keep the big times from looking like code: the point and colon of a time from 28px up are pulled in by 0.14em on each side, and the zero has no slash. Martian Mono has no plain zero, so `src/lib/timer/zero/timer-zero.woff2` holds one glyph, its capital O mapped to 0 (same width), and stands first in `--mono`. The digits keep one width, so a running time does not shift.
 
@@ -285,7 +285,7 @@ Soft, consistent corners in three steps plus the pill. 12px for framed panels (r
 
 ### Chips
 - **Code chip:** Soft Panel, 8px corners, medium alg type; holds scrambles and step formulas.
-- **Inline code:** Soft Panel, 4px corners, 0.875em mono for keys; the home notation table uses the formula type in it.
+- **Inline code:** Soft Panel, 4px corners, 0.875em mono for keys; the notation table uses the formula type in it.
 - **Badge:** Soft Panel pill, 12px medium Secondary Grey, tabular numerals; counts and 未收錄.
 
 ### Cards / Containers
@@ -297,6 +297,14 @@ Soft, consistent corners in three steps plus the pill. 12px for framed panels (r
 - **Note chart (ZBLL 筆記):** one ruled 12px frame that holds every case once. Each row starts with a Pressed Panel head, a 56px diagram where the top face, the yellow stickers, the right side and the front corner keep their colour and the other side stickers are grey, with no caption (the user found the words unneeded; they stay for screen readers), and then three cells: the diagram from above with the formula right under it, balanced over its lines, and centred above it the group letter (A, B, C, the same in every cell of a chain) on a 4px chip before the name in semibold Amber Ink (the chip is Brand Yellow on a cell to memorise, Hairline grey on the others). From 52rem of chart width everything grows with the cell, so that it does not float in empty space: 96px diagrams, a 64px head, 16px names and formulas. Below that the diagrams are 80px and the text 14px. Cells to memorise are white and the others are Soft Panel, so they step back; no tint, because yellow behind yellow stickers made both harder to see. A small white pill with a Strong Hairline border sits on the line between two cells and names how one follows from the other; when the two cannot be neighbours, the pill sits in the top right corner (under the diagram below 52rem), starts with the other case (`L 54 倒轉`, or `U 38 倒轉` in the T4 chart), is in Amber Ink and links to that cell, which then has a 2px Amber Ink inner border. A case that is shown again from its other side has a Soft Panel cell with the same letter. The chart stands alone, straight under the group picker, with no heading, instructions or key (the user does not need them); only screen readers get the name 筆記. The cards below a chart use its colours and list its formula first, so a case looks the same in both. The head sits level with the diagrams of its row. Under 768px it is the same chart, only smaller, because the place of a cell carries meaning: a 40px head with a 32px diagram, 52px diagrams, 12px names and formulas, 11px pills, and 12px of the page margin on each side.
 
 **The Cell Is the Frame Rule.** Inside a case cell the cell itself is the code frame, so formulas are bare with no chip. A chip there would vanish on hover, because the cell's hover fill is the same Soft Panel grey. The player dialog is bare for the same reason: the dialog is the frame. Everywhere else (scramble, step list, home notation table) formulas sit on the code chip or inline code.
+
+### Home
+The user did not want the chapter tables, which repeated the sidebar, and chose this from three mockups. It uses the wide column, with no outline and no pager.
+- **四步:** one cube, seen from its front corner, filled in step by step: 十字, F2L, OLL, PLL. Stickers that are not solved yet are `#a9adb7`, as in the F2L diagrams. Four across from 768px, two by two on phones. Title 20px semibold Amber Ink, one short line below it with the count. 十字 has no chapter, so it leads to 十字練習.
+- **再往前走:** a ruled 12px grid, three across from 768px and two on phones, with the same cube at 56px (48px on phones), the title, its count and one short line.
+- **拿起方塊:** the tools, with a 24px icon, in the same ruled frame. The timer shows the current ao5 on the right for people who have used it.
+
+**The One Cube Rule.** Every picture on the home page is the same corner cube (`ProgressCube`). Do not mix in other diagrams.
 
 ### Data Tables
 - **Style:** 8px hairline frame, Soft Panel head with 14px semibold Secondary Grey labels, 14px body rows with hairline rules and tabular numerals.
@@ -312,7 +320,7 @@ Soft, consistent corners in three steps plus the pill. 12px for framed panels (r
 
 ### Navigation
 - **Top bar:** 64px, logo (an authored 3x3 of yellow stickers outlined in Text Grey) and the full site name at 15px semibold; a hairline under the content side only.
-- **Sidebar tree:** Soft Panel. 首頁 and 記號說明 first, then one section per `navGroups` group under a hairline, with a 14px bold group title. Links are 14px medium Secondary Grey (32px, 44px on coarse pointers) with a right-aligned count; the current page is semibold Amber Ink. Under the last section, 版本, the version in `package.json` and the deployed commit, as in v3.6.0 (f012b6d) (12px Secondary Grey), so a visitor can tell whether a new deployment has reached them.
+- **Sidebar tree:** Soft Panel. 首頁 and 記號說明 (`/notation`) first, then one section per `navGroups` group under a hairline, with a 14px bold group title. Links are 14px medium Secondary Grey (32px, 44px on coarse pointers) with a right-aligned count; the current page is semibold Amber Ink. Under the last section, 版本, the version in `package.json` and the deployed commit, as in v3.6.0 (f012b6d) (12px Secondary Grey), so a visitor can tell whether a new deployment has reached them.
 - **Right outline:** 本頁目錄 heading, links on a 1px left hairline. The active section is Text Grey medium and is tracked by a 2px Brand Yellow marker that slides between links (300ms, `cubic-bezier(0.16, 1, 0.3, 1)`, off under reduced motion). Under 1280px it becomes a floating popover.
 - **Mobile:** 48px sticky local bar (選單 left, 本頁目錄 right), sheet slides from the left, closes on navigation.
 
@@ -400,21 +408,21 @@ A `subpages` entry of the timer in `navGroups`: full screen, its own title, not 
 - **Do** set every formula in Inter at medium weight with the wide word gap: bare inside a case cell and the player dialog, on the Soft Panel code chip everywhere else.
 - **Do** show growing collections as a data table with filter tabs and counts, search, sortable headers with `aria-sort`, and a height-capped scroll with a sticky head.
 - **Do** keep every control at least 44px (the times in the results list are the exception) and every count in tabular numerals.
-- **Do** add pages through `navGroups` so the sidebar, home tables, pager and `<title>` stay in sync.
+- **Do** add pages through `navGroups` so the sidebar, home page, pager and `<title>` stay in sync.
 
 ### Don't:
 - **Don't** set text in #facc15 or put a yellow fill behind anything but Text Grey.
 - **Don't** put a one-sided border bar on a rounded box; tips are a full tint.
 - **Don't** put a code chip inside a case cell.
 - **Don't** add shadows to anything that scrolls with the page.
-- **Don't** add a hero, a landing banner or decorative imagery; the home page is a documentation index.
+- **Don't** add a landing banner or decorative imagery; every picture on the home page leads to a chapter.
 - **Don't** introduce interface chroma beyond the yellow family, or alter the WCA sticker colours.
 - **Don't** bring back the ink-on-paper cheat-sheet frame, display-size notation or Schibsted Grotesk.
 
 ## Extending the site
 
-1. **New chapter:** add an item to the right group in `navGroups` (`src/lib/nav.ts`) with `title`, `url`, `summary` and `extent`, and create the route at that URL. The sidebar tree, its counts, the home chapter table, the pager order, the page headline with its summary and 收錄 badge, and `<title>` all update themselves. Leave `url` off to list a step as 未收錄 on the home table.
-2. **New puzzle or method:** add a `NavGroup` (for example 「二階」「四階」); set `ordered: true` if it has a learning order, which adds the 順序 column on the home table. Groups with no listed chapter stay out of the sidebar.
+1. **New chapter:** add an item to the right group in `navGroups` (`src/lib/nav.ts`) with `title`, `url`, `summary` and `extent`, plus `note` (one short line) and `cube` (how much of the cube is solved) for the home page, and create the route at that URL. The sidebar tree, its counts, the home page, the pager order, the page headline with its summary and 收錄 badge, and `<title>` all update themselves. A step without a page of its own has `leadsTo` instead of `url` and shows only on the home page.
+2. **New puzzle or method:** add a `NavGroup` (for example 「二階」「四階」). On the home page the first group is the four steps and later chapters with a `cube` join 再往前走. Groups with no listed chapter stay out of the sidebar.
 3. **Page body:** a teaching `Section` of `Paragraph`s, `Figure`s and `Tip`s first, then case groups through `CaseSections` (one `Section` per group with its count badge, each wrapping a ruled `CaseGrid` of `Vis2dCard`s). Every `Section` registers itself in the right outline.
 4. **Large sets (ZBLL, ZBLS):** a library for advanced solvers, so no teaching section on the whole set. A subgroup can have a note (`zbll-notes.ts`), shown above its cases when that subgroup is picked: one chart, read across to recognise a case and along its pills to memorise it. Two rows of `CaseTile` pickers (`subset-picker.svelte`), filtering by shape (yellow-only `oll` diagram) and by subgroup (full-colour `ll` diagram of the group's first case, plus 「全部」). ZBLS filters by F2L group and F2L case instead, both with the `f2l` diagram, and draws its cases like F2L with the yellow stickers of the top edges. On phones each row is a single snap scroller bleeding to the screen edges, and starts with the chosen tile in the middle. The choice lives in the URL query (`?set=Pi&group=Pi 1`) so it can be linked, and only one shape renders at a time. Cases that come with a scramble state set `setup` on `AlgCase`: the diagram and the player both start from that state, and the alg may finish one AUF short. When a set grows past what tiles can browse, move it to a data table.
 5. **Full-screen tools:** set `fullscreen: true` on the chapter; the layout then renders only the page. The page owns its own exit link back to 首頁.
