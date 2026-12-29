@@ -22,5 +22,5 @@
     {#if note}
         <GroupNote {note} />
     {/if}
-    <CaseSections sections={group ? [group] : subset.sections} />
+    <CaseSections set="zbll" sections={group ? [group] : subset.sections} />
 {/key}

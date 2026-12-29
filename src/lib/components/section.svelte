@@ -5,10 +5,12 @@
     let {
         title,
         count = undefined as number | undefined,
+        action,
         children,
     }: {
         title: string;
         count?: number;
+        action?: Snippet;
         children: Snippet;
     } = $props();
 
@@ -26,6 +28,9 @@
             class="text-brand-text opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
             aria-label="連到「{title}」">#</a
         >
+        {#if action}
+            <span class="ml-auto shrink-0 tracking-normal print:hidden">{@render action()}</span>
+        {/if}
     </h2>
     {@render children()}
 </section>

@@ -14,6 +14,7 @@ Domain terms used in code, ADRs and reviews. Page text uses the Chinese names.
 - **Hold rotation**: the rotation that turns a scrambled cube yellow side up (`z2` in the cross trainer, `x2` for cases). Only the module that owns a view knows its hold rotation.
 - **Hold**: how the player holds a smart cube, named by the colours on top and in front, such as 黃上藍前. One of 24. See ADR 0017.
 - **Practice step**: one thing the player does while practising an algorithm with a smart cube: a move with any cube rotation before it, or two moves on opposite faces that can be done in either order. `$lib/cube/alg-steps.ts`.
+- **Card (記憶卡)**: a case with the one formula to recall for it. **Basket (籃子)**: the cards picked while browsing. **Deck (題組)**: a basket saved under a name. ADR 0023.
 - **Solve**: one timed attempt in the timer: its scramble, the raw time in milliseconds, a penalty and a favourite flag. `$lib/timer/schema.ts`.
 - **Penalty**: `OK`, `+2` (two seconds added) or `DNF` (did not finish). The raw time is kept either way, so a penalty can be undone.
 - **Result**: what a solve counts as: its time plus any +2, or DNF.

@@ -4,6 +4,7 @@
     import { page } from "$app/state";
     import { tick } from "svelte";
     import { ChevronRight, PanelLeft } from "lucide-svelte";
+    import CardSheet from "$lib/components/cards/card-sheet.svelte";
     import Logo from "$lib/components/doc/logo.svelte";
     import Outline from "$lib/components/doc/outline.svelte";
     import { collectOutline, outline, trackOutline } from "$lib/components/doc/outline-state.svelte";
@@ -11,6 +12,7 @@
     import Pager from "$lib/components/doc/pager.svelte";
     import SiteIndex from "$lib/components/site-index.svelte";
     import * as Sheet from "$lib/components/ui/sheet/index.js";
+    import { picking } from "$lib/cards/picking.svelte";
     import { findNav, SITE_TITLE } from "$lib/nav";
 
     let { children } = $props();
@@ -23,6 +25,8 @@
             ? `${current.item.title} · ${current.group.title} · ${SITE_TITLE}`
             : SITE_TITLE,
     );
+
+    const makeRoom = $derived(picking.on && picking.beside);
 
     let indexOpen = $state(false);
     let outlineOpen = $state(false);
@@ -130,7 +134,7 @@
         </div>
     </div>
 
-    <div class="lg:pl-[var(--sidebar)]">
+    <div class="lg:pl-[var(--sidebar)] {makeRoom ? 'pr-80' : ''}">
         <div class="mx-auto flex max-w-[73rem] justify-center gap-12 px-6 pb-24 pt-8 md:px-8 lg:pt-12 xl:px-12">
             <main id="main" class="min-w-0 flex-1 {wide ? 'max-w-[60rem]' : 'max-w-[43rem]'}">
                 {#if current && !page.error}
@@ -158,9 +162,12 @@
                 {/if}
                 {@render children?.()}
                 <Pager />
+                {#if current?.item.cards}
+                    <CardSheet />
+                {/if}
             </main>
 
-            <aside class="hidden w-aside shrink-0 print:hidden {wide ? '' : 'xl:block'}">
+            <aside class="hidden w-aside shrink-0 print:hidden {wide || makeRoom ? '' : 'xl:block'}">
                 <div class="sticky top-[calc(4rem+3rem)] max-h-[calc(100dvh-8rem)] overflow-y-auto">
                     <Outline />
                 </div>

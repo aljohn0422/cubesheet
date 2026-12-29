@@ -29,18 +29,22 @@
 		ref = $bindable(null),
 		class: className,
 		side = "right",
+		overlay = true,
 		portalProps,
 		children,
 		...restProps
 	}: WithoutChildrenOrChild<SheetPrimitive.ContentProps> & {
 		portalProps?: SheetPrimitive.PortalProps;
 		side?: Side;
+		overlay?: boolean;
 		children: Snippet;
 	} = $props();
 </script>
 
 <SheetPrimitive.Portal {...portalProps}>
-	<SheetOverlay />
+	{#if overlay}
+		<SheetOverlay />
+	{/if}
 	<SheetPrimitive.Content bind:ref class={cn(sheetVariants({ side }), className)} {...restProps}>
 		{@render children?.()}
 		<SheetPrimitive.Close

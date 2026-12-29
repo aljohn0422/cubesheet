@@ -3,4 +3,4 @@
     import { pllSections as sections } from "$lib/data/cfop-pll";
 </script>
 
-<CaseSections {sections} />
+<CaseSections set="pll" {sections} />

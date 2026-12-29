@@ -12,5 +12,5 @@
 <SubsetPicker subsets={zblsSubsets} {subset} {group} labels={["分組", "F2L"]} stages={["f2l", "f2l"]} />
 
 {#key subset.name + (group?.header ?? "")}
-    <CaseSections sections={group ? [group] : subset.sections} />
+    <CaseSections set="zbls" sections={group ? [group] : subset.sections} />
 {/key}

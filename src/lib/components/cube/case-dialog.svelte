@@ -1,15 +1,20 @@
 <script lang="ts">
     import * as Dialog from "$lib/components/ui/dialog/index.js";
     import { stageStickers, type CaseLine } from "$lib/case-presentation";
+    import AddCard from "$lib/components/cards/add-card.svelte";
+    import type { CardRef } from "$lib/cards/deck";
     import type { Stage } from "$lib/data/types";
     import CaseDialogBody from "./case-dialog-body.svelte";
 
-    let { title, line, stage }: { title: string; line: CaseLine; stage?: Stage } = $props();
+    let { title, line, stage, card }: { title: string; line: CaseLine; stage?: Stage; card?: CardRef } = $props();
 </script>
 
 <Dialog.Content class="w-[calc(100vw-1rem)] max-w-md gap-2 px-4 pb-3 pt-4 sm:px-6 sm:pb-4">
-    <Dialog.Header class="pr-24 text-left">
+    <Dialog.Header class="text-left {card ? 'pr-36' : 'pr-24'}">
         <Dialog.Title class="text-xl font-semibold leading-8 tracking-[-0.01em] text-fg">{title}</Dialog.Title>
     </Dialog.Header>
+    {#if card}
+        <AddCard {card} class="absolute right-[6.25rem] top-3" />
+    {/if}
     <CaseDialogBody {line} stickers={stageStickers(stage)} />
 </Dialog.Content>

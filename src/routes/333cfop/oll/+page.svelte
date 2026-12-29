@@ -28,12 +28,12 @@
     </Paragraph>
     <Figure caption="OLL47與OLL48只是左右手互換的公式，外觀也是左右交換。">
         {#each ["OLL47", "OLL48"] as name}
-            <Vis2dCard {...caseNamed(name)} stage="oll" />
+            <Vis2dCard {...caseNamed(name)} set="oll" stage="oll" />
         {/each}
     </Figure>
     <Figure caption="OLL27與OLL7雖然外觀沒有任何的相似之處，但手法非常接近，可以一起學習。">
         {#each ["OLL27", "OLL7"] as name}
-            <Vis2dCard {...caseNamed(name)} stage="oll" />
+            <Vis2dCard {...caseNamed(name)} set="oll" stage="oll" />
         {/each}
     </Figure>
     <Tip title="建議的練習順序">
@@ -44,4 +44,4 @@
     </Tip>
 </Section>
 
-<CaseSections {sections} />
+<CaseSections set="oll" {sections} />

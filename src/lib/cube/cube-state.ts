@@ -50,9 +50,11 @@ function orderAfter(token: string): number[] {
     return order;
 }
 
+export const turnStickers = (state: number[], token: string): number[] => orderAfter(token).map((from) => state[from]);
+
 export function stickersAfter(alg: string): number[] {
     return algTokens(alg).reduce(
-        (state, token) => orderAfter(token).map((from) => state[from]),
+        turnStickers,
         Array.from({ length: 54 }, (_, i) => i),
     );
 }
