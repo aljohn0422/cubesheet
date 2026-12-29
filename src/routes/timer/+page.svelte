@@ -83,11 +83,6 @@
 
     const theme = timerTheme(() => store);
 
-    function toggleTheme() {
-        won = false;
-        theme.toggle();
-    }
-
     onMount(() => {
         sharedTimerStore().then((opened) => {
             store = opened.store;
@@ -143,7 +138,7 @@
 
     const shown = $derived(store && shownId ? store.currentSolves.find((s) => s.id === shownId) : undefined);
     const busy = $derived(phase.name !== "rest");
-    const alone = $derived(busy && phase.name !== "stopping");
+    const alone = $derived(phase.name === "ready" || phase.name === "running");
     const display = $derived(
         phase.name === "running"
             ? formatMs(elapsed(phase, now))
@@ -155,9 +150,8 @@
     );
     let won = $state(false);
     const records = $derived(store && shown && shown.id === store.last?.id ? store.stats.records : NO_RECORDS);
-    const record = $derived(alone ? "" : recordText(records));
+    const record = $derived(recordText(records));
     const golden = $derived(won && records.single !== null);
-    const lightsOff = $derived(phase.name === "ready" || phase.name === "running" || golden);
 
     const KEYS_REST_MS = 400;
     let keysFrom = 0;
@@ -208,8 +202,7 @@
 
     function onkeyup(e: KeyboardEvent) {
         if (phase.name === "rest" && (sheetOpen || menuOpen || isTyping(e))) return;
-        if (phase.name === "stopping") return feed({ type: "release", at: e.timeStamp });
-        if (!isSpace(e)) return;
+        if (phase.name !== "stopping" && !isSpace(e)) return;
         e.preventDefault();
         feed({ type: "release", at: e.timeStamp });
     }
@@ -367,7 +360,7 @@
     class:busy
     class:alone
     class:holding={phase.name === "holding"}
-    class:lights-off={lightsOff}
+    class:ready={phase.name === "ready"}
     class:golden={golden && !alone}
     data-theme={theme.name}
     role="presentation"
@@ -380,7 +373,7 @@
 
         <div class="top-tools">
             <a href="/timer/results?view=chart" class="tool-button to-charts" aria-label="看圖表"><ChartLine class="size-5" aria-hidden="true" /></a>
-            <button type="button" class="tool-button" aria-label={theme.dark ? "切換成淺色" : "切換成深色"} onclick={toggleTheme} disabled={!store}>
+            <button type="button" class="tool-button" aria-label={theme.dark ? "切換成淺色" : "切換成深色"} onclick={() => theme.toggle()} disabled={!store}>
                 {#if theme.dark}<Sun class="size-5" aria-hidden="true" />{:else}<Moon class="size-5" aria-hidden="true" />{/if}
             </button>
             <a href="/" class="tool-button" aria-label="回筆記首頁"><House class="size-5" aria-hidden="true" /></a>
@@ -422,10 +415,10 @@
 
     <p class="record" class:covered={sheetOpen} aria-live="polite">{record}</p>
 
-    <div class="actions" class:below={record !== ""}>
-        {#if phase.name === "rest" && undoId && !shown}
+    <div class="actions" class:below={record !== ""} inert={busy}>
+        {#if undoId && !shown}
             {@render undoButtons()}
-        {:else if phase.name === "rest" && shown}
+        {:else if shown}
             <SolveButtons {store} solve={shown} ondelete={deleteSolve} />
         {/if}
     </div>
@@ -527,35 +520,11 @@
         flex-direction: column;
         padding: clamp(16px, 3vw, 32px) clamp(20px, 4vw, 48px) clamp(28px, 5vh, 56px);
         overflow: hidden;
-        transition: background-color 0.26s linear;
         user-select: none;
         -webkit-user-select: none;
         -webkit-touch-callout: none;
         -webkit-tap-highlight-color: transparent;
         touch-action: manipulation;
-    }
-
-    .holding:not(.lights-off) {
-        background: var(--dim);
-        transition-duration: 0.5s;
-    }
-
-    .lights-off,
-    :global(body:has(.lights-off)) {
-        background: #000;
-    }
-
-    .lights-off {
-        color-scheme: dark;
-        transition-duration: 0.09s;
-    }
-
-    .lights-off.alone {
-        --ink: #fff;
-    }
-
-    .lights-off.holding {
-        --ink: #6b737a;
     }
 
     .golden::before {
@@ -573,15 +542,17 @@
 
     .top,
     .scramble,
+    .record,
+    .actions,
     .bottom,
     .strip,
     .warning {
         transition: opacity 0.32s ease-out;
     }
 
-    .alone :is(.top, .scramble, .bottom, .strip, .warning) {
+    .alone :is(.top, .scramble, .record, .actions, .bottom, .strip, .warning) {
         opacity: 0;
-        transition-duration: 0.18s;
+        transition-duration: 0.2s;
     }
 
     .top,
@@ -679,11 +650,19 @@
         -webkit-touch-callout: none;
         -webkit-tap-highlight-color: transparent;
         color: var(--ink);
-        transition: color 0.09s linear;
+        transition: color 0.06s linear;
     }
 
     .golden .surface {
         color: var(--best);
+    }
+
+    .holding .surface {
+        color: var(--wait);
+    }
+
+    .ready .surface {
+        color: var(--go);
     }
 
     .golden .digits {
