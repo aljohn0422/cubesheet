@@ -1,9 +1,12 @@
+import { DEFAULT_SWIPES, parseSwipes, type SwipeMap } from "./swipe";
+
 export const THEMES = ["system", "light", "dark"] as const;
 export type Theme = (typeof THEMES)[number];
 
 export interface Prefs {
     sessionId: string | null;
     theme: Theme;
+    swipes: SwipeMap;
 }
 
 export interface PrefStorage {
@@ -11,7 +14,7 @@ export interface PrefStorage {
     write(prefs: Prefs): void;
 }
 
-export const DEFAULT_PREFS: Prefs = { sessionId: null, theme: "system" };
+export const DEFAULT_PREFS: Prefs = { sessionId: null, theme: "system", swipes: DEFAULT_SWIPES };
 
 export function parsePrefs(raw: string | null): Prefs {
     try {
@@ -19,6 +22,7 @@ export function parsePrefs(raw: string | null): Prefs {
         return {
             sessionId: typeof o.sessionId === "string" ? o.sessionId : null,
             theme: THEMES.includes(o.theme) ? o.theme : DEFAULT_PREFS.theme,
+            swipes: parseSwipes(o.swipes),
         };
     } catch {
         return { ...DEFAULT_PREFS };
