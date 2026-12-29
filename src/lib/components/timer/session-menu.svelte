@@ -1,8 +1,9 @@
 <script lang="ts">
     import { Check, ChevronDown } from "lucide-svelte";
+    import EventIcon from "$lib/components/timer/event-icon.svelte";
     import { focusAndSelect } from "$lib/focus";
     import { backupName, backupText, readTransfer, TransferError, type TransferProblem } from "$lib/timer/transfer";
-    import { EVENT_NAME, EVENT_SHORT } from "$lib/timer/events";
+    import { EVENT_NAME } from "$lib/timer/events";
     import { EVENTS, MAX_NAME_LENGTH, type EventId } from "$lib/timer/schema";
     import type { TimerStore } from "$lib/timer/store.svelte";
 
@@ -68,8 +69,8 @@
         close();
     }
 
-    function focusFirst(node: HTMLElement) {
-        node.focus();
+    function focusChosen(node: HTMLElement, event: EventId) {
+        if (event === draftEvent) node.focus();
     }
 
     function pickSession(id: string) {
@@ -157,7 +158,10 @@
         onclick={toggle}
         disabled={!store}
     >
-        {#if store?.current?.name !== EVENT_NAME[store?.current?.event ?? "333"]}<span class="muted event">{EVENT_SHORT[store?.current?.event ?? "333"]}</span>{/if}
+        {#if store?.current}
+            <EventIcon event={store.current.event} />
+            {#if store.current.name !== EVENT_NAME[store.current.event]}<span class="sr-only">{EVENT_NAME[store.current.event]}</span>{/if}
+        {/if}
         <span class="session-name">{store?.current?.name ?? ""}</span>
         <span class="muted"><ChevronDown class="size-4" aria-hidden="true" /></span>
     </button>
@@ -171,11 +175,10 @@
                     {#each store.liveSessions as s (s.id)}
                         <li>
                             <button type="button" class="menu-item" aria-current={s.id === store.current?.id} onclick={() => pickSession(s.id)}>
+                                <EventIcon event={s.event} />
+                                {#if s.name !== EVENT_NAME[s.event]}<span class="sr-only">{EVENT_NAME[s.event]}</span>{/if}
                                 <span class="truncate">{s.name}</span>
-                                <span class="session-end">
-                                    {#if s.name !== EVENT_NAME[s.event]}<span class="muted event">{EVENT_SHORT[s.event]}</span>{/if}
-                                    <span class="tick">{#if s.id === store.current?.id}<Check class="size-4" aria-hidden="true" />{/if}</span>
-                                </span>
+                                {#if s.id === store.current?.id}<span class="tick"><Check class="size-4" aria-hidden="true" /></span>{/if}
                             </button>
                         </li>
                     {/each}
@@ -200,15 +203,18 @@
             {:else}
                 <form class="menu-form" onsubmit={submitDraft}>
                     {#if mode === "new"}
-                        <span class="pick">
-                            <select aria-label="項目" bind:value={draftEvent} use:focusFirst>
-                                {#each EVENTS as event (event)}<option value={event}>{EVENT_NAME[event]}</option>{/each}
-                            </select>
-                            <ChevronDown class="size-4" aria-hidden="true" />
-                        </span>
-                        <input aria-label="新 session 名稱" placeholder={EVENT_NAME[draftEvent]} bind:value={draft} maxlength={MAX_NAME_LENGTH} autocomplete="off" />
+                        <p class="event-name" aria-hidden="true">{EVENT_NAME[draftEvent]}</p>
+                        <div class="events" role="radiogroup" aria-label="項目">
+                            {#each EVENTS as event (event)}
+                                <label title={EVENT_NAME[event]}>
+                                    <input type="radio" name="event" value={event} aria-label={EVENT_NAME[event]} bind:group={draftEvent} use:focusChosen={event} />
+                                    <EventIcon {event} />
+                                </label>
+                            {/each}
+                        </div>
+                        <input type="text" aria-label="session 名稱，可留空" placeholder="名稱，可留空" bind:value={draft} maxlength={MAX_NAME_LENGTH} autocomplete="off" />
                     {:else}
-                        <input aria-label="session 名稱" bind:value={draft} maxlength={MAX_NAME_LENGTH} autocomplete="off" use:focusAndSelect />
+                        <input type="text" aria-label="session 名稱" bind:value={draft} maxlength={MAX_NAME_LENGTH} autocomplete="off" use:focusAndSelect />
                     {/if}
                     <div class="menu-form-actions">
                         <button type="button" class="text-button" onclick={() => (mode = "list")}>取消</button>
@@ -251,7 +257,7 @@
         top: calc(100% + 4px);
         left: 0;
         z-index: 10;
-        width: min(256px, calc(100vw - 40px));
+        width: min(272px, calc(100vw - 40px));
         padding: 4px;
         border: 1px solid var(--line);
         border-radius: 12px;
@@ -270,8 +276,7 @@
         width: 100%;
         min-height: 36px;
         align-items: center;
-        justify-content: space-between;
-        gap: 12px;
+        gap: 10px;
         padding: 0 10px;
         border-radius: 8px;
         text-align: left;
@@ -337,51 +342,64 @@
         padding: 4px;
     }
 
-    .event {
-        flex: none;
-        font-weight: 500;
-        white-space: nowrap;
-    }
-
-    .session-end {
-        display: flex;
-        flex: none;
-        align-items: center;
-        gap: 8px;
-    }
-
     .tick {
-        width: 16px;
+        flex: none;
+        margin-left: auto;
     }
 
-    .pick {
+    .event-name {
+        padding: 2px 6px 0;
+        font-weight: 600;
+    }
+
+    .events {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+    }
+
+    .events label {
         position: relative;
-        display: flex;
-        align-items: center;
-    }
-
-    .pick select {
-        appearance: none;
+        display: grid;
+        height: 44px;
+        place-items: center;
+        border-radius: 8px;
+        font-size: 1rem;
+        color: var(--muted);
         cursor: pointer;
     }
 
-    .pick option {
-        background: var(--panel);
+    .events :global(.icon) {
+        width: 1.625rem;
+        height: 1.625rem;
+    }
+
+    .events label:hover {
         color: var(--ink);
     }
 
-    .pick :global(svg) {
+    .events label:has(:checked) {
+        background: var(--hover);
+        color: var(--ink);
+    }
+
+    .events label:has(:focus-visible) {
+        outline: 2px solid var(--focus);
+        outline-offset: -2px;
+    }
+
+    .events input {
         position: absolute;
-        right: 10px;
-        color: var(--muted);
-        pointer-events: none;
+        inset: 0;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
     }
 
-    .menu-form input::placeholder {
+    .menu-form [type="text"]::placeholder {
         color: var(--muted);
     }
 
-    .menu-form :is(input, select) {
+    .menu-form [type="text"] {
         user-select: text;
         -webkit-user-select: text;
         -webkit-touch-callout: default;

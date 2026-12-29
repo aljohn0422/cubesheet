@@ -19,25 +19,6 @@ export const EVENT_NAME: Record<EventId, string> = {
     fto: "Face Turning Octahedron",
 };
 
-export const EVENT_SHORT: Record<EventId, string> = {
-    "333": "3x3",
-    "222": "2x2",
-    "444": "4x4",
-    "555": "5x5",
-    "666": "6x6",
-    "777": "7x7",
-    "333bf": "3BLD",
-    "333oh": "3x3 OH",
-    clock: "Clock",
-    minx: "Megaminx",
-    pyram: "Pyraminx",
-    skewb: "Skewb",
-    sq1: "Square-1",
-    "444bf": "4BLD",
-    "555bf": "5BLD",
-    fto: "FTO",
-};
-
 const BLIND: readonly EventId[] = ["333bf", "444bf", "555bf"];
 
 export function hasInspection(event: EventId): boolean {
