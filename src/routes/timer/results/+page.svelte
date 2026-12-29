@@ -176,7 +176,7 @@
     }
 </script>
 
-<TimerFonts font={theme.font} />
+<TimerFonts />
 <BarColour dark={theme.dark} />
 
 <svelte:window {onkeydown} />

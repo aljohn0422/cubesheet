@@ -42,7 +42,7 @@
     });
 </script>
 
-<TimerFonts font={theme.font} />
+<TimerFonts />
 <BarColour dark={theme.dark} />
 
 <div class="settings timer-theme" data-theme={theme.name} data-font={theme.font} data-size={theme.fontSize}>

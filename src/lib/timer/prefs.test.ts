@@ -6,7 +6,7 @@ describe("prefs", () => {
         const data = new Map<string, string>();
         const storage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => data.set(k, v) } as unknown as Storage;
         const prefs = storagePrefs(() => storage);
-        const saved = { sessionId: "a", theme: "dark", swipes: { up: "none", down: "+2", left: "DNF", right: "delete" }, inspection: true, hideTime: true, font: "google", fontSize: 18 } as const;
+        const saved = { sessionId: "a", theme: "dark", swipes: { up: "none", down: "+2", left: "DNF", right: "delete" }, inspection: true, hideTime: true, font: "martian", fontSize: 18 } as const;
         prefs.write(saved);
         expect(prefs.read()).toEqual(saved);
     });

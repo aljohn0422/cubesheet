@@ -476,7 +476,7 @@
     const strip = $derived({ ao5: formatResult(store?.stats.ao5 ?? null), ao12: formatResult(store?.stats.ao12 ?? null) });
 </script>
 
-<TimerFonts font={theme.font} />
+<TimerFonts />
 <BarColour dark={theme.dark} />
 
 <svelte:document onvisibilitychange={visibilityChanged} />
