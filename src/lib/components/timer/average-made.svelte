@@ -59,7 +59,7 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        font: 500 13px/20px var(--ui);
+        font: 500 0.8125rem/1.25rem var(--ui);
         font-variant-numeric: tabular-nums;
         color: var(--muted);
     }
@@ -83,9 +83,9 @@
     }
 
     .time {
-        font: 500 clamp(28px, 8.72vw, 34px) / 44px var(--mono);
+        font: 500 calc(clamp(28px, 8.72vw, 34px) * var(--scale)) / 2.75rem var(--mono);
         font-variant-numeric: tabular-nums;
-        letter-spacing: -0.06em;
+        letter-spacing: calc(-0.06em * var(--tight));
         white-space: nowrap;
     }
 
@@ -94,9 +94,9 @@
         margin: 0 -10px;
         overflow-y: auto;
         overscroll-behavior: contain;
-        font: 500 15px/20px var(--mono);
+        font: 500 0.9375rem/1.25rem var(--mono);
         font-variant-numeric: tabular-nums;
-        letter-spacing: -0.05em;
+        letter-spacing: calc(-0.05em * var(--tight));
     }
 
     li button {
@@ -112,7 +112,7 @@
     }
 
     .number {
-        font-size: 13px;
+        font-size: 0.8125rem;
         color: var(--muted);
     }
 
@@ -127,7 +127,7 @@
     }
 
     .scramble {
-        font-size: 12px;
+        font-size: 0.75rem;
         text-wrap: balance;
         color: var(--muted);
     }

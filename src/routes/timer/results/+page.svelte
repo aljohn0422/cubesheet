@@ -181,7 +181,7 @@
 
 <svelte:window {onkeydown} />
 
-<div class="results timer-theme" data-theme={theme.name}>
+<div class="results timer-theme" data-theme={theme.name} data-font={theme.font} data-size={theme.fontSize}>
     <header class="top" use:watchTop>
         <div class="top-left">
             <a href="/timer" class="tool-button back" aria-label="回計時器"><ArrowLeft class="size-5" aria-hidden="true" /></a>
@@ -315,7 +315,7 @@
     }
 
     .view {
-        font-size: 16px;
+        font-size: 1rem;
     }
 
     .view:first-child {
@@ -324,7 +324,7 @@
 
     .warning {
         margin-block: 8px;
-        font-size: 13px;
+        font-size: 0.8125rem;
         color: var(--danger);
     }
 
@@ -335,7 +335,7 @@
         align-items: center;
         justify-content: center;
         gap: 8px;
-        font: 500 15px/1.5 var(--ui);
+        font: 500 0.9375rem/1.5 var(--ui);
     }
 
     .start {
@@ -365,7 +365,7 @@
         border-radius: 14px;
         background: var(--panel);
         box-shadow: 0 6px 24px var(--shadow);
-        font: 500 15px/1 var(--ui);
+        font: 500 0.9375rem/1 var(--ui);
         transition: bottom 0.22s cubic-bezier(0.16, 1, 0.3, 1);
     }
 

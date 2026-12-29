@@ -20,6 +20,47 @@
     color-scheme: dark;
 }
 
+html:has(.timer-theme) {
+    --scale: 1;
+}
+
+html:has(.timer-theme[data-size="14"]) {
+    --scale: 0.875;
+    font-size: 87.5%;
+}
+
+html:has(.timer-theme[data-size="15"]) {
+    --scale: 0.9375;
+    font-size: 93.75%;
+}
+
+html:has(.timer-theme[data-size="17"]) {
+    --scale: 1.0625;
+    font-size: 106.25%;
+}
+
+html:has(.timer-theme[data-size="18"]) {
+    --scale: 1.125;
+    font-size: 112.5%;
+}
+
+html:has(.timer-theme[data-size="19"]) {
+    --scale: 1.1875;
+    font-size: 118.75%;
+}
+
+html:has(.timer-theme[data-size="20"]) {
+    --scale: 1.25;
+    font-size: 125%;
+}
+
+@media (max-width: 359px) {
+    html:has(.timer-theme:is([data-size="18"], [data-size="19"], [data-size="20"])) {
+        --scale: 1.0625;
+        font-size: 106.25%;
+    }
+}
+
 html:has(.timer-theme),
 html:has(.timer-theme) body {
     background: var(--ground);
@@ -43,6 +84,7 @@ html:has(.timer-theme) body {
     --shadow: light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.45));
     --ui: "Inter Tight", "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
     --mono: "Timer Zero", "Martian Mono", ui-monospace, monospace;
+    --tight: 1;
     color-scheme: light dark;
     background: var(--bg);
     color: var(--ink);
@@ -84,7 +126,7 @@ html:has(.timer-theme) body {
     min-height: 44px;
     padding: 0 10px;
     border-radius: 8px;
-    font: 500 15px/1 var(--ui);
+    font: 500 0.9375rem/1 var(--ui);
     color: var(--muted);
     text-decoration-thickness: 2px;
     text-underline-offset: 7px;
@@ -102,4 +144,9 @@ html:has(.timer-theme) body {
 
 :where(.timer-theme) .text-button:disabled {
     opacity: 0.4;
+}
+
+.timer-theme[data-font="google"] {
+    --mono: "Google Sans Code", ui-monospace, monospace;
+    --tight: 0.35;
 }

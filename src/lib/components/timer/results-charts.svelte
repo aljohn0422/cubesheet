@@ -523,7 +523,7 @@
     .hero-label {
         display: flex;
         gap: 16px;
-        font: 500 14px/20px var(--ui);
+        font: 500 0.875rem/1.25rem var(--ui);
         font-variant-numeric: tabular-nums;
         color: var(--muted);
     }
@@ -536,25 +536,25 @@
 
     .hero-number {
         margin-left: -3px;
-        font: 500 48px/52px var(--mono);
+        font: 500 3rem/3.25rem var(--mono);
         font-variant-numeric: tabular-nums;
-        letter-spacing: -0.06em;
+        letter-spacing: calc(-0.06em * var(--tight));
     }
 
     .hero-number.long {
-        font-size: 40px;
+        font-size: 2.5rem;
     }
 
     .open-solve,
     .choice {
-        font-size: 14px;
+        font-size: 0.875rem;
         white-space: nowrap;
     }
 
     .open-period {
         position: relative;
         margin-left: 12px;
-        font: 600 13px/20px var(--ui);
+        font: 600 0.8125rem/1.25rem var(--ui);
         text-decoration: underline;
         text-underline-offset: 4px;
     }
@@ -603,7 +603,7 @@
     text {
         fill: var(--muted);
         font: 500 12px var(--mono);
-        letter-spacing: -0.04em;
+        letter-spacing: calc(-0.04em * var(--tight));
     }
 
     .word {
@@ -686,15 +686,15 @@
     }
 
     dt {
-        font: 500 13px/18px var(--ui);
+        font: 500 0.8125rem/1.125rem var(--ui);
         color: var(--muted);
     }
 
     dd {
         margin: 6px 0 0;
-        font: 500 20px/26px var(--mono);
+        font: 500 1.25rem/1.625rem var(--mono);
         font-variant-numeric: tabular-nums;
-        letter-spacing: -0.04em;
+        letter-spacing: calc(-0.04em * var(--tight));
         white-space: nowrap;
     }
 
@@ -717,14 +717,14 @@
         align-items: baseline;
         justify-content: space-between;
         gap: 12px;
-        font: 500 13px/20px var(--ui);
+        font: 500 0.8125rem/1.25rem var(--ui);
         font-variant-numeric: tabular-nums;
     }
 
     .title h2 {
         flex: none;
         margin: 0;
-        font: 600 16px/20px var(--ui);
+        font: 600 1rem/1.25rem var(--ui);
     }
 
     @media (max-width: 360px) {
@@ -737,7 +737,7 @@
         }
 
         dd {
-            font-size: 17px;
+            font-size: 1.0625rem;
         }
     }
 
@@ -765,12 +765,12 @@
 
         .hero-number {
             margin-left: -4px;
-            font-size: 64px;
-            line-height: 72px;
+            font-size: 4rem;
+            line-height: 4.5rem;
         }
 
         .hero-number.long {
-            font-size: 64px;
+            font-size: 4rem;
         }
 
         .more {

@@ -1,8 +1,9 @@
 <script lang="ts">
     import { onMount } from "svelte";
-    import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown } from "lucide-svelte";
+    import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, Minus, Plus } from "lucide-svelte";
     import BarColour from "$lib/components/timer/bar-colour.svelte";
     import TimerFonts from "$lib/components/timer/timer-fonts.svelte";
+    import { FONT_SIZES, FONTS, type Font } from "$lib/timer/prefs";
     import { sharedTimerStore } from "$lib/timer/shared";
     import type { TimerStore } from "$lib/timer/store.svelte";
     import { DEFAULT_SWIPES, SWIPE_ACTIONS, type Swipe, type SwipeAction } from "$lib/timer/swipe";
@@ -24,9 +25,17 @@
         DNF: "DNF",
     };
 
+    const FONT_NAMES: Record<Font, string> = { martian: "Martian Mono", google: "Google Sans Code" };
+
     let store = $state<TimerStore>();
     const theme = timerTheme(() => store);
     const swipes = $derived(store?.prefs.swipes ?? DEFAULT_SWIPES);
+
+    const size = $derived(FONT_SIZES.indexOf(theme.fontSize));
+
+    function resize(by: number) {
+        store?.setPrefs({ fontSize: FONT_SIZES[size + by] });
+    }
 
     onMount(() => {
         sharedTimerStore().then((opened) => (store = opened.store));
@@ -36,7 +45,7 @@
 <TimerFonts />
 <BarColour dark={theme.dark} />
 
-<div class="settings timer-theme" data-theme={theme.name}>
+<div class="settings timer-theme" data-theme={theme.name} data-font={theme.font} data-size={theme.fontSize}>
     <header class="top">
         <a href="/timer" class="tool-button back" aria-label="回計時器"><ArrowLeft class="size-5" aria-hidden="true" /></a>
         <h1>設定</h1>
@@ -52,6 +61,28 @@
             <span>解題時隱藏時間</span>
             <input type="checkbox" role="switch" checked={store?.prefs.hideTime} disabled={!store} onchange={(e) => store?.setPrefs({ hideTime: e.currentTarget.checked })} />
         </label>
+    </section>
+
+    <section aria-labelledby="text-title">
+        <h2 id="text-title" class="muted">文字</h2>
+        <div class="row">
+            <span id="size-name">字級</span>
+            <div class="stepper" role="group" aria-labelledby="size-name">
+                <button type="button" class="tool-button" aria-label="縮小" disabled={!store || size === 0} onclick={() => resize(-1)}><Minus class="size-5" aria-hidden="true" /></button>
+                <span class="size" aria-live="polite">{FONT_SIZES[size]}</span>
+                <button type="button" class="tool-button" aria-label="放大" disabled={!store || size === FONT_SIZES.length - 1} onclick={() => resize(1)}><Plus class="size-5" aria-hidden="true" /></button>
+            </div>
+        </div>
+        <div class="row">
+            <label for="font">數字字型</label>
+            <span class="pick">
+                <select id="font" value={theme.font} disabled={!store} onchange={(e) => store?.setPrefs({ font: e.currentTarget.value as Font })}>
+                    {#each FONTS as font (font)}<option value={font}>{FONT_NAMES[font]}</option>{/each}
+                </select>
+                <ChevronDown class="size-4" aria-hidden="true" />
+            </span>
+        </div>
+        <p class="sample" aria-hidden="true">10.23 R2 U' F2 D B2</p>
     </section>
 
     <section class="swipes" aria-labelledby="swipes-title">
@@ -91,7 +122,7 @@
 
     h1 {
         margin: 0;
-        font: 600 16px/1.5 var(--ui);
+        font: 600 1rem/1.5 var(--ui);
     }
 
     section {
@@ -109,14 +140,65 @@
         }
     }
 
-    .switch {
+    .switch,
+    .row {
         display: flex;
         height: 48px;
         align-items: center;
         justify-content: space-between;
         border-bottom: 1px solid var(--line);
-        font: 500 16px/1.5 var(--ui);
+        font: 500 1rem/1.5 var(--ui);
+    }
+
+    .switch {
         cursor: pointer;
+    }
+
+    .stepper {
+        display: flex;
+        align-items: center;
+        margin-right: -12px;
+    }
+
+    .stepper button {
+        color: var(--ink);
+    }
+
+    .stepper button:disabled {
+        opacity: 0.3;
+    }
+
+    .size {
+        width: 1.75rem;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .pick {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+
+    .pick select {
+        padding: 0 24px 0 0;
+        text-align: right;
+        text-align-last: right;
+    }
+
+    .pick :global(svg) {
+        position: absolute;
+        right: 0;
+        color: var(--muted);
+        pointer-events: none;
+    }
+
+    .sample {
+        margin: 12px 0 0;
+        font: 500 1.0625rem/1.5rem var(--mono);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: calc(-0.05em * var(--tight));
+        white-space: nowrap;
     }
 
     input {
@@ -167,7 +249,7 @@
 
     h2 {
         margin: 0;
-        font: 500 13px/20px var(--ui);
+        font: 500 0.8125rem/1.25rem var(--ui);
     }
 
     ul {
@@ -206,7 +288,7 @@
         appearance: none;
         background: transparent;
         color: var(--ink);
-        font: 500 16px/1.5 var(--ui);
+        font: 500 max(16px, 1rem) / 1.5 var(--ui);
         cursor: pointer;
     }
 

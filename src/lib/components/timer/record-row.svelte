@@ -89,14 +89,14 @@
     }
 
     .label {
-        font: 500 13px/18px var(--ui);
+        font: 500 0.8125rem/1.125rem var(--ui);
         color: var(--muted);
     }
 
     .best {
-        font: 600 17px/24px var(--mono);
+        font: 600 1.0625rem/1.5rem var(--mono);
         font-variant-numeric: tabular-nums;
-        letter-spacing: -0.05em;
+        letter-spacing: calc(-0.05em * var(--tight));
         color: var(--best);
     }
 
@@ -106,9 +106,9 @@
     }
 
     .now {
-        font: 500 13px/18px var(--mono);
+        font: 500 0.8125rem/1.125rem var(--mono);
         font-variant-numeric: tabular-nums;
-        letter-spacing: -0.05em;
+        letter-spacing: calc(-0.05em * var(--tight));
     }
 
     .word {
@@ -117,10 +117,11 @@
 
     @media (max-width: 389px) {
         .long .best {
-            font-size: 14px;
+            font-size: 0.875rem;
         }
 
-        .long .word {
+        .long .word,
+        :global(:is([data-size="18"], [data-size="19"], [data-size="20"])) .word {
             display: none;
         }
     }

@@ -216,7 +216,7 @@
         max-width: 100%;
         padding: 0 8px;
         border-radius: 8px;
-        font: 500 15px/1 var(--ui);
+        font: 500 0.9375rem/1 var(--ui);
     }
 
     .session-name {
@@ -237,7 +237,7 @@
         border-radius: 12px;
         background: var(--panel);
         box-shadow: 0 12px 32px var(--shadow);
-        font-size: 15px;
+        font-size: 0.9375rem;
     }
 
     .menu ul {
@@ -302,12 +302,12 @@
         display: grid;
         gap: 6px;
         padding: 10px 10px 4px;
-        font-size: 14px;
-        line-height: 20px;
+        font-size: 0.875rem;
+        line-height: 1.25rem;
     }
 
     .report-title {
-        font-size: 15px;
+        font-size: 0.9375rem;
         font-weight: 600;
     }
 
@@ -330,7 +330,7 @@
         background: var(--bg);
         color: var(--ink);
         font: inherit;
-        font-size: 16px;
+        font-size: 1rem;
     }
 
     .menu-form-actions {

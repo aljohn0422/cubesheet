@@ -506,7 +506,7 @@
     class:holding={phase.name === "holding"}
     class:ready={phase.name === "ready"}
     class:golden={golden && !alone}
-    data-theme={theme.name}
+    data-theme={theme.name} data-font={theme.font} data-size={theme.fontSize}
     role="presentation"
     onselectstart={(e) => isTyping(e) || e.preventDefault()}
     oncontextmenu={(e) => isTyping(e) || e.preventDefault()}
@@ -742,7 +742,7 @@
 
     .warning {
         margin: 8px auto 0;
-        font-size: 13px;
+        font-size: 0.8125rem;
         color: var(--danger);
     }
 
@@ -760,8 +760,8 @@
         margin: 0;
         padding: 0;
         text-align: center;
-        font: 500 clamp(17px, 1.9vw, 24px) / 1.6 var(--mono);
-        letter-spacing: -0.04em;
+        font: 500 calc(clamp(17px, 1.9vw, 24px) * var(--scale)) / 1.6 var(--mono);
+        letter-spacing: calc(-0.04em * var(--tight));
         word-spacing: 0.05em;
         text-wrap: balance;
     }
@@ -845,21 +845,21 @@
     .record {
         position: absolute;
         right: 0;
-        top: calc(50% + clamp(36px, 6.25vw, 98px) + 16px);
+        top: calc(50% + clamp(36px, 6.25vw, 98px) * var(--scale) + 16px);
         left: 0;
         margin: 0;
         text-align: center;
-        font: 500 clamp(15px, 1.3vw, 18px) / 24px var(--ui);
+        font: 500 calc(clamp(15px, 1.3vw, 18px) * var(--scale)) / 1.5rem var(--ui);
         color: var(--best);
         pointer-events: none;
     }
 
     .digits {
         transition: opacity 0.15s;
-        font: 500 clamp(72px, 12.5vw, 196px) / 1 var(--mono);
+        font: 500 calc(clamp(72px, 12.5vw, 196px) * var(--scale)) / 1 var(--mono);
         font-variant-numeric: tabular-nums;
         margin-left: -0.06em;
-        letter-spacing: -0.06em;
+        letter-spacing: calc(-0.06em * var(--tight));
         white-space: nowrap;
     }
 
@@ -867,7 +867,7 @@
         position: absolute;
         left: 0;
         right: 0;
-        top: calc(50% + clamp(36px, 6.25vw, 98px) + 16px);
+        top: calc(50% + clamp(36px, 6.25vw, 98px) * var(--scale) + 16px);
         min-height: 44px;
         display: flex;
         align-items: center;
@@ -887,7 +887,7 @@
 
     .undo-note {
         padding: 0 4px;
-        font-size: 15px;
+        font-size: 0.9375rem;
     }
 
     .busy .top :global(*),
@@ -905,16 +905,16 @@
 
     @media (max-width: 600px) {
         .record {
-            top: calc(50% + 48px);
+            top: calc(50% + 32px * var(--scale) + 16px);
         }
 
         .digits {
-            font-size: clamp(44px, 14vw, 56px);
+            font-size: calc(clamp(44px, 14vw, 56px) * var(--scale));
         }
 
         .scramble-text {
             min-height: 4.65em;
-            font-size: clamp(17px, 5.1vw, 20px);
+            font-size: calc(clamp(17px, 5.1vw, 20px) * var(--scale));
             line-height: 1.55;
         }
 
@@ -936,15 +936,15 @@
             padding: 0 14px;
             transform: translateX(-50%);
             border-radius: 10px;
-            font: 500 16px/1 var(--mono);
+            font: 500 1rem/1 var(--mono);
             font-variant-numeric: tabular-nums;
-            letter-spacing: -0.04em;
+            letter-spacing: calc(-0.04em * var(--tight));
             white-space: nowrap;
         }
 
         .strip-label {
             margin-right: 4px;
-            font: 400 14px/1 var(--ui);
+            font: 400 0.875rem/1 var(--ui);
             letter-spacing: 0;
             color: var(--muted);
         }
@@ -989,7 +989,7 @@
         .sheet-link {
             display: inline-flex;
             align-items: center;
-            font-size: 16px;
+            font-size: 1rem;
         }
 
         .sheet-close {
@@ -1026,7 +1026,7 @@
 
         .small-label,
         .figures th {
-            font: 500 13px/18px var(--ui);
+            font: 500 0.8125rem/1.125rem var(--ui);
             letter-spacing: 0;
             color: var(--muted);
             text-align: left;
@@ -1042,33 +1042,33 @@
         .figures {
             font-family: var(--mono);
             font-variant-numeric: tabular-nums;
-            letter-spacing: -0.05em;
+            letter-spacing: calc(-0.05em * var(--tight));
             white-space: nowrap;
         }
 
         .picked-time {
-            font-size: 28px;
+            font-size: 1.75rem;
             font-weight: 500;
-            line-height: 40px;
-            letter-spacing: -0.06em;
+            line-height: 2.5rem;
+            letter-spacing: calc(-0.06em * var(--tight));
         }
 
         .picked-time.long {
-            font-size: clamp(21px, 6.4vw, 25px);
+            font-size: calc(clamp(21px, 6.4vw, 25px) * var(--scale));
         }
 
         .figures {
-            --track: 49px;
+            --track: 3.0625rem;
             position: relative;
             z-index: 0;
             margin-top: 20px;
-            font-size: 15px;
+            font-size: 0.9375rem;
             font-weight: 500;
         }
 
         .figures.long {
-            --track: 60px;
-            font-size: 14px;
+            --track: 3.75rem;
+            font-size: 0.875rem;
         }
 
         .figures table {
@@ -1148,13 +1148,13 @@
 
     @media (max-width: 359px) {
         .figures.long {
-            font-size: 13px;
+            font-size: 0.8125rem;
         }
     }
 
     @media (min-width: 601px) and (min-height: 700px) and (pointer: coarse) {
         .scramble-text {
-            font-size: clamp(24px, 3.9vw, 32px);
+            font-size: calc(clamp(24px, 3.9vw, 32px) * var(--scale));
         }
     }
 
@@ -1168,11 +1168,11 @@
         .scramble-text {
             max-width: 880px;
             min-height: 0;
-            font-size: 15px;
+            font-size: 0.9375rem;
         }
 
         .digits {
-            font-size: 72px;
+            font-size: 4.5rem;
         }
 
         .actions {
@@ -1182,7 +1182,7 @@
         .record {
             top: auto;
             bottom: calc(50% + 36px);
-            font-size: 13px;
+            font-size: 0.8125rem;
         }
 
         .actions.below {

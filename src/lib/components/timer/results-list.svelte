@@ -418,12 +418,12 @@
     }
 
     .list {
-        --track: 56px;
+        --track: 3.5rem;
         --tracks: 4;
     }
 
     .list.long {
-        --track: 64px;
+        --track: 4rem;
     }
 
     .list :global(.grid) {
@@ -449,7 +449,7 @@
     }
 
     .view {
-        font-size: 14px;
+        font-size: 0.875rem;
         white-space: nowrap;
     }
 
@@ -463,7 +463,7 @@
 
     .days-head {
         height: 32px;
-        font: 500 13px/18px var(--ui);
+        font: 500 0.8125rem/1.125rem var(--ui);
         color: var(--muted);
     }
 
@@ -471,9 +471,9 @@
         position: relative;
         height: 44px;
         scroll-margin-top: 52px;
-        font: 500 17px/24px var(--mono);
+        font: 500 1.0625rem/1.5rem var(--mono);
         font-variant-numeric: tabular-nums;
-        letter-spacing: -0.05em;
+        letter-spacing: calc(-0.05em * var(--tight));
         color: var(--muted);
     }
 
@@ -487,7 +487,7 @@
     }
 
     .day .date {
-        font: 500 13px/18px var(--ui);
+        font: 500 0.8125rem/1.125rem var(--ui);
         letter-spacing: 0;
     }
 
@@ -509,22 +509,22 @@
         display: flex;
         height: 40px;
         align-items: center;
-        font: 500 17px/1 var(--mono);
+        font: 500 1.0625rem/1 var(--mono);
         font-variant-numeric: tabular-nums;
-        letter-spacing: -0.05em;
+        letter-spacing: calc(-0.05em * var(--tight));
         white-space: nowrap;
         scroll-margin-block: 60px 24px;
     }
 
     .long .cell,
     .long .day {
-        font-size: 15px;
+        font-size: 0.9375rem;
     }
 
     @media (max-width: 389px) {
         .long .cell,
         .long .day {
-            font-size: 14px;
+            font-size: 0.875rem;
         }
     }
 
@@ -562,7 +562,7 @@
         margin: 0;
         padding: 48px 0;
         text-align: center;
-        font-size: 15px;
+        font-size: 0.9375rem;
     }
 
     .detail {
@@ -597,7 +597,7 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        font: 500 13px/20px var(--ui);
+        font: 500 0.8125rem/1.25rem var(--ui);
         font-variant-numeric: tabular-nums;
         color: var(--muted);
     }
@@ -621,14 +621,14 @@
     }
 
     .detail-time {
-        font: 500 clamp(28px, 8.72vw, 34px) / 44px var(--mono);
+        font: 500 calc(clamp(28px, 8.72vw, 34px) * var(--scale)) / 2.75rem var(--mono);
         font-variant-numeric: tabular-nums;
-        letter-spacing: -0.06em;
+        letter-spacing: calc(-0.06em * var(--tight));
         white-space: nowrap;
     }
 
     .detail-time.long {
-        font-size: clamp(21px, 6.7vw, 26px);
+        font-size: calc(clamp(21px, 6.7vw, 26px) * var(--scale));
     }
 
     .buttons {
@@ -642,8 +642,8 @@
         min-height: 44px;
         border-radius: 8px;
         text-align: left;
-        font: 500 15px/1.7 var(--mono);
-        letter-spacing: -0.04em;
+        font: 500 0.9375rem/1.7 var(--mono);
+        letter-spacing: calc(-0.04em * var(--tight));
         word-spacing: 0.05em;
         text-wrap: balance;
         cursor: copy;
@@ -655,7 +655,7 @@
         align-items: center;
         gap: 0 4px;
         margin: -12px -8px;
-        font: 500 13px/20px var(--ui);
+        font: 500 0.8125rem/1.25rem var(--ui);
         color: var(--muted);
     }
 
@@ -670,9 +670,9 @@
     }
 
     .averages b {
-        font: 500 13px/20px var(--mono);
+        font: 500 0.8125rem/1.25rem var(--mono);
         font-variant-numeric: tabular-nums;
-        letter-spacing: -0.04em;
+        letter-spacing: calc(-0.04em * var(--tight));
         color: var(--ink);
     }
 
@@ -694,8 +694,8 @@
     }
 
     .side .scramble {
-        font-size: 17px;
-        line-height: 28px;
+        font-size: 1.0625rem;
+        line-height: 1.75rem;
     }
 
     .side .averages {
@@ -713,9 +713,9 @@
     }
 
     .side .averages b {
-        font-size: 17px;
-        line-height: 24px;
-        letter-spacing: -0.05em;
+        font-size: 1.0625rem;
+        line-height: 1.5rem;
+        letter-spacing: calc(-0.05em * var(--tight));
     }
 
     @media (hover: hover) and (pointer: fine) {
