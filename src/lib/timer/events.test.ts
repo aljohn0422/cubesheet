@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { csTimerEvent, EVENT_LABEL, eventOf, hasInspection, scrambleRoom, unbroken } from "./events";
+import { csTimerEvent, EVENT_NAME, EVENT_SHORT, eventOf, hasInspection, scrambleRoom, unbroken } from "./events";
 import { EVENTS } from "./schema";
 
 describe("events", () => {
     it("has its own name and room for every event", () => {
-        expect(new Set(EVENTS.map((e) => EVENT_LABEL[e])).size).toBe(EVENTS.length);
+        for (const names of [EVENT_NAME, EVENT_SHORT]) expect(new Set(EVENTS.map((e) => names[e])).size).toBe(EVENTS.length);
         expect(EVENTS.every((e) => scrambleRoom(e).length > 0)).toBe(true);
     });
 

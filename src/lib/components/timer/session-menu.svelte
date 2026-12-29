@@ -2,7 +2,7 @@
     import { Check, ChevronDown } from "lucide-svelte";
     import { focusAndSelect } from "$lib/focus";
     import { backupName, backupText, readTransfer, TransferError, type TransferProblem } from "$lib/timer/transfer";
-    import { EVENT_LABEL } from "$lib/timer/events";
+    import { EVENT_NAME, EVENT_SHORT } from "$lib/timer/events";
     import { EVENTS, MAX_NAME_LENGTH, type EventId } from "$lib/timer/schema";
     import type { TimerStore } from "$lib/timer/store.svelte";
 
@@ -20,7 +20,7 @@
     let mode = $state<"list" | "new" | "rename" | "report">("list");
     let draft = $state("");
     let draftEvent = $state<EventId>("333");
-    const draftName = $derived(draft.trim() || (mode === "new" ? EVENT_LABEL[draftEvent] : ""));
+    const draftName = $derived(draft.trim() || (mode === "new" ? EVENT_NAME[draftEvent] : ""));
     let box = $state<HTMLElement>();
     let button = $state<HTMLButtonElement>();
 
@@ -157,7 +157,7 @@
         onclick={toggle}
         disabled={!store}
     >
-        {#if store?.current?.name !== EVENT_LABEL[store?.current?.event ?? "333"]}<span class="muted event">{EVENT_LABEL[store?.current?.event ?? "333"]}</span>{/if}
+        {#if store?.current?.name !== EVENT_NAME[store?.current?.event ?? "333"]}<span class="muted event">{EVENT_SHORT[store?.current?.event ?? "333"]}</span>{/if}
         <span class="session-name">{store?.current?.name ?? ""}</span>
         <span class="muted"><ChevronDown class="size-4" aria-hidden="true" /></span>
     </button>
@@ -173,7 +173,7 @@
                             <button type="button" class="menu-item" aria-current={s.id === store.current?.id} onclick={() => pickSession(s.id)}>
                                 <span class="truncate">{s.name}</span>
                                 <span class="session-end">
-                                    {#if s.name !== EVENT_LABEL[s.event]}<span class="muted event">{EVENT_LABEL[s.event]}</span>{/if}
+                                    {#if s.name !== EVENT_NAME[s.event]}<span class="muted event">{EVENT_SHORT[s.event]}</span>{/if}
                                     <span class="tick">{#if s.id === store.current?.id}<Check class="size-4" aria-hidden="true" />{/if}</span>
                                 </span>
                             </button>
@@ -185,7 +185,7 @@
                     <button type="button" class="menu-item" onclick={() => startDraft("rename")}>重新命名</button>
                     <button type="button" class="menu-item danger" onclick={deleteSession}>刪除</button>
                 </div>
-                <div class="menu-actions files">
+                <div class="menu-actions">
                     <button type="button" class="menu-item" disabled={store.liveCount === 0} onclick={backUp}>備份全部成績</button>
                     <button type="button" class="menu-item" onclick={() => fileInput?.click()}>匯入成績</button>
                 </div>
@@ -202,11 +202,11 @@
                     {#if mode === "new"}
                         <span class="pick">
                             <select aria-label="項目" bind:value={draftEvent} use:focusFirst>
-                                {#each EVENTS as event (event)}<option value={event}>{EVENT_LABEL[event]}</option>{/each}
+                                {#each EVENTS as event (event)}<option value={event}>{EVENT_NAME[event]}</option>{/each}
                             </select>
                             <ChevronDown class="size-4" aria-hidden="true" />
                         </span>
-                        <input aria-label="新 session 名稱" placeholder={EVENT_LABEL[draftEvent]} bind:value={draft} maxlength={MAX_NAME_LENGTH} autocomplete="off" />
+                        <input aria-label="新 session 名稱" placeholder={EVENT_NAME[draftEvent]} bind:value={draft} maxlength={MAX_NAME_LENGTH} autocomplete="off" />
                     {:else}
                         <input aria-label="session 名稱" bind:value={draft} maxlength={MAX_NAME_LENGTH} autocomplete="off" use:focusAndSelect />
                     {/if}
@@ -240,6 +240,7 @@
 
     .session-name {
         overflow: hidden;
+        line-height: 1.5;
         text-overflow: ellipsis;
         white-space: nowrap;
     }
@@ -250,8 +251,8 @@
         top: calc(100% + 4px);
         left: 0;
         z-index: 10;
-        width: min(280px, calc(100vw - 40px));
-        padding: 6px;
+        width: min(256px, calc(100vw - 40px));
+        padding: 4px;
         border: 1px solid var(--line);
         border-radius: 12px;
         background: var(--panel);
@@ -267,7 +268,7 @@
     .menu-item {
         display: flex;
         width: 100%;
-        min-height: 44px;
+        min-height: 36px;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
@@ -293,24 +294,24 @@
     }
 
     .menu-actions {
-        margin-top: 6px;
-        padding-top: 6px;
+        display: flex;
+        font-size: 0.875rem;
+    }
+
+    .menu ul + .menu-actions {
+        margin-top: 4px;
+        padding-top: 4px;
         border-top: 1px solid var(--line);
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
     }
 
     .menu-actions .menu-item {
-        justify-content: center;
+        width: auto;
         color: var(--muted);
     }
 
     .menu-actions .menu-item.danger {
+        margin-left: auto;
         color: var(--danger);
-    }
-
-    .menu-actions.files {
-        grid-template-columns: repeat(2, 1fr);
     }
 
     .menu-item:disabled {
@@ -371,7 +372,7 @@
 
     .pick :global(svg) {
         position: absolute;
-        right: 12px;
+        right: 10px;
         color: var(--muted);
         pointer-events: none;
     }
@@ -386,8 +387,8 @@
         -webkit-touch-callout: default;
         width: 100%;
         min-width: 0;
-        min-height: 44px;
-        padding: 0 12px;
+        min-height: 40px;
+        padding: 0 10px;
         border: 1px solid var(--line);
         border-radius: 8px;
         background: var(--bg);
@@ -399,5 +400,9 @@
     .menu-form-actions {
         display: flex;
         justify-content: flex-end;
+    }
+
+    .menu-form-actions button {
+        min-height: 36px;
     }
 </style>

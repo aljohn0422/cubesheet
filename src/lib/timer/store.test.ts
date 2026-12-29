@@ -101,7 +101,7 @@ describe("TimerStore", () => {
 
     it("records solves under the event of their session", async () => {
         const { store } = await fresh();
-        expect(store.createSession("五魔方", "minx").event).toBe("minx");
+        expect(store.createSession("Megaminx", "minx").event).toBe("minx");
         expect(store.addSolve("R++", 90000).event).toBe("minx");
         expect(store.createSession("練習").event).toBe("333");
     });
