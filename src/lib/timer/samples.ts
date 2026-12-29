@@ -25,8 +25,8 @@ interface Plan {
 }
 
 const PLANS: Plan[] = [
-    { name: "主力", days: 14, perDay: 36, from: 17500, to: 13500, spread: 3500 },
-    { name: "單手", days: 5, perDay: 12, from: 34000, to: 29000, spread: 7000 },
+    { name: "示範 雙手", days: 14, perDay: 36, from: 17500, to: 13500, spread: 3500 },
+    { name: "示範 單手", days: 5, perDay: 12, from: 34000, to: 29000, spread: 7000 },
 ];
 
 function randomFrom(seed: number) {
@@ -61,8 +61,8 @@ export function sampleRecords(now: number): { sessions: Session[]; solves: Solve
 }
 
 export async function addSamples(store: TimerStore, now = Date.now()) {
-    if (store.solves.length > 0) return;
     const records = sampleRecords(now);
+    if (store.sessions.some((s) => s.name === records.sessions[0].name || s.name === records.sessions[1].name)) return;
     await store.importRecords(records);
     store.selectSession(records.solves[0].sessionId);
 }

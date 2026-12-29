@@ -46,7 +46,7 @@ The 計時器 page records solves. Today they stay on one device, but the record
 
 ### Sample solves on test sites
 - A Vercel preview opens the timer with two sessions of made-up solves (`$lib/timer/samples.ts`), because an empty timer hides most of what a change should be checked against. `vite.config.ts` turns `VERCEL_ENV === "preview"` into a build constant, so the production build does not contain the samples at all.
-- They are added only to a store without any solve, deleted ones included, so a tester who deletes them keeps an empty timer. Every preview address has its own storage, apart from the real site.
+- They come once per browser and preview address, in sessions of their own (示範 雙手, 示範 單手) beside any solves already there, and the first one is opened. A tester who deletes them does not get them again. Every preview address has its own storage, apart from the real site.
 - To see them locally: `VERCEL_ENV=preview npm run dev`.
 
 ### Stats

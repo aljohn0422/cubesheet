@@ -22,15 +22,27 @@ describe("sample solves", () => {
     it("fill an empty store and open the main session", async () => {
         const store = await fresh();
         await addSamples(store, NOW);
-        expect(store.liveSessions.map((s) => s.name).sort()).toEqual(["主力", "單手"].sort());
-        expect(store.current?.name).toBe("主力");
+        expect(store.liveSessions.map((s) => s.name)).toEqual(["示範 雙手", "示範 單手"]);
+        expect(store.current?.name).toBe("示範 雙手");
         expect(store.currentSolves).toHaveLength(504);
     });
 
-    it("stay out once there is any solve, even a deleted one", async () => {
+    it("go beside solves that are already there", async () => {
         const store = await fresh();
-        store.deleteSolve(store.addSolve("R U", 9000).id);
+        const own = store.addSolve("R U", 9000);
         await addSamples(store, NOW);
-        expect(store.solves).toHaveLength(1);
+        expect(store.current?.name).toBe("示範 雙手");
+        store.selectSession(own.sessionId);
+        expect(store.currentSolves).toEqual([own]);
+    });
+
+    it("come only once, also after they are deleted", async () => {
+        const store = await fresh();
+        await addSamples(store, NOW);
+        const { length } = store.solves;
+        for (const { id } of store.liveSessions) store.deleteSession(id);
+        await addSamples(store, NOW);
+        expect(store.solves).toHaveLength(length);
+        expect(store.liveCount).toBe(0);
     });
 });
