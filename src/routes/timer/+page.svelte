@@ -9,6 +9,7 @@
     import SessionMenu from "$lib/components/timer/session-menu.svelte";
     import SolveButtons from "$lib/components/timer/solve-buttons.svelte";
     import StatGrid from "$lib/components/timer/stat-grid.svelte";
+    import BarColour from "$lib/components/timer/bar-colour.svelte";
     import TimerFonts from "$lib/components/timer/timer-fonts.svelte";
     import { solveKey } from "$lib/timer/keys";
     import { tap } from "$lib/timer/haptics";
@@ -339,6 +340,7 @@
 </script>
 
 <TimerFonts />
+<BarColour dark={theme.dark} />
 
 <svelte:window {onkeydown} {onkeyup} onpointerdown={windowDown} onpointerup={(e) => feed({ type: "release", at: e.timeStamp })} onpointercancel={() => feed({ type: "cancel" })} onblur={() => feed({ type: "cancel" })} />
 

@@ -7,11 +7,26 @@
 }
 
 :where(html):has(.timer-theme) {
+    --ground: light-dark(#f4f5f6, #23282d);
     scroll-padding-top: 0;
+    color-scheme: light dark;
+}
+
+:where(html):has(.timer-theme[data-theme="light"]) {
+    color-scheme: light;
+}
+
+:where(html):has(.timer-theme[data-theme="dark"]) {
+    color-scheme: dark;
+}
+
+html:has(.timer-theme),
+html:has(.timer-theme) body {
+    background: var(--ground);
 }
 
 :where(.timer-theme) {
-    --bg: light-dark(#f4f5f6, #23282d);
+    --bg: var(--ground);
     --ink: light-dark(#15181b, #d5dade);
     --muted: light-dark(#5e666d, #9aa3ab);
     --line: light-dark(#dfe2e4, #3a4147);
