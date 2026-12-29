@@ -6,8 +6,8 @@ export type Theme = (typeof THEMES)[number];
 export const FONTS = ["google", "martian"] as const;
 export type Font = (typeof FONTS)[number];
 
-export const FONT_SIZES = [14, 15, 16, 17, 18, 19, 20] as const;
-export type FontSize = (typeof FONT_SIZES)[number];
+export const SIZES = [70, 80, 90, 100, 110, 120, 130, 140, 150, 160] as const;
+export type Size = (typeof SIZES)[number];
 
 export interface Prefs {
     sessionId: string | null;
@@ -16,7 +16,8 @@ export interface Prefs {
     inspection: boolean;
     hideTime: boolean;
     font: Font;
-    fontSize: FontSize;
+    scrambleSize: Size;
+    timeSize: Size;
 }
 
 export interface PrefStorage {
@@ -24,7 +25,7 @@ export interface PrefStorage {
     write(prefs: Prefs): void;
 }
 
-export const DEFAULT_PREFS: Prefs = { sessionId: null, theme: "system", swipes: DEFAULT_SWIPES, inspection: false, hideTime: false, font: "google", fontSize: 16 };
+export const DEFAULT_PREFS: Prefs = { sessionId: null, theme: "system", swipes: DEFAULT_SWIPES, inspection: false, hideTime: false, font: "google", scrambleSize: 100, timeSize: 100 };
 
 export function parsePrefs(raw: string | null): Prefs {
     try {
@@ -36,7 +37,8 @@ export function parsePrefs(raw: string | null): Prefs {
             inspection: o.inspection === true,
             hideTime: o.hideTime === true,
             font: FONTS.includes(o.font) ? o.font : DEFAULT_PREFS.font,
-            fontSize: FONT_SIZES.includes(o.fontSize) ? o.fontSize : DEFAULT_PREFS.fontSize,
+            scrambleSize: SIZES.includes(o.scrambleSize) ? o.scrambleSize : DEFAULT_PREFS.scrambleSize,
+            timeSize: SIZES.includes(o.timeSize) ? o.timeSize : DEFAULT_PREFS.timeSize,
         };
     } catch {
         return { ...DEFAULT_PREFS };

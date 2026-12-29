@@ -20,47 +20,6 @@
     color-scheme: dark;
 }
 
-html:has(.timer-theme) {
-    --scale: 1;
-}
-
-html:has(.timer-theme[data-size="14"]) {
-    --scale: 0.875;
-    font-size: 87.5%;
-}
-
-html:has(.timer-theme[data-size="15"]) {
-    --scale: 0.9375;
-    font-size: 93.75%;
-}
-
-html:has(.timer-theme[data-size="17"]) {
-    --scale: 1.0625;
-    font-size: 106.25%;
-}
-
-html:has(.timer-theme[data-size="18"]) {
-    --scale: 1.125;
-    font-size: 112.5%;
-}
-
-html:has(.timer-theme[data-size="19"]) {
-    --scale: 1.1875;
-    font-size: 118.75%;
-}
-
-html:has(.timer-theme[data-size="20"]) {
-    --scale: 1.25;
-    font-size: 125%;
-}
-
-@media (max-width: 359px) {
-    html:has(.timer-theme:is([data-size="18"], [data-size="19"], [data-size="20"])) {
-        --scale: 1.0625;
-        font-size: 106.25%;
-    }
-}
-
 html:has(.timer-theme),
 html:has(.timer-theme) body {
     background: var(--ground);

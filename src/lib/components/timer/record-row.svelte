@@ -120,8 +120,7 @@
             font-size: 0.875rem;
         }
 
-        .long .word,
-        :global(:is([data-size="18"], [data-size="19"], [data-size="20"])) .word {
+        .long .word {
             display: none;
         }
     }

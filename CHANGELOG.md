@@ -10,6 +10,7 @@ The menu shows the version in `package.json` and the deployed commit. Raise the 
 
 | Version | Date | What changed |
 | --- | --- | --- |
+| 3.15.0 | 2026-12-30 | Timer settings: the scramble and the time each have their own size, 70% to 160%, and all other text keeps one size |
 | 3.14.0 | 2026-12-29 | The timer sets its numbers and scrambles in Google Sans Code. Settings: text size from 14 to 20, and Martian Mono for those who prefer it |
 | 3.13.0 | 2026-12-29 | Timer: 15 seconds of inspection and a hidden time while solving, both off until switched on in the settings; deleting by swipe no longer brings the old scramble back. Timer results: a tap on a best or current average shows its solves at once, each with its scramble, with 歷次紀錄 beside a best |
 | 3.12.1 | 2026-12-29 | Timer on phones: the results sheet lines up with the results page, with the best times in gold |

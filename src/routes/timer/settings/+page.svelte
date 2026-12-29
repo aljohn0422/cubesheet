@@ -2,8 +2,9 @@
     import { onMount } from "svelte";
     import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, Minus, Plus } from "lucide-svelte";
     import BarColour from "$lib/components/timer/bar-colour.svelte";
+    import BigTime from "$lib/components/timer/big-time.svelte";
     import TimerFonts from "$lib/components/timer/timer-fonts.svelte";
-    import { FONT_SIZES, FONTS, type Font } from "$lib/timer/prefs";
+    import { FONTS, SIZES, type Font } from "$lib/timer/prefs";
     import { sharedTimerStore } from "$lib/timer/shared";
     import type { TimerStore } from "$lib/timer/store.svelte";
     import { DEFAULT_SWIPES, SWIPE_ACTIONS, type Swipe, type SwipeAction } from "$lib/timer/swipe";
@@ -31,21 +32,27 @@
     const theme = timerTheme(() => store);
     const swipes = $derived(store?.prefs.swipes ?? DEFAULT_SWIPES);
 
-    const size = $derived(FONT_SIZES.indexOf(theme.fontSize));
-
-    function resize(by: number) {
-        store?.setPrefs({ fontSize: FONT_SIZES[size + by] });
-    }
-
     onMount(() => {
         sharedTimerStore().then((opened) => (store = opened.store));
     });
 </script>
 
+{#snippet stepper(name: string, key: "scrambleSize" | "timeSize")}
+    {@const at = SIZES.indexOf(theme[key])}
+    <div class="row">
+        <span>{name}</span>
+        <div class="stepper" role="group" aria-label={name}>
+            <button type="button" class="tool-button" aria-label="縮小" disabled={!store || at === 0} onclick={() => store?.setPrefs({ [key]: SIZES[at - 1] })}><Minus class="size-5" aria-hidden="true" /></button>
+            <span class="size" aria-live="polite">{SIZES[at]}%</span>
+            <button type="button" class="tool-button" aria-label="放大" disabled={!store || at === SIZES.length - 1} onclick={() => store?.setPrefs({ [key]: SIZES[at + 1] })}><Plus class="size-5" aria-hidden="true" /></button>
+        </div>
+    </div>
+{/snippet}
+
 <TimerFonts />
 <BarColour dark={theme.dark} />
 
-<div class="settings timer-theme" data-theme={theme.name} data-font={theme.font} data-size={theme.fontSize}>
+<div class="settings timer-theme" data-theme={theme.name} data-font={theme.font}>
     <header class="top">
         <a href="/timer" class="tool-button back" aria-label="回計時器"><ArrowLeft class="size-5" aria-hidden="true" /></a>
         <h1>設定</h1>
@@ -65,14 +72,8 @@
 
     <section aria-labelledby="text-title">
         <h2 id="text-title" class="muted">文字</h2>
-        <div class="row">
-            <span id="size-name">字級</span>
-            <div class="stepper" role="group" aria-labelledby="size-name">
-                <button type="button" class="tool-button" aria-label="縮小" disabled={!store || size === 0} onclick={() => resize(-1)}><Minus class="size-5" aria-hidden="true" /></button>
-                <span class="size" aria-live="polite">{FONT_SIZES[size]}</span>
-                <button type="button" class="tool-button" aria-label="放大" disabled={!store || size === FONT_SIZES.length - 1} onclick={() => resize(1)}><Plus class="size-5" aria-hidden="true" /></button>
-            </div>
-        </div>
+        {@render stepper("打亂字級", "scrambleSize")}
+        {@render stepper("時間字級", "timeSize")}
         <div class="row">
             <label for="font">數字字型</label>
             <span class="pick">
@@ -82,7 +83,10 @@
                 <ChevronDown class="size-4" aria-hidden="true" />
             </span>
         </div>
-        <p class="sample" aria-hidden="true">10.23 R2 U' F2 D B2</p>
+        <div class="sample" aria-hidden="true" style:--scramble-scale={theme.scrambleSize / 100} style:--digits-scale={theme.timeSize / 100}>
+            <p class="sample-scramble">R2 U' F2 D B2</p>
+            <p class="sample-time"><BigTime text="10.23" /></p>
+        </div>
     </section>
 
     <section class="swipes" aria-labelledby="swipes-title">
@@ -169,7 +173,7 @@
     }
 
     .size {
-        width: 1.75rem;
+        width: 3rem;
         text-align: center;
         font-variant-numeric: tabular-nums;
     }
@@ -194,11 +198,26 @@
     }
 
     .sample {
-        margin: 12px 0 0;
-        font: 500 1.0625rem/1.5rem var(--mono);
+        margin-top: 20px;
+        text-align: center;
         font-variant-numeric: tabular-nums;
-        letter-spacing: calc(-0.05em * var(--tight));
         white-space: nowrap;
+    }
+
+    .sample p {
+        margin: 0;
+    }
+
+    .sample-scramble {
+        font: 500 calc(clamp(17px, 5.1vw, 20px) * var(--scramble-scale)) / 1.55 var(--mono);
+        letter-spacing: calc(-0.04em * var(--tight));
+        word-spacing: 0.05em;
+    }
+
+    .sample-time {
+        margin-top: 8px;
+        font: 500 calc(clamp(44px, 14vw, 56px) * var(--digits-scale)) / 1.2 var(--mono);
+        letter-spacing: calc(-0.06em * var(--tight));
     }
 
     input {
