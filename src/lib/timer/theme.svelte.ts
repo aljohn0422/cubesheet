@@ -28,8 +28,11 @@ export function timerTheme(store: () => TimerStore | undefined) {
         get font() {
             return prefs.font;
         },
-        get fontSize() {
-            return prefs.fontSize;
+        get scrambleSize() {
+            return prefs.scrambleSize;
+        },
+        get timeSize() {
+            return prefs.timeSize;
         },
         toggle: () => store()?.setTheme(dark ? "light" : "dark"),
     };

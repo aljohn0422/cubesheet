@@ -621,14 +621,14 @@
     }
 
     .detail-time {
-        font: 500 calc(clamp(28px, 8.72vw, 34px) * var(--scale)) / 2.75rem var(--mono);
+        font: 500 clamp(28px, 8.72vw, 34px) / 2.75rem var(--mono);
         font-variant-numeric: tabular-nums;
         letter-spacing: calc(-0.06em * var(--tight));
         white-space: nowrap;
     }
 
     .detail-time.long {
-        font-size: calc(clamp(21px, 6.7vw, 26px) * var(--scale));
+        font-size: clamp(21px, 6.7vw, 26px);
     }
 
     .buttons {
