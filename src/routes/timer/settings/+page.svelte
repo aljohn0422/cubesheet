@@ -10,8 +10,8 @@
     import { timerTheme } from "$lib/timer/theme.svelte";
 
     const WAYS: { way: Swipe; name: string; icon: typeof ArrowUp }[] = [
-        { way: "right", name: "右滑", icon: ArrowRight },
         { way: "left", name: "左滑", icon: ArrowLeft },
+        { way: "right", name: "右滑", icon: ArrowRight },
         { way: "up", name: "上滑", icon: ArrowUp },
         { way: "down", name: "下滑", icon: ArrowDown },
     ];
@@ -47,18 +47,13 @@
         <ul>
             {#each WAYS as { way, name, icon: Icon } (way)}
                 <li>
-                    <label>
-                        <Icon class="size-5" aria-hidden="true" />
-                        <span class="name">{name}</span>
-                        <span class="choice">
-                            <select value={swipes[way]} disabled={!store} onchange={(e) => store?.setSwipe(way, e.currentTarget.value as SwipeAction)}>
-                                {#each SWIPE_ACTIONS as action (action)}
-                                    <option value={action}>{ACTION_NAMES[action]}</option>
-                                {/each}
-                            </select>
-                            <ChevronDown class="size-4" aria-hidden="true" />
-                        </span>
-                    </label>
+                    <Icon class="size-5" aria-hidden="true" />
+                    <select aria-label={name} value={swipes[way]} disabled={!store} onchange={(e) => store?.setSwipe(way, e.currentTarget.value as SwipeAction)}>
+                        {#each SWIPE_ACTIONS as action (action)}
+                            <option value={action}>{ACTION_NAMES[action]}</option>
+                        {/each}
+                    </select>
+                    <ChevronDown class="size-4" aria-hidden="true" />
                 </li>
             {/each}
         </ul>
@@ -88,62 +83,52 @@
     }
 
     section {
-        max-width: 480px;
-        margin: 24px auto 0;
+        max-width: 360px;
+        margin: 8px auto 0;
     }
 
     h2 {
-        margin: 0 0 4px;
+        margin: 0;
         font: 500 13px/20px var(--ui);
     }
 
     ul {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: 24px;
         margin: 0;
         padding: 0;
         list-style: none;
     }
 
     li {
-        border-bottom: 1px solid var(--line);
-    }
-
-    label {
-        display: flex;
-        min-height: 56px;
-        align-items: center;
-        gap: 12px;
-    }
-
-    .name {
-        flex: 1;
-        font: 500 16px/1.5 var(--ui);
-    }
-
-    .choice {
         position: relative;
         display: flex;
         align-items: center;
-        color: var(--muted);
+        border-bottom: 1px solid var(--line);
     }
 
-    .choice :global(svg) {
+    li :global(svg) {
         position: absolute;
-        right: 0;
+        left: 0;
+        color: var(--muted);
         pointer-events: none;
     }
 
+    li :global(svg:last-child) {
+        right: 0;
+        left: auto;
+    }
+
     select {
-        min-width: 112px;
+        width: 100%;
         height: 44px;
-        padding: 0 24px 0 12px;
+        padding: 0 20px 0 32px;
         border: 0;
-        border-radius: 8px;
         appearance: none;
         background: transparent;
         color: var(--ink);
         font: 500 16px/1.5 var(--ui);
-        text-align: right;
-        text-align-last: right;
         cursor: pointer;
     }
 
