@@ -9,6 +9,8 @@ const LAST_LAYER_HIDDEN = paint("hidden");
 const LAST_LAYER_YELLOW_EDGES = paint("yellow edges");
 const LAST_LAYER_YELLOW = paint("yellow");
 
+export const drawnFromCorner = (stage?: Stage) => stage === "f2l" || stage === "ls";
+
 export function stageStickers(stage?: Stage): string {
     if (stage === "f2l") return LAST_LAYER_HIDDEN;
     if (stage === "ls") return LAST_LAYER_YELLOW_EDGES;

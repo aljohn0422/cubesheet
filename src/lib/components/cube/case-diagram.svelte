@@ -1,7 +1,7 @@
 <script lang="ts">
     import { HIDDEN, stickersAfter } from "$lib/cube/cube-state";
     import { diagramArrows, diagramLayout } from "$lib/cube/diagram";
-    import { stageStickers } from "$lib/case-presentation";
+    import { drawnFromCorner, stageStickers } from "$lib/case-presentation";
     import type { Stage } from "$lib/data/types";
     import { FACE_COLORS } from "$lib/cube/faces";
 
@@ -17,7 +17,7 @@
         only,
     }: { setup: string; stage?: Stage; arrow?: string; size: number; only?: number[] } = $props();
 
-    const corner = $derived(stage === "f2l" || stage === "ls");
+    const corner = $derived(drawnFromCorner(stage));
     const paint: Record<string, string> = $derived({ ...FACE_COLORS, [HIDDEN]: corner ? HIDDEN_ON_CORNER : HIDDEN_ON_TOP });
     const layout = $derived(diagramLayout(corner ? "corner" : "top"));
     const arrows = $derived(diagramArrows(arrow));

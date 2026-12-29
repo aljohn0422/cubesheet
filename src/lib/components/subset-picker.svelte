@@ -109,7 +109,7 @@
     </div>
 
     <div class={tileRow} role="group" aria-label={labels[1]}>
-        <CaseTile label="全部" selected={!group} onclick={() => select(subset.name)} />
+        <CaseTile label="全部" stage={stages[1]} selected={!group} onclick={() => select(subset.name)} />
         {#each subset.sections as section (section.header)}
             <CaseTile
                 label={section.header}
