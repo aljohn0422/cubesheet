@@ -5,7 +5,7 @@
 <script lang="ts">
     import { beforeNavigate } from "$app/navigation";
     import { onMount } from "svelte";
-    import { ChartLine, ChevronDown, ChevronRight, ChevronUp, House, Moon, RotateCw, Sun } from "lucide-svelte";
+    import { ChartLine, Check, ChevronDown, ChevronRight, ChevronUp, House, List, Moon, RotateCw, Sun, Trash, Undo2 } from "lucide-svelte";
     import BigTime from "$lib/components/timer/big-time.svelte";
     import SessionMenu from "$lib/components/timer/session-menu.svelte";
     import SolveButtons from "$lib/components/timer/solve-buttons.svelte";
@@ -296,10 +296,10 @@
         }
     }
 
-    const swipes = $derived<Partial<Record<Swipe, { label: string; run: () => void }>>>({
-        up: store && narrow ? { label: "成績", run: swipeSheetOpen } : undefined,
-        right: scramble ? { label: "換打亂", run: skipScramble } : undefined,
-        left: shown ? { label: "刪除", run: () => deleteSolve(shown.id) } : undefined,
+    const swipes = $derived<Partial<Record<Swipe, { icon: typeof List; run: () => void }>>>({
+        up: store && narrow ? { icon: List, run: swipeSheetOpen } : undefined,
+        right: scramble ? { icon: RotateCw, run: skipScramble } : undefined,
+        left: shown ? { icon: Trash, run: () => deleteSolve(shown.id) } : undefined,
     });
     const sliding = $derived(slide !== null && slide.moved && slide.from !== "sheet");
 
@@ -476,8 +476,9 @@
 {/snippet}
 
 {#snippet undoButtons()}
-    <span class="undo-note muted">已刪除</span>
-    <button type="button" class="text-button strong" aria-keyshortcuts="Control+Z Meta+Z" title="快捷鍵 Ctrl+Z 或 ⌘Z" onclick={undoDelete}>復原</button>
+    <button type="button" class="tool-button undo-button undo-delete" aria-label="已刪除，復原" aria-keyshortcuts="Control+Z Meta+Z" title="快捷鍵 Ctrl+Z 或 ⌘Z" onclick={undoDelete}>
+        <Undo2 class="size-5" aria-hidden="true" />
+    </button>
 {/snippet}
 
 <div
@@ -524,9 +525,11 @@
             <button type="button" class="tool-button small" aria-label="下一個打亂" onclick={skipScramble} disabled={!scramble}>
                 <RotateCw class="size-4" aria-hidden="true" />
             </button>
-            <span class="copied muted" aria-live="polite">{copied ? "已複製" : ""}</span>
+            <span class="copied muted" aria-live="polite">{#if copied}<Check class="size-4" aria-hidden="true" /><span class="sr-only">已複製</span>{/if}</span>
             {#if skipped && !copied}
-                <button type="button" class="text-button strong unskip" aria-label="復原上一個打亂" onclick={undoSkip}>復原</button>
+                <button type="button" class="tool-button small undo-button unskip" aria-label="復原上一個打亂" onclick={undoSkip}>
+                    <Undo2 class="size-4" aria-hidden="true" />
+                </button>
             {/if}
         </div>
     </section>
@@ -545,7 +548,7 @@
     {#if sliding}
         <div class="swipes" aria-hidden="true">
             {#each Object.entries(swipes) as [way, swipe] (way)}
-                {#if swipe}<span class="swipe {way}" class:on={slide?.swipe === way}>{swipe.label}</span>{/if}
+                {#if swipe}<span class="swipe {way}" class:on={slide?.swipe === way}><swipe.icon class="size-5" aria-hidden="true" /></span>{/if}
             {/each}
         </div>
     {/if}
@@ -763,16 +766,18 @@
         position: absolute;
         top: 50%;
         left: 100%;
+        padding-left: 14px;
         transform: translateY(-50%);
-        font-size: 12px;
-        white-space: nowrap;
     }
 
     .unskip {
         position: absolute;
         top: 0;
         left: 100%;
-        white-space: nowrap;
+    }
+
+    .undo-button {
+        color: var(--ink);
     }
 
     .copy,
@@ -793,11 +798,12 @@
         position: absolute;
         top: 50%;
         left: 50%;
-        padding: 6px 12px;
+        display: grid;
+        width: 44px;
+        height: 44px;
+        place-items: center;
         border-radius: 10px;
         transform: translate(-50%, -50%);
-        font: 500 15px/20px var(--ui);
-        white-space: nowrap;
         color: var(--muted);
     }
 
@@ -1042,6 +1048,7 @@
         }
 
         .picked > button {
+            margin-left: auto;
             margin-right: -10px;
         }
 
