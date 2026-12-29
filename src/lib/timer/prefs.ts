@@ -7,6 +7,8 @@ export interface Prefs {
     sessionId: string | null;
     theme: Theme;
     swipes: SwipeMap;
+    inspection: boolean;
+    hideTime: boolean;
 }
 
 export interface PrefStorage {
@@ -14,7 +16,7 @@ export interface PrefStorage {
     write(prefs: Prefs): void;
 }
 
-export const DEFAULT_PREFS: Prefs = { sessionId: null, theme: "system", swipes: DEFAULT_SWIPES };
+export const DEFAULT_PREFS: Prefs = { sessionId: null, theme: "system", swipes: DEFAULT_SWIPES, inspection: false, hideTime: false };
 
 export function parsePrefs(raw: string | null): Prefs {
     try {
@@ -23,6 +25,8 @@ export function parsePrefs(raw: string | null): Prefs {
             sessionId: typeof o.sessionId === "string" ? o.sessionId : null,
             theme: THEMES.includes(o.theme) ? o.theme : DEFAULT_PREFS.theme,
             swipes: parseSwipes(o.swipes),
+            inspection: o.inspection === true,
+            hideTime: o.hideTime === true,
         };
     } catch {
         return { ...DEFAULT_PREFS };

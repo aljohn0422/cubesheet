@@ -42,7 +42,19 @@
         <h1>設定</h1>
     </header>
 
-    <section aria-labelledby="swipes-title">
+    <section aria-labelledby="solve-title">
+        <h2 id="solve-title" class="muted">計時</h2>
+        <label class="switch">
+            <span>觀察 15 秒</span>
+            <input type="checkbox" role="switch" checked={store?.prefs.inspection} disabled={!store} onchange={(e) => store?.setPrefs({ inspection: e.currentTarget.checked })} />
+        </label>
+        <label class="switch">
+            <span>解題時隱藏時間</span>
+            <input type="checkbox" role="switch" checked={store?.prefs.hideTime} disabled={!store} onchange={(e) => store?.setPrefs({ hideTime: e.currentTarget.checked })} />
+        </label>
+    </section>
+
+    <section class="swipes" aria-labelledby="swipes-title">
         <h2 id="swipes-title" class="muted">手勢</h2>
         <ul>
             {#each WAYS as { way, name, icon: Icon } (way)}
@@ -85,6 +97,72 @@
     section {
         max-width: 360px;
         margin: 8px auto 0;
+    }
+
+    section + section {
+        margin-top: 32px;
+    }
+
+    @media not (any-pointer: coarse) {
+        .swipes {
+            display: none;
+        }
+    }
+
+    .switch {
+        display: flex;
+        height: 48px;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--line);
+        font: 500 16px/1.5 var(--ui);
+        cursor: pointer;
+    }
+
+    input {
+        position: relative;
+        width: 44px;
+        height: 26px;
+        flex: none;
+        margin: 0;
+        appearance: none;
+        border: 0;
+        border-radius: 13px;
+        background: var(--mark);
+        cursor: pointer;
+        transition: background 0.15s;
+    }
+
+    input::before {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: var(--bg);
+        transition: translate 0.15s;
+    }
+
+    input:checked {
+        background: var(--ink);
+    }
+
+    input:checked::before {
+        translate: 18px 0;
+    }
+
+    input:focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        input,
+        input::before {
+            transition: none;
+        }
     }
 
     h2 {

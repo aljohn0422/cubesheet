@@ -28,10 +28,10 @@ The 計時器 page records solves. Today they stay on one device, but the record
 ### Storage
 - Records live in IndexedDB (`cubesheet-timer`, stores `sessions` and `solves`, keyed by `id`). localStorage would rewrite every solve on every save and has a ~5 MB cap.
 - `TimerRepository` is the seam: `IndexedDbRepository` in the browser, `MemoryRepository` in tests. A syncing repository can wrap the IndexedDB one later.
-- Device-only settings (the chosen session, light or dark, what each swipe does) are not records. They live in localStorage under `cubesheet.timer.prefs` and never sync.
+- Device-only settings (the chosen session, light or dark, what each swipe does, inspection, hidden time) are not records. They live in localStorage under `cubesheet.timer.prefs` and never sync.
 - A failed save keeps its records pending and sends them again with the next save. `saveFailed` turns on when a save fails and off only when nothing is pending, so a later success cannot hide an earlier loss. Records still pending when the page closes are lost.
 - If IndexedDB cannot be opened or read, `openTimerStore` falls back to a `MemoryRepository`: the timer works, nothing is kept, and the page says so.
-- The scramble on screen is kept in sessionStorage until it is solved or skipped. Otherwise a visit to the results page would replace it, and a cube already scrambled would be saved under the wrong scramble. The id of the solve on screen is kept there too, so a reload does not turn the last time into 0.00. Deleting the solve just made brings its scramble back, so an accidental start does not cost the scramble already on the cube; 復原 returns to the next one. Once a scramble is skipped by hand, a delete no longer changes it. The last skipped scramble can be brought back until the next solve is ready.
+- The scramble on screen is kept in sessionStorage until it is solved or skipped. Otherwise a visit to the results page would replace it, and a cube already scrambled would be saved under the wrong scramble. The id of the solve on screen is kept there too, so a reload does not turn the last time into 0.00. Deleting the solve just made brings its scramble back, so an accidental start does not cost the scramble already on the cube; 復原 returns to the next one. A delete by swipe keeps the scramble on screen, as the user asked: only the trash can and the Delete key bring the old one back. Once a scramble is skipped by hand, a delete no longer changes it. The last skipped scramble can be brought back until the next solve is ready.
 - Reading and writing the prefs never throws; blocked or full localStorage means default prefs.
 
 ### Backup and import
@@ -61,6 +61,7 @@ The 計時器 page records solves. Today they stay on one device, but the record
 
 ### Timer
 - `step(phase, input)` (`machine.ts`) is a pure state machine: rest → holding → ready (after 300 ms, `HOLD_MS`; it was 500 ms until the user tried both side by side and chose the shorter one) → running → stopping → rest. The stopping state waits for the key or finger that stopped the clock to lift, so that release cannot start a new hold.
+- With inspection on, a press and release (`touched`) goes to `inspecting` first. `holding` and `ready` then carry the moment inspection began, so a hold that is too short or cancelled returns to the countdown. The penalty is fixed at the release: +2 after 15 s, DNF after 17 s, as in the WCA rules. It is stored as an ordinary penalty; the inspection time itself is not kept.
 - A release after `HOLD_MS` starts the clock even if the "ready" tick never arrived. Browsers pause `requestAnimationFrame` in hidden tabs, and a timeout can fire late.
 - Times come from the events' `timeStamp`, not from when the handler runs.
 - While running, any key or any press anywhere stops the clock. Repeats of a held key count for nothing: with two hands on the keyboard, the second key would stop the clock as soon as the space bar let it start.
