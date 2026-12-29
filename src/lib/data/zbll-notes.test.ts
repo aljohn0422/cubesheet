@@ -125,7 +125,7 @@ describe.each(Object.entries(zbllNotes))("the note for %s", (header, note) => {
     });
 });
 
-it("puts a pill beside the name for a case of its own group only where the two cells cannot touch", () => {
+it("puts a pill in the cell for a case of its own group only where the two cells cannot touch", () => {
     const apart = Object.values(zbllNotes).flatMap((note) =>
         note.rows.flatMap((row, r) =>
             row.cases.flatMap((c, column) => {
