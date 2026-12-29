@@ -44,14 +44,20 @@ function sameColors(setup: string): string {
     return `${turn} ${setup}`.trim();
 }
 
-export const noteCase = (name: string, alg: string, from?: NoteCase["from"]): NoteCase => ({
-    name,
-    alg,
-    from,
-    setup: sameColors(invertAlg(alg)),
-});
+export function noteCase(name: string, alg: string, from?: NoteCase["from"], otherSide = false): NoteCase {
+    let setup: string | undefined;
+    return {
+        name,
+        alg,
+        from,
+        otherSide,
+        get setup() {
+            return (setup ??= sameColors(invertAlg(alg)));
+        },
+    };
+}
 
-export const otherSide = (name: string, alg: string): NoteCase => ({ ...noteCase(name, alg), otherSide: true });
+export const otherSide = (name: string, alg: string): NoteCase => noteCase(name, alg, undefined, true);
 
 export const casesOf = (note: GroupNote) => note.rows.flatMap((row) => row.cases).filter((c) => !c.otherSide);
 

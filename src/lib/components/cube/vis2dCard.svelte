@@ -1,5 +1,4 @@
 <script lang="ts">
-    import * as Dialog from "$lib/components/ui/dialog/index.js";
     import MoveCount from "$lib/components/move-count.svelte";
     import { presentCase, type CaseLine } from "$lib/case-presentation";
     import AddMark from "$lib/components/cards/add-mark.svelte";
@@ -17,6 +16,8 @@
 
     const view = $derived(presentCase(item));
     const cardOf = (line: CaseLine) => set && { set, name, alg: line.alg };
+    let dialog: CaseDialog;
+    const open = (line: CaseLine, title = name) => dialog.show({ title, line, card: cardOf(line) });
     const listed = $derived(rows > 1 || view.alternatives.length > 0);
 </script>
 
@@ -42,51 +43,49 @@
         : "group/pick relative flex flex-col"}
     style:--rows={listed ? rows : undefined}
 >
-    <Dialog.Root>
-        {#if listed}
-            <CaseTrigger
-                card={cardOf(view.main)}
-                class="peer absolute inset-0 z-10 focus-visible:-outline-offset-2"
-                label="{name}：{view.main.alg}"
-            />
-            <span
-                class="flex items-center gap-4 bg-soft px-4 py-3 transition-colors peer-hover:bg-mute roomy:row-span-full roomy:flex-col roomy:gap-1 roomy:px-2"
-            >
-                <CaseDiagram setup={view.main.setup} {stage} {arrow} size={80} />
-                <span class="text-base font-semibold leading-6 text-brand-text">{name}</span>
-            </span>
-            <span class="flex transition-colors peer-hover:bg-soft peer-active:bg-mute roomy:col-start-2">{@render formula(view.main)}</span>
-        {:else}
-            <CaseTrigger
-                card={cardOf(view.main)}
-                class="flex w-full flex-1 items-start gap-4 p-4 text-left transition-colors hover:bg-soft active:bg-mute"
-            >
-                <CaseDiagram setup={view.main.setup} {stage} {arrow} size={80} />
-                <div class="min-w-0 flex-1">
-                    <p class="flex items-baseline justify-between gap-3 text-base font-semibold leading-6 text-brand-text">
-                        {name}
-                        {@render count(view.main)}
-                    </p>
-                    <p class="mt-0.5 text-balance text-base leading-[1.625rem]"><AlgText alg={view.main.alg} /></p>
-                </div>
-            </CaseTrigger>
-        {/if}
-        <CaseDialog title={name} line={view.main} {stage} card={cardOf(view.main)} />
-    </Dialog.Root>
+    {#if listed}
+        <CaseTrigger
+            card={cardOf(view.main)}
+            onopen={() => open(view.main)}
+            class="peer absolute inset-0 z-10 focus-visible:-outline-offset-2"
+            label="{name}：{view.main.alg}"
+        />
+        <span
+            class="flex items-center gap-4 bg-soft px-4 py-3 transition-colors peer-hover:bg-mute roomy:row-span-full roomy:flex-col roomy:gap-1 roomy:px-2"
+        >
+            <CaseDiagram setup={view.main.setup} {stage} {arrow} size={80} />
+            <span class="text-base font-semibold leading-6 text-brand-text">{name}</span>
+        </span>
+        <span class="flex transition-colors peer-hover:bg-soft peer-active:bg-mute roomy:col-start-2">{@render formula(view.main)}</span>
+    {:else}
+        <CaseTrigger
+            card={cardOf(view.main)}
+            onopen={() => open(view.main)}
+            class="flex w-full flex-1 items-start gap-4 p-4 text-left transition-colors hover:bg-soft active:bg-mute"
+        >
+            <CaseDiagram setup={view.main.setup} {stage} {arrow} size={80} />
+            <div class="min-w-0 flex-1">
+                <p class="flex items-baseline justify-between gap-3 text-base font-semibold leading-6 text-brand-text">
+                    {name}
+                    {@render count(view.main)}
+                </p>
+                <p class="mt-0.5 text-balance text-base leading-[1.625rem]"><AlgText alg={view.main.alg} /></p>
+            </div>
+        </CaseTrigger>
+    {/if}
 
     {#each view.alternatives as alternative}
-        <Dialog.Root>
-            <CaseTrigger
-                card={cardOf(alternative)}
-                class="relative z-20 flex w-full bg-white text-left transition-colors hover:bg-soft focus-visible:-outline-offset-2 active:bg-mute roomy:col-start-2"
-                label="{name}的另一個公式：{alternative.alg}"
-            >
-                {@render formula(alternative)}
-            </CaseTrigger>
-            <CaseDialog title="{name}（替代公式）" line={alternative} {stage} card={cardOf(alternative)} />
-        </Dialog.Root>
+        <CaseTrigger
+            card={cardOf(alternative)}
+            onopen={() => open(alternative, `${name}（替代公式）`)}
+            class="relative z-20 flex w-full bg-white text-left transition-colors hover:bg-soft focus-visible:-outline-offset-2 active:bg-mute roomy:col-start-2"
+            label="{name}的另一個公式：{alternative.alg}"
+        >
+            {@render formula(alternative)}
+        </CaseTrigger>
     {/each}
     {#if set}
         <PickFrame held={cards.holds({ set, name })} />
     {/if}
+    <CaseDialog bind:this={dialog} {stage} />
 </div>

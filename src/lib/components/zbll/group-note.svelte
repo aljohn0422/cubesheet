@@ -1,7 +1,6 @@
 <script lang="ts">
     import { page } from "$app/state";
     import { anchorHref, anchorId } from "$lib/anchor";
-    import * as Dialog from "$lib/components/ui/dialog/index.js";
     import { presentCase } from "$lib/case-presentation";
     import AddMark from "$lib/components/cards/add-mark.svelte";
     import CaseTrigger from "$lib/components/cards/case-trigger.svelte";
@@ -16,6 +15,8 @@
     import { placeOf, ROW_HEAD, type GroupNote } from "$lib/zbll/note";
 
     let { note }: { note: GroupNote } = $props();
+
+    let dialog: CaseDialog;
 
     const PILL = "rounded-full border border-line bg-white px-1.5 text-[0.6875rem] font-medium leading-5 md:px-2 md:text-xs md:leading-[1.375rem]";
 
@@ -50,33 +51,31 @@
                         id={c.otherSide ? undefined : anchorId(cellTitle(c.name))}
                         class="group/pick relative flex"
                     >
-                        <Dialog.Root>
-                            <CaseTrigger
-                                {card}
-                                label="{at.letter} {c.name}：{c.alg}"
-                                class="absolute inset-0 transition-colors {at.memorise
-                                    ? 'hover:bg-soft active:bg-mute'
-                                    : 'bg-soft hover:bg-mute active:bg-divider'} {linked ? 'ring-2 ring-inset ring-brand-text' : ''}"
-                            />
-                            <div class="pointer-events-none relative flex w-full flex-col items-center gap-1 px-1 pb-4 pt-3.5 text-center max-md:[&>svg]:size-[3.25rem] md:px-1.5 roomy:gap-1.5 roomy:py-5 roomy:[&>svg]:size-24">
-                                <p
-                                    class="flex items-center gap-x-1.5 {picking.on ? 'max-md:self-end max-md:pr-1' : ''} text-xs font-semibold leading-6 text-brand-text md:gap-x-2 md:text-sm roomy:!text-base roomy:!leading-6"
+                        <CaseTrigger
+                            {card}
+                            onopen={() => dialog.show({ title: c.name, line, card })}
+                            label="{at.letter} {c.name}：{c.alg}"
+                            class="absolute inset-0 transition-colors {at.memorise
+                                ? 'hover:bg-soft active:bg-mute'
+                                : 'bg-soft hover:bg-mute active:bg-divider'} {linked ? 'ring-2 ring-inset ring-brand-text' : ''}"
+                        />
+                        <div class="pointer-events-none relative flex w-full flex-col items-center gap-1 px-1 pb-4 pt-3.5 text-center max-md:[&>svg]:size-[3.25rem] md:px-1.5 roomy:gap-1.5 roomy:py-5 roomy:[&>svg]:size-24">
+                            <p
+                                class="flex items-center gap-x-1.5 {picking.on ? 'max-md:self-end max-md:pr-1' : ''} text-xs font-semibold leading-6 text-brand-text md:gap-x-2 md:text-sm roomy:!text-base roomy:!leading-6"
+                            >
+                                <span class="min-w-5 rounded px-1 text-center font-bold leading-5 text-fg md:min-w-6 md:px-1.5 md:leading-6 {at.memorise ? 'bg-brand' : 'bg-divider'}">{at.letter}</span>
+                                {c.name}
+                            </p>
+                            <CaseDiagram setup={line.setup} stage="ll" size={80} />
+                            {#if at.from}
+                                <a
+                                    href={sourceHref(at.from.name)}
+                                    class="pointer-events-auto relative whitespace-nowrap {PILL} text-brand-text transition-colors after:absolute after:-inset-2.5 hover:bg-soft roomy:absolute roomy:right-3 roomy:top-5"
+                                    >{at.from.name} {at.from.relation}</a
                                 >
-                                    <span class="min-w-5 rounded px-1 text-center font-bold leading-5 text-fg md:min-w-6 md:px-1.5 md:leading-6 {at.memorise ? 'bg-brand' : 'bg-divider'}">{at.letter}</span>
-                                    {c.name}
-                                </p>
-                                <CaseDiagram setup={line.setup} stage="ll" size={80} />
-                                {#if at.from}
-                                    <a
-                                        href={sourceHref(at.from.name)}
-                                        class="pointer-events-auto relative whitespace-nowrap {PILL} text-brand-text transition-colors after:absolute after:-inset-2.5 hover:bg-soft roomy:absolute roomy:right-3 roomy:top-5"
-                                        >{at.from.name} {at.from.relation}</a
-                                    >
-                                {/if}
-                                <p class="text-balance text-xs leading-5 max-md:[&_.alg-group]:whitespace-normal md:max-w-[12.5rem] md:text-sm md:leading-6 roomy:!max-w-[15rem] roomy:!text-base roomy:!leading-[1.625rem]"><AlgText alg={c.alg} /></p>
-                            </div>
-                            <CaseDialog title={c.name} {line} stage="ll" {card} />
-                        </Dialog.Root>
+                            {/if}
+                            <p class="text-balance text-xs leading-5 max-md:[&_.alg-group]:whitespace-normal md:max-w-[12.5rem] md:text-sm md:leading-6 roomy:!max-w-[15rem] roomy:!text-base roomy:!leading-[1.625rem]"><AlgText alg={c.alg} /></p>
+                        </div>
                         {#if picking.on}
                             <span class="pointer-events-none absolute left-[3px] top-3.5 max-md:origin-left max-md:scale-75 md:left-3 roomy:top-5"><AddMark added={cards.holdsFormula(card)} /></span>
                             <PickFrame held={cards.holdsFormula(card)} />
@@ -88,4 +87,5 @@
             {/each}
         </div>
     </div>
+    <CaseDialog bind:this={dialog} stage="ll" />
 </section>
