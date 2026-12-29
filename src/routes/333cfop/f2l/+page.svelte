@@ -21,7 +21,7 @@
     </Paragraph>
     <Figure caption="F2L的基礎型態">
         {#each ["F2L 1", "F2L 4"] as name}
-            <Vis2dCard {...caseNamed(name)} stage="f2l" />
+            <Vis2dCard {...caseNamed(name)} set="f2l" stage="f2l" />
         {/each}
     </Figure>
     <Paragraph>
@@ -29,7 +29,7 @@
     </Paragraph>
     <Figure caption="F2L的基礎型態（鏡像）">
         {#each ["F2L 2", "F2L 3"] as name}
-            <Vis2dCard {...caseNamed(name)} stage="f2l" />
+            <Vis2dCard {...caseNamed(name)} set="f2l" stage="f2l" />
         {/each}
     </Figure>
     <Tip>
@@ -37,4 +37,4 @@
     </Tip>
 </Section>
 
-<CaseSections {sections} />
+<CaseSections set="f2l" {sections} />

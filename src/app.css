@@ -114,6 +114,7 @@
 
   .ruled-frame {
     container-type: inline-size;
+    isolation: isolate;
     border: 1px solid theme("colors.divider");
     border-radius: theme("borderRadius.xl");
     overflow: hidden;
