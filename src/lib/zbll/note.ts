@@ -28,7 +28,6 @@ export const RIGHT_EDGE = 10;
 const RIGHT_FAR_CORNER = 11;
 const FRONT_CORNER = 18;
 const RIGHT_CORNER_COLOR: Face = "L";
-const LONGEST_CHAIN = 12;
 
 export const RIGHT_SIDE = [RIGHT_CORNER, RIGHT_EDGE, RIGHT_FAR_CORNER, FRONT_CORNER];
 export const LAST_TURNS = ["", ...FACES.flatMap((face) => [face, `${face}2`, `${face}'`])];
@@ -96,19 +95,13 @@ export function placeOf(note: GroupNote, row: number, column: number) {
     const cell = (r: number, k: number): NoteCase | undefined => note.rows[r]?.cases[k];
     const c = note.rows[row].cases[column];
     const index = note.chains.findIndex((names) => names.includes(c.name));
-    const chain = note.chains[index];
-    const step = c.otherSide ? chain.length : chain.indexOf(c.name);
     const [right, below] = [cell(row, column + 1), cell(row + 1, column)];
     const around = [cell(row, column - 1), right, cell(row - 1, column), below];
     const besideSource = around.some((other) => other && !other.otherSide && other.name === c.from?.name);
     return {
         letter: String.fromCharCode(65 + index),
         memorise: !c.from && !c.otherSide,
-        order: LONGEST_CHAIN * index + step,
-        opens: index > 0 && step === 0,
         from: besideSource ? undefined : c.from,
-        inGroup: chain.includes(c.from?.name ?? ""),
-        next: relationOf(c, casesOf(note).find(({ name }) => name === chain[step + 1])),
         right: relationOf(c, right),
         below: relationOf(c, below),
     };

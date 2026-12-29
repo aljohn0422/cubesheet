@@ -7,6 +7,7 @@
     import Logo from "$lib/components/doc/logo.svelte";
     import Outline from "$lib/components/doc/outline.svelte";
     import { collectOutline, outline, trackOutline } from "$lib/components/doc/outline-state.svelte";
+    import { pageBar } from "$lib/components/doc/page-bar.svelte";
     import Pager from "$lib/components/doc/pager.svelte";
     import SiteIndex from "$lib/components/site-index.svelte";
     import * as Sheet from "$lib/components/ui/sheet/index.js";
@@ -72,7 +73,13 @@
             <Logo />
             <span class="truncate">{SITE_TITLE}</span>
         </a>
-        <div class="hidden flex-1 border-b bg-white lg:block"></div>
+        <div class="hidden min-w-0 flex-1 border-b bg-white lg:block">
+            {#if pageBar.tabs}
+                <div class="mx-auto flex h-full max-w-[66rem] items-end px-8 xl:px-12">
+                    {@render pageBar.tabs()}
+                </div>
+            {/if}
+        </div>
     </header>
 
     <aside
@@ -83,13 +90,13 @@
 
     <div
         bind:this={outlineBox}
-        class="sticky top-nav z-20 border-b bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85 xl:hidden lg:ml-[var(--sidebar)] print:hidden {outlineCount > 1 ? '' : 'lg:hidden'}"
+        class="sticky top-nav z-20 border-b bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85 xl:hidden lg:ml-[var(--sidebar)] print:hidden {outlineCount > 1 && !wide ? '' : 'lg:hidden'}"
     >
-        <div class="flex h-12 items-center justify-between px-6 md:px-8">
+        <div class="flex h-12 items-center justify-between gap-2 px-6 md:px-8">
             <Sheet.Root bind:open={indexOpen}>
-                <Sheet.Trigger class="-ml-2 inline-flex min-h-11 items-center gap-2 px-2 text-sm font-medium text-fg-2 hover:text-fg lg:invisible">
+                <Sheet.Trigger class="-ml-2 inline-flex min-h-11 shrink-0 items-center gap-2 px-2 text-sm font-medium text-fg-2 hover:text-fg lg:invisible">
                     <PanelLeft class="size-4" aria-hidden="true" />
-                    選單
+                    <span class={pageBar.tabs ? "sr-only" : ""}>選單</span>
                 </Sheet.Trigger>
                 <Sheet.Content side="left" class="w-[min(20rem,85vw)] overflow-y-auto rounded-none border-0 bg-soft px-6 pt-16">
                     <Sheet.Title class="sr-only">目錄</Sheet.Title>
@@ -97,7 +104,9 @@
                 </Sheet.Content>
             </Sheet.Root>
 
-            {#if outlineCount > 1}
+            {#if pageBar.tabs}
+                {@render pageBar.tabs()}
+            {:else if outlineCount > 1}
                 <button
                     type="button"
                     class="-mr-2 inline-flex min-h-11 items-center gap-1 px-2 text-sm font-medium text-fg-2 hover:text-fg"

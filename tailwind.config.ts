@@ -1,6 +1,7 @@
 import { fontFamily } from "tailwindcss/defaultTheme";
 import type { Config } from "tailwindcss";
 import tailwindcssAnimate from "tailwindcss-animate";
+import plugin from "tailwindcss/plugin";
 
 const config: Config = {
 	content: ["./src/**/*.{html,js,svelte,ts}"],
@@ -24,7 +25,7 @@ const config: Config = {
 			},
 			fontFamily: {
 				sans: ["Inter", '"Noto Sans TC"', "PingFang TC", ...fontFamily.sans],
-				mono: ["ui-monospace", "SFMono-Regular", '"SF Mono"', "Menlo", "Monaco", "Consolas", '"Liberation Mono"', '"Courier New"', "monospace"],
+				mono: ['"JetBrains Mono"', "ui-monospace", "SFMono-Regular", '"SF Mono"', "Menlo", "Monaco", "Consolas", '"Liberation Mono"', '"Courier New"', "monospace"],
 			},
 			fontSize: {
 				xs: ["0.75rem", { lineHeight: "1rem" }],
@@ -39,7 +40,7 @@ const config: Config = {
 			spacing: { nav: "4rem" },
 		},
 	},
-	plugins: [tailwindcssAnimate],
+	plugins: [tailwindcssAnimate, plugin(({ addVariant }) => addVariant("roomy", "@container (min-width: 52rem)"))],
 };
 
 export default config;

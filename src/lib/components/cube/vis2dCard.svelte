@@ -18,34 +18,38 @@
 {/snippet}
 
 {#snippet formula(line: CaseLine)}
-    <span class="mx-4 flex min-h-11 flex-1 items-baseline gap-3 py-2.5 {line === view.main ? '' : 'border-t border-divider'}">
+    <span class="mx-4 flex min-h-11 w-full items-baseline gap-3 py-2.5 {line === view.main ? '' : 'border-t border-divider'}">
         <span class="min-w-0 flex-1 text-balance text-sm leading-6"><AlgText alg={line.alg} /></span>
         {@render count(line)}
     </span>
 {/snippet}
 
 <div
-    class={rows > 1 ? "grid" : "flex flex-col"}
-    style={rows > 1 ? `grid-row: span ${rows}; grid-template-rows: subgrid;` : undefined}
+    class={listed
+        ? "relative isolate grid grid-rows-subgrid [grid-row:span_calc(var(--rows)+1)] roomy:grid-cols-[6rem_minmax(0,1fr)] roomy:[grid-row:span_var(--rows)]"
+        : "flex flex-col"}
+    style:--rows={listed ? rows : undefined}
 >
     <Dialog.Root>
         {#if listed}
             <Dialog.Trigger
-                class="group flex w-full flex-col items-stretch text-left transition-colors hover:bg-soft active:bg-mute"
+                class="peer absolute inset-0 z-10 focus-visible:-outline-offset-2"
+                aria-label="{name}：{view.main.alg}"
+            />
+            <span
+                class="flex items-center gap-4 bg-soft px-4 py-3 transition-colors peer-hover:bg-mute roomy:row-span-full roomy:flex-col roomy:gap-1 roomy:px-2"
             >
-                <span class="flex items-center gap-4 bg-soft px-4 py-3 transition-colors group-hover:bg-mute">
-                    <CaseDiagram setup={view.main.setup} {stage} {arrow} size={80} />
-                    <span class="text-base font-semibold leading-6 text-fg">{name}</span>
-                </span>
-                {@render formula(view.main)}
-            </Dialog.Trigger>
+                <CaseDiagram setup={view.main.setup} {stage} {arrow} size={80} />
+                <span class="text-base font-semibold leading-6 text-brand-text">{name}</span>
+            </span>
+            <span class="flex transition-colors peer-hover:bg-soft peer-active:bg-mute roomy:col-start-2">{@render formula(view.main)}</span>
         {:else}
             <Dialog.Trigger
                 class="flex w-full flex-1 items-start gap-4 p-4 text-left transition-colors hover:bg-soft active:bg-mute"
             >
                 <CaseDiagram setup={view.main.setup} {stage} {arrow} size={80} />
                 <div class="min-w-0 flex-1">
-                    <p class="flex items-baseline justify-between gap-3 text-base font-semibold leading-6 text-fg">
+                    <p class="flex items-baseline justify-between gap-3 text-base font-semibold leading-6 text-brand-text">
                         {name}
                         {@render count(view.main)}
                     </p>
@@ -59,7 +63,7 @@
     {#each view.alternatives as alternative}
         <Dialog.Root>
             <Dialog.Trigger
-                class="flex w-full text-left transition-colors hover:bg-soft active:bg-mute"
+                class="relative z-20 flex w-full bg-white text-left transition-colors hover:bg-soft focus-visible:-outline-offset-2 active:bg-mute roomy:col-start-2"
                 aria-label="{name}的另一個公式：{alternative.alg}"
             >
                 {@render formula(alternative)}

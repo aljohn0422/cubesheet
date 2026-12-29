@@ -129,7 +129,8 @@ it("puts a pill beside the name for a case of its own group only where the two c
     const apart = Object.values(zbllNotes).flatMap((note) =>
         note.rows.flatMap((row, r) =>
             row.cases.flatMap((c, column) => {
-                const { from, inGroup } = placeOf(note, r, column);
+                const { from } = placeOf(note, r, column);
+                const inGroup = casesOf(note).some(({ name }) => name === from?.name);
                 return from && inGroup ? [c.name] : [];
             }),
         ),

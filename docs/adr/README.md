@@ -25,6 +25,7 @@ These record non-obvious decisions. Code comments are banned ([0001](0001-no-cod
 | [0019](0019-own-diagrams-and-animations.md) | Our own case diagrams and 3D animations, from one model of the cube |
 | [0020](0020-zbll-group-notes.md) | ZBLL subgroup notes: one chart for recognising cases and for how their algorithms are related |
 | [0021](0021-zbls-library.md) | ZBLS and VHLS: one library for the last F2L pair with the yellow cross |
+| [0022](0022-library-layout-and-formula-font.md) | Layout of ZBLS and ZBLL, the tabs in the top bar, and the formula font |
 
 ## Adding one
 

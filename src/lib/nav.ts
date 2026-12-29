@@ -77,12 +77,14 @@ export const navGroups: NavGroup[] = [
             {
                 title: "ZBLS",
                 url: "/333advanced/zbls",
+                wide: true,
                 summary: "放最後一組 F2L，同時完成頂層十字。",
                 extent: 302,
             },
             {
                 title: "ZBLL",
                 url: "/333advanced/zbll",
+                wide: true,
                 extent: 472,
             },
         ],
