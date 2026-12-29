@@ -130,7 +130,7 @@ export function averageView(rows: readonly Row[], look: Look): AverageView | nul
 export function averageText(view: AverageView): string {
     const lines = view.made.map(({ row, trimmed }, i) => {
         const time = formatSolve(row.solve);
-        return `${i + 1}. ${trimmed ? `(${time})` : time}   ${row.solve.scramble}`.trimEnd();
+        return `${i + 1}. ${trimmed ? `(${time})` : time}   ${row.solve.scramble.replaceAll("\n", " ")}`.trimEnd();
     });
     return [`ao${view.n}: ${formatResult(view.value)}`, formatDay(view.made[view.made.length - 1].row.solve.createdAt), "", ...lines].join("\n");
 }

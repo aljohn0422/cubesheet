@@ -1,8 +1,17 @@
+import type { EventId } from "./timer/schema";
+
 export type Generate = () => Promise<string>;
 
-export async function randomScramble333(): Promise<string> {
+export async function randomScramble(event: EventId): Promise<string> {
     const { randomScrambleForEvent } = await import("cubing/scramble");
-    return (await randomScrambleForEvent("333")).toString();
+    const scramble = (await randomScrambleForEvent(event)).toString();
+    return event === "sq1" ? compactSquare1(scramble) : scramble;
+}
+
+export const randomScramble333: Generate = () => randomScramble("333");
+
+export function compactSquare1(scramble: string): string {
+    return scramble.replaceAll(", ", ",").replaceAll(" /", "/");
 }
 
 export class ScrambleQueue {

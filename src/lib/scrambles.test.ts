@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { ScrambleQueue } from "./scrambles";
+import { compactSquare1, ScrambleQueue } from "./scrambles";
+
+describe("compactSquare1", () => {
+    it("writes the turns the way the WCA does", () => {
+        expect(compactSquare1("(0, 5) / (-3, 0) / (-6, -2)")).toBe("(0,5)/ (-3,0)/ (-6,-2)");
+        expect(compactSquare1("(1, 0) / (3, 3) /")).toBe("(1,0)/ (3,3)/");
+    });
+});
 
 describe("ScrambleQueue", () => {
     it("hands out scrambles in order and keeps one ready ahead", async () => {

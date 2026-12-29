@@ -18,7 +18,7 @@ Domain terms used in code, ADRs and reviews. Page text uses the Chinese names.
 - **Solve**: one timed attempt in the timer: its scramble, the raw time in milliseconds, a penalty and a favourite flag. `$lib/timer/schema.ts`.
 - **Penalty**: `OK`, `+2` (two seconds added) or `DNF` (did not finish). The raw time is kept either way, so a penalty can be undone.
 - **Result**: what a solve counts as: its time plus any +2, or DNF.
-- **Session**: a named group of solves for one event (3×3 for now), such as 練習 or 單手. Stats are always per session.
+- **Session**: a named group of solves for one event (`EVENTS` in `$lib/timer/schema.ts`), such as 練習 or 單手. Stats are always per session.
 - **ao5 / ao12 / ao100**: the average of the last 5, 12 or 100 results, dropping 5% from each end, rounded up: the best and the worst, or five of each for ao100. A DNF that survives trimming makes it DNF, so ao5 and ao12 are DNF from the second DNF and ao100 from the sixth. ao100 shows only on the results page.
 - **New record (最佳)**: the last solve beats the session best single, ao5 or ao12 from before it. Counted from the 13th solve on.
 - **下次要 (target)**: the slowest next time, as shown to the hundredth, that would still beat the session best single, ao5 or ao12.

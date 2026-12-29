@@ -147,15 +147,18 @@ describe("csTimer file", () => {
             ],
             session2: [[[0, 25000], "U", "", DATE + 5]],
             session3: [[[0, 3000], "R U", "", DATE]],
+            session5: [[[0, 90000], "R++ D--", "", DATE]],
             session4: [],
         },
-        { 1: { name: 1, opt: {} }, 2: { name: "OH", opt: { scrType: "333oh" } }, 3: { name: "2x2", opt: { scrType: "222so" } } },
+        { 1: { name: 1, opt: {} }, 2: { name: "OH", opt: { scrType: "333oh" } }, 3: { name: "PLL", opt: { scrType: "pll" } }, 5: { name: "mega", opt: { scrType: "mgmp" } } },
     );
 
     it("reads times, penalties, scrambles and dates", () => {
         const incoming = readTransfer(text);
         expect(incoming).toMatchObject({ otherEvents: 1, broken: 1 });
-        expect(incoming.sessions.map((s) => s.name)).toEqual(["csTimer 1", "OH"]);
+        expect(incoming.sessions.map((s) => s.name)).toEqual(["csTimer 1", "OH", "mega"]);
+        expect(incoming.sessions.map((s) => s.event)).toEqual(["333", "333oh", "minx"]);
+        expect(incoming.solves.map((s) => s.event)).toEqual(["333", "333", "333", "333oh", "minx"]);
         expect(incoming.solves.slice(0, 3)).toMatchObject([
             { timeMs: 12345, penalty: "OK", scramble: "R U R'", createdAt: DATE * 1000 },
             { timeMs: 13000, penalty: "+2" },
@@ -167,11 +170,19 @@ describe("csTimer file", () => {
 
     it("adds only what is new when the same file comes again", async () => {
         const store = await fresh();
-        expect((await store.importRecords(readTransfer(text))).added).toBe(4);
-        expect(await store.importRecords(readTransfer(text))).toEqual({ added: 0, known: 4 });
+        expect((await store.importRecords(readTransfer(text))).added).toBe(5);
+        expect(await store.importRecords(readTransfer(text))).toEqual({ added: 0, known: 5 });
         const longer = JSON.parse(text);
         longer.session1.push([[0, 11000], "B", "", DATE + 120]);
         expect((await store.importRecords(readTransfer(JSON.stringify(longer)))).added).toBe(1);
+    });
+
+    it("gives solves the event their session already has here", async () => {
+        const store = await fresh();
+        const earlier = readTransfer(text);
+        await store.importRecords({ sessions: earlier.sessions.map((s) => ({ ...s, event: "333" as const })), solves: [] });
+        await store.importRecords(readTransfer(text));
+        expect(new Set(store.solves.map((s) => s.event))).toEqual(new Set(["333"]));
     });
 
     it("keeps the order of solves without a date, and of twins", () => {

@@ -1,9 +1,9 @@
+import { csTimerEvent } from "./events";
 import { snapshotOf } from "./repository";
 import { cleanName, MAX_TIME_MS, newSession, newSolve, uuidFromBytes, type Penalty, type Session, type Solve, type SyncFields } from "./schema";
 
 const APP = "cubesheet-timer";
 const FORMAT = 1;
-const CSTIMER_333 = ["333", "333oh", "333ni", "333ft", "333o"];
 
 export interface Incoming {
     sessions: Session[];
@@ -128,7 +128,8 @@ function readCsTimer(file: Json, now: number): Incoming {
         if (!Array.isArray(list) || list.length === 0) continue;
         const info = isObject(data) && isObject(data[number]) ? data[number] : {};
         const type = (isObject(info.opt) ? info.opt.scrType : undefined) ?? info.scr ?? "333";
-        if (!CSTIMER_333.includes(String(type))) {
+        const event = csTimerEvent(String(type));
+        if (!event) {
             incoming.otherEvents += list.length;
             continue;
         }
@@ -147,13 +148,13 @@ function readCsTimer(file: Json, now: number): Incoming {
             const copy = (seen.get(mark) ?? 0) + 1;
             seen.set(mark, copy);
             return {
-                ...newSolve({ sessionId, event: "333", scramble: s.scramble, timeMs: s.timeMs }, at),
+                ...newSolve({ sessionId, event, scramble: s.scramble, timeMs: s.timeMs }, at),
                 id: hashedId(`${mark} ${copy}`),
                 penalty: s.penalty,
             };
         });
         const createdAt = firstDated < 0 ? now : solves.reduce((first, s) => Math.min(first, s.createdAt), Infinity);
-        incoming.sessions.push({ ...newSession(csTimerSessionName(info, number), "333", createdAt), id: sessionId });
+        incoming.sessions.push({ ...newSession(csTimerSessionName(info, number), event, createdAt), id: sessionId });
         for (const solve of solves) incoming.solves.push(solve);
     }
     return incoming;

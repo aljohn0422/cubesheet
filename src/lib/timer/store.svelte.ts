@@ -9,6 +9,8 @@ import {
     newSolve,
     renameSession,
     restoreRecord,
+    sameName,
+    type EventId,
     type Session,
     type Solve,
     type SolveEdit,
@@ -186,7 +188,9 @@ export class TimerStore {
     async importRecords(incoming: Pick<Incoming, "sessions" | "solves">, onprogress: (saved: number, total: number) => void = () => {}): Promise<ImportResult> {
         const now = this.now();
         const sessions = takeIncoming(this.sessions, incoming.sessions, now);
-        const solves = takeIncoming(this.solves, incoming.solves, now);
+        const events = new Map([...this.sessions, ...sessions.taken].map((s) => [s.id, s.event]));
+        const matched = incoming.solves.map((s) => ({ ...s, event: events.get(s.sessionId) ?? s.event }));
+        const solves = takeIncoming(this.solves, matched, now);
         await this.repo.save({ sessions: sessions.taken });
         for (let from = 0; from < solves.taken.length; from += IMPORT_BATCH) {
             onprogress(from, solves.taken.length);
@@ -209,11 +213,15 @@ export class TimerStore {
         if (this.liveSessions.some((s) => s.id === id)) this.setPrefs({ sessionId: id });
     }
 
-    createSession(name: string): Session {
-        const session = newSession(name, "333", this.now());
+    createSession(name: string, event: EventId = "333"): Session {
+        const session = newSession(name, event, this.now());
         this.apply({ sessions: [session] });
         this.setPrefs({ sessionId: session.id });
         return session;
+    }
+
+    nameTaken(name: string, exceptId?: string): boolean {
+        return this.liveSessions.some((s) => s.id !== exceptId && sameName(s.name, name));
     }
 
     renameSession(id: string, name: string) {

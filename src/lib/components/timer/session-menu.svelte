@@ -1,8 +1,10 @@
 <script lang="ts">
-    import { Check, ChevronDown } from "lucide-svelte";
+    import { ChevronDown, Download, Pencil, Plus, Trash2, Upload } from "lucide-svelte";
+    import EventIcon from "$lib/components/timer/event-icon.svelte";
     import { focusAndSelect } from "$lib/focus";
     import { backupName, backupText, readTransfer, TransferError, type TransferProblem } from "$lib/timer/transfer";
-    import { MAX_NAME_LENGTH, type EventId } from "$lib/timer/schema";
+    import { EVENT_NAME } from "$lib/timer/events";
+    import { EVENTS, MAX_NAME_LENGTH, type EventId } from "$lib/timer/schema";
     import type { TimerStore } from "$lib/timer/store.svelte";
 
     let {
@@ -15,10 +17,12 @@
         onchange: () => void;
     } = $props();
 
-    const EVENT_LABEL: Record<EventId, string> = { "333": "3×3" };
 
     let mode = $state<"list" | "new" | "rename" | "report">("list");
     let draft = $state("");
+    let draftEvent = $state<EventId>("333");
+    const taken = $derived(store?.nameTaken(draft, mode === "rename" ? store.current?.id : undefined) ?? false);
+    const usable = $derived(draft.trim() !== "" && !taken);
     let box = $state<HTMLElement>();
     let button = $state<HTMLButtonElement>();
 
@@ -53,16 +57,21 @@
     function startDraft(next: "new" | "rename") {
         mode = next;
         draft = next === "rename" ? (store?.current?.name ?? "") : "";
+        draftEvent = store?.current?.event ?? "333";
     }
 
     function submitDraft(e: SubmitEvent) {
         e.preventDefault();
-        if (!store || !draft.trim()) return;
+        if (!store || !usable) return;
         if (mode === "new") {
-            store.createSession(draft);
+            store.createSession(draft, draftEvent);
             onchange();
         } else if (store.current) store.renameSession(store.current.id, draft);
         close();
+    }
+
+    function focusChosen(node: HTMLElement, event: EventId) {
+        if (event === draftEvent) node.focus();
     }
 
     function pickSession(id: string) {
@@ -115,7 +124,7 @@
                 title: added ? `加入 ${amount(added)} 次成績` : "沒有新的成績",
                 notes: [
                     known ? `${amount(known)} 次原本就有` : "",
-                    incoming.otherEvents ? `${amount(incoming.otherEvents)} 次不是 3×3，沒有加入` : "",
+                    incoming.otherEvents ? `${amount(incoming.otherEvents)} 次是這裡沒有的項目，沒有加入` : "",
                     incoming.broken ? `${amount(incoming.broken)} 次讀不懂，沒有加入` : "",
                 ].filter(Boolean),
             };
@@ -150,7 +159,10 @@
         onclick={toggle}
         disabled={!store}
     >
-        <span class="muted">{EVENT_LABEL[store?.current?.event ?? "333"]}</span>
+        {#if store?.current}
+            <EventIcon event={store.current.event} />
+            {#if store.current.name !== EVENT_NAME[store.current.event]}<span class="sr-only">{EVENT_NAME[store.current.event]}</span>{/if}
+        {/if}
         <span class="session-name">{store?.current?.name ?? ""}</span>
         <span class="muted"><ChevronDown class="size-4" aria-hidden="true" /></span>
     </button>
@@ -162,22 +174,24 @@
             {#if view === "list"}
                 <ul>
                     {#each store.liveSessions as s (s.id)}
-                        <li>
-                            <button type="button" class="menu-item" aria-current={s.id === store.current?.id} onclick={() => pickSession(s.id)}>
+                        {@const current = s.id === store.current?.id}
+                        <li class="row" class:current>
+                            <button type="button" class="menu-item" aria-current={current} onclick={() => pickSession(s.id)}>
+                                <EventIcon event={s.event} />
+                                {#if s.name !== EVENT_NAME[s.event]}<span class="sr-only">{EVENT_NAME[s.event]}</span>{/if}
                                 <span class="truncate">{s.name}</span>
-                                {#if s.id === store.current?.id}<Check class="size-4" aria-hidden="true" />{/if}
                             </button>
+                            {#if current}
+                                <button type="button" class="row-button" aria-label="重新命名" title="重新命名" onclick={() => startDraft("rename")}><Pencil class="size-4" aria-hidden="true" /></button>
+                                <button type="button" class="row-button danger" aria-label="刪除" title="刪除" onclick={deleteSession}><Trash2 class="size-4" aria-hidden="true" /></button>
+                            {/if}
                         </li>
                     {/each}
                 </ul>
-                <div class="menu-actions">
-                    <button type="button" class="menu-item" onclick={() => startDraft("new")}>新增</button>
-                    <button type="button" class="menu-item" onclick={() => startDraft("rename")}>重新命名</button>
-                    <button type="button" class="menu-item danger" onclick={deleteSession}>刪除</button>
-                </div>
-                <div class="menu-actions files">
-                    <button type="button" class="menu-item" disabled={store.liveCount === 0} onclick={backUp}>備份全部成績</button>
-                    <button type="button" class="menu-item" onclick={() => fileInput?.click()}>匯入成績</button>
+                <button type="button" class="menu-item quiet" onclick={() => startDraft("new")}><span class="lead"><Plus class="size-4" aria-hidden="true" /></span>新增 session</button>
+                <div class="files">
+                    <button type="button" class="menu-item quiet" disabled={store.liveCount === 0} title="備份全部 session 的成績" onclick={backUp}><span class="lead"><Download class="size-4" aria-hidden="true" /></span>備份成績</button>
+                    <button type="button" class="menu-item quiet" onclick={() => fileInput?.click()}><span class="lead"><Upload class="size-4" aria-hidden="true" /></span>匯入成績</button>
                 </div>
             {:else if view === "report"}
                 <div class="report" role="status">
@@ -189,11 +203,24 @@
                 </div>
             {:else}
                 <form class="menu-form" onsubmit={submitDraft}>
-                    <label class="sr-only" for="session-draft">{mode === "new" ? "新 session 名稱" : "session 名稱"}</label>
-                    <input id="session-draft" bind:value={draft} maxlength={MAX_NAME_LENGTH} autocomplete="off" use:focusAndSelect />
+                    {#if mode === "new"}
+                        <p class="event-name" aria-hidden="true">{EVENT_NAME[draftEvent]}</p>
+                        <div class="events" role="radiogroup" aria-label="項目">
+                            {#each EVENTS as event (event)}
+                                <label title={EVENT_NAME[event]}>
+                                    <input type="radio" name="event" value={event} aria-label={EVENT_NAME[event]} bind:group={draftEvent} use:focusChosen={event} />
+                                    <EventIcon {event} />
+                                </label>
+                            {/each}
+                        </div>
+                        <input type="text" aria-label="session 名稱" placeholder="{EVENT_NAME[draftEvent]} session" required aria-invalid={taken} bind:value={draft} maxlength={MAX_NAME_LENGTH} autocomplete="off" />
+                    {:else}
+                        <input type="text" aria-label="session 名稱" required aria-invalid={taken} bind:value={draft} maxlength={MAX_NAME_LENGTH} autocomplete="off" use:focusAndSelect />
+                    {/if}
                     <div class="menu-form-actions">
+                        <span class="taken" role="status">{taken ? "這個名稱用過了" : ""}</span>
                         <button type="button" class="text-button" onclick={() => (mode = "list")}>取消</button>
-                        <button type="submit" class="text-button strong" disabled={!draft.trim()}>{mode === "new" ? "新增" : "儲存"}</button>
+                        <button type="submit" class="text-button strong" disabled={!usable}>{mode === "new" ? "新增" : "儲存"}</button>
                     </div>
                 </form>
             {/if}
@@ -221,6 +248,7 @@
 
     .session-name {
         overflow: hidden;
+        line-height: 1.5;
         text-overflow: ellipsis;
         white-space: nowrap;
     }
@@ -231,8 +259,8 @@
         top: calc(100% + 4px);
         left: 0;
         z-index: 10;
-        width: min(280px, calc(100vw - 40px));
-        padding: 6px;
+        width: min(288px, calc(100vw - 40px));
+        padding: 4px;
         border: 1px solid var(--line);
         border-radius: 12px;
         background: var(--panel);
@@ -248,10 +276,9 @@
     .menu-item {
         display: flex;
         width: 100%;
-        min-height: 44px;
+        min-height: 36px;
         align-items: center;
-        justify-content: space-between;
-        gap: 12px;
+        gap: 10px;
         padding: 0 10px;
         border-radius: 8px;
         text-align: left;
@@ -265,33 +292,67 @@
         background: var(--hover);
     }
 
-    .menu-item[aria-current="true"] {
+    .row {
+        display: flex;
+        border-radius: 8px;
+    }
+
+    .row .menu-item {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .current {
+        background: var(--hover);
+    }
+
+    .current .menu-item {
         font-weight: 600;
     }
 
-    .menu-item.danger {
-        color: var(--danger);
+    .current .menu-item:hover {
+        background: none;
     }
 
-    .menu-actions {
-        margin-top: 6px;
-        padding-top: 6px;
-        border-top: 1px solid var(--line);
+    .row-button {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
-    }
-
-    .menu-actions .menu-item {
-        justify-content: center;
+        flex: none;
+        width: 36px;
+        height: 36px;
+        place-items: center;
+        border-radius: 8px;
         color: var(--muted);
     }
 
-    .menu-actions .menu-item.danger {
+    .row-button:hover {
+        color: var(--ink);
+    }
+
+    .row-button.danger:hover {
         color: var(--danger);
     }
 
-    .menu-actions.files {
-        grid-template-columns: repeat(2, 1fr);
+    .row-button:focus-visible {
+        outline-offset: -2px;
+    }
+
+    .quiet {
+        color: var(--muted);
+    }
+
+    .lead {
+        display: grid;
+        flex: none;
+        width: 1.25rem;
+        place-items: center;
+    }
+
+    .files {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        margin-top: 4px;
+        padding-top: 4px;
+        border-top: 1px solid var(--line);
     }
 
     .menu-item:disabled {
@@ -317,14 +378,66 @@
         padding: 4px;
     }
 
-    .menu-form input {
+    .event-name {
+        padding: 2px 6px 0;
+        font-weight: 600;
+    }
+
+    .events {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+    }
+
+    .events label {
+        position: relative;
+        display: grid;
+        height: 44px;
+        place-items: center;
+        border-radius: 8px;
+        font-size: 1rem;
+        color: var(--muted);
+        cursor: pointer;
+    }
+
+    .events :global(.icon) {
+        width: 1.625rem;
+        height: 1.625rem;
+    }
+
+    .events label:hover {
+        color: var(--ink);
+    }
+
+    .events label:has(:checked) {
+        background: var(--hover);
+        color: var(--ink);
+    }
+
+    .events label:has(:focus-visible) {
+        outline: 2px solid var(--focus);
+        outline-offset: -2px;
+    }
+
+    .events input {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+    }
+
+    .menu-form [type="text"]::placeholder {
+        color: var(--muted);
+    }
+
+    .menu-form [type="text"] {
         user-select: text;
         -webkit-user-select: text;
         -webkit-touch-callout: default;
         width: 100%;
         min-width: 0;
-        min-height: 44px;
-        padding: 0 12px;
+        min-height: 40px;
+        padding: 0 10px;
         border: 1px solid var(--line);
         border-radius: 8px;
         background: var(--bg);
@@ -336,5 +449,17 @@
     .menu-form-actions {
         display: flex;
         justify-content: flex-end;
+    }
+
+    .taken {
+        margin-right: auto;
+        padding: 0 6px;
+        align-self: center;
+        font-size: 0.8125rem;
+        color: var(--danger);
+    }
+
+    .menu-form-actions button {
+        min-height: 36px;
     }
 </style>

@@ -1,6 +1,6 @@
 export const SCHEMA_VERSION = 1;
 
-export const EVENTS = ["333"] as const;
+export const EVENTS = ["333", "222", "444", "555", "666", "777", "333bf", "333oh", "clock", "minx", "pyram", "skewb", "sq1", "444bf", "555bf", "fto"] as const;
 export type EventId = (typeof EVENTS)[number];
 
 export const PENALTIES = ["OK", "+2", "DNF"] as const;
@@ -111,6 +111,11 @@ export function cleanName(name: string): string {
     const trimmed = name.trim().replace(/\s+/g, " ").slice(0, MAX_NAME_LENGTH);
     if (!trimmed) throw new SchemaError("name", "must not be empty");
     return trimmed;
+}
+
+export function sameName(a: string, b: string): boolean {
+    const plain = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
+    return plain(a) === plain(b);
 }
 
 export function newerOf<T extends SyncFields>(a: T, b: T): T {

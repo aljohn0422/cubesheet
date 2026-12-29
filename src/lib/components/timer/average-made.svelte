@@ -2,6 +2,7 @@
     import { onMount } from "svelte";
     import { ChevronDown } from "lucide-svelte";
     import BigTime from "$lib/components/timer/big-time.svelte";
+    import { unbroken } from "$lib/timer/events";
     import { averageText, dateLabel, type AverageView, type RecordSize } from "$lib/timer/history";
     import { formatResult, formatSolve } from "$lib/timer/stats";
 
@@ -48,7 +49,7 @@
             <button type="button" aria-label="第 {i + 1} 次，{text}{trimmed ? '，不計入' : ''}，打亂 {row.solve.scramble}" onclick={() => onpick(row.solve.id)}>
                 <span class="number">{i + 1}</span>
                 <span class="solve" class:muted={trimmed}>{#if trimmed}<span class="open">(</span>{text}){:else}{text}{/if}</span>
-                <span class="scramble">{row.solve.scramble}</span>
+                <span class="scramble">{unbroken(row.solve.scramble)}</span>
             </button>
         </li>
     {/each}
