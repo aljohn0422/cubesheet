@@ -23,12 +23,14 @@ describe("text shared from CubeTime", () => {
     it("reads times and scrambles, oldest first, and knows a 5x5x5", () => {
         expect(readShared(TWO)).toEqual({
             solves: [
-                { timeMs: 75890, penalty: "OK", scramble: B },
-                { timeMs: 60020, penalty: "OK", scramble: A },
+                { timeMs: 75890, penalty: "OK", scramble: B, date: null },
+                { timeMs: 60020, penalty: "OK", scramble: A, date: null },
             ],
             untimed: 0,
             broken: 0,
             events: ["555", "555bf"],
+            name: null,
+            noPenalties: false,
         });
         expect(readShared(TWO.replaceAll("\t", " ").replaceAll("\n", "\r\n"))).toEqual(readShared(TWO));
     });
@@ -93,6 +95,51 @@ describe("text shared from CubeTime", () => {
         const second = store.createSession("五階", "555");
         expect((await store.importRecords(placeShared(readShared(TWO)!, second, store.solves))).added).toBe(2);
         expect(store.currentSolves.map((s) => s.timeMs)).toEqual([75890, 60020]);
+    });
+});
+
+describe("CSV file made by CubeTime", () => {
+    const X = "R2 U F' D2 L B2 U' R F2 D L2 U2 B2 R2 D F2 U L2";
+    const Y = "L' R2 B2 U B2 D' B2 F2 R2 F2 R' U2 F' R' F L B' U' F'";
+    const csv = (...rows: string[]) => ["Time,Comment,Scramble,Date", ...rows].join("\n");
+    const FILE = csv(`93.64150297641754,"",${Y},2026-08-19 12:39:33 +0000`, `113.86019194126129,"slow, ""very""\nslow",${X},2026-08-17 15:57:59 +0000`);
+    const NAME = "CubeTime - 3BLD 記轉.csv";
+
+    it("reads times and dates, oldest first, with the event and name from the file name", () => {
+        expect(readShared(FILE, NAME)).toEqual({
+            solves: [
+                { timeMs: 113860, penalty: "OK", scramble: X, date: Date.UTC(2026, 7, 17, 15, 57, 59) },
+                { timeMs: 93641, penalty: "OK", scramble: Y, date: Date.UTC(2026, 7, 19, 12, 39, 33) },
+            ],
+            untimed: 0,
+            broken: 0,
+            events: ["333bf"],
+            name: "3BLD 記轉",
+            noPenalties: true,
+        });
+        expect(readShared(FILE, "times.csv")).toMatchObject({ events: ["333", "333oh", "333bf"], name: null });
+        expect(readShared(FILE, "CubeTime - OH (1).csv")).toMatchObject({ events: ["333oh"], name: "OH" });
+        expect(readShared(`\uFEFF${FILE.replaceAll("\n", "\r\n")}`, NAME)?.solves).toHaveLength(2);
+    });
+
+    it("keeps scrambles with commas or line breaks whole", () => {
+        const sq1 = "(0,5)/ (3,0)/ (-2,1)/";
+        const minx = "R++ D-- R++ D++ U'\nR-- D++ R-- D-- U";
+        const read = readShared(csv(`20.5,"",${sq1},2026-08-17 15:57:59 +0000`, `90.5,"",${minx},2026-08-18 15:57:59 +0000`, `5.5,"",,`));
+        expect(read?.solves.map((s) => s.scramble)).toEqual(["", sq1, minx]);
+    });
+
+    it("is not doubled by the text or the csTimer file of the same solves", async () => {
+        const store = await fresh();
+        const session = store.createSession("3BLD", "333bf");
+        const put = (text: string) => store.importRecords(placeShared(readShared(text, NAME)!, session, store.solves));
+        expect(await put(FILE)).toEqual({ added: 2, known: 0 });
+        expect(store.currentSolves[0].createdAt).toBe(Date.UTC(2026, 7, 17, 15, 57, 59));
+        expect(await put(FILE)).toEqual({ added: 0, known: 2 });
+        expect(await put(share(`1:33.64:\t${Y}`, `1:53.86:\t${X}`))).toEqual({ added: 0, known: 2 });
+        const at = Date.UTC(2026, 7, 17, 15, 57, 59) / 1000;
+        const json = JSON.stringify({ session1: [[[-1, 113860], X, "", at]], properties: { sessionData: { 1: { name: "CubeTime Export - 3BLD", scrType: "333ni" } } } });
+        expect(await store.importRecords(readTransfer(json))).toEqual({ added: 0, known: 1 });
     });
 });
 

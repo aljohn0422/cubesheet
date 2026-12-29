@@ -103,6 +103,8 @@ interface CsTimerSolve {
     date: number | null;
 }
 
+export const csTimerMark = (date: number | null, timeMs: number, scramble: string) => `cstimer solve ${date ?? ""} ${timeMs} ${scramble}`;
+
 function csTimerSolve(value: unknown): CsTimerSolve | null {
     if (!Array.isArray(value) || !Array.isArray(value[0])) return null;
     const [penalty, time] = value[0];
@@ -150,7 +152,7 @@ function readCsTimer(file: Json, now: number): Incoming {
         const solves = good.map((s): Solve => {
             const sameSecond = s.date !== null && at >= s.date && at < s.date + 1000;
             at = s.date === null || sameSecond ? at + 1 : s.date;
-            const mark = `cstimer solve ${s.date ?? ""} ${s.timeMs} ${s.scramble}`;
+            const mark = csTimerMark(s.date, s.timeMs, s.scramble);
             const copy = (seen.get(mark) ?? 0) + 1;
             seen.set(mark, copy);
             return {

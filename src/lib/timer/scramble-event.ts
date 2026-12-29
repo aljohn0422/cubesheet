@@ -35,7 +35,13 @@ export function scrambleEvent(scramble: string): EventId | null {
     return count <= 13 && every(/^[RUF]/) ? "222" : "333";
 }
 
-export function eventsLike(scrambles: readonly string[]): readonly EventId[] {
+function eventInName(name: string): EventId[] {
+    if (/bld|blind|\bbf\b|盲/i.test(name)) return ["333bf", "444bf", "555bf"];
+    if (/\boh\b|one.?hand|單手/i.test(name)) return ["333oh"];
+    return [];
+}
+
+export function eventsLike(scrambles: readonly string[], name = ""): readonly EventId[] {
     const votes = new Map<EventId, number>();
     for (const scramble of scrambles) {
         const event = scrambleEvent(scramble);
@@ -43,5 +49,7 @@ export function eventsLike(scrambles: readonly string[]): readonly EventId[] {
     }
     const [best] = [...votes].sort((a, b) => b[1] - a[1]);
     if (!best) return EVENTS;
-    return ALIKE.find(([first]) => first === best[0]) ?? [best[0]];
+    const alike = ALIKE.find(([first]) => first === best[0]) ?? [best[0]];
+    const named = eventInName(name).find((event) => alike.includes(event));
+    return named ? [named] : alike;
 }

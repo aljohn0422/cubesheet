@@ -68,7 +68,8 @@
     function startSharedSession() {
         if (!store || !shared) return;
         mode = "new";
-        draft = store.nameTaken("CubeTime") ? "" : "CubeTime";
+        const name = shared.name ?? "CubeTime";
+        draft = store.nameTaken(name) ? "" : name;
         draftEvent = shared.events.length < EVENTS.length ? shared.events[0] : (store.current?.event ?? "333");
     }
 
@@ -101,10 +102,12 @@
     }
 
     const PROBLEM: Record<TransferProblem, string> = {
-        unreadable: "讀不懂這些內容。可以匯入 CubeTime 的文字、這裡的備份，或 csTimer 格式的檔案。",
+        unreadable: "讀不懂這些內容。可以匯入 CubeTime 的文字或 CSV、這裡的備份，或 csTimer 格式的檔案。",
         newer: "這個備份來自比較新的版本，請重新整理頁面再試一次。",
         empty: "裡面沒有成績。",
     };
+
+    const NO_PENALTIES = "CSV 沒有記下 +2 和 DNF，這些也會當成一般成績。";
 
     let report = $state<{ title: string; notes: string[] }>({ title: "", notes: [] });
     let fileInput = $state<HTMLInputElement>();
@@ -134,7 +137,7 @@
         if (!file) return;
         open = true;
         try {
-            await takeText(await file.text());
+            await takeText(await file.text(), file.name);
         } catch {
             fail("讀不到這個檔案，請再試一次。");
         }
@@ -150,9 +153,9 @@
         pasteProblem = problem;
     }
 
-    async function takeText(text: string) {
+    async function takeText(text: string, fileName = "") {
         pasteProblem = "";
-        const times = readShared(text);
+        const times = readShared(text, fileName);
         if (times?.solves.length) {
             shared = times;
             if (homes.length) mode = "choose";
@@ -242,7 +245,7 @@
         <span class="muted"><ChevronDown class="size-4" aria-hidden="true" /></span>
     </button>
 
-    <input type="file" class="hidden" accept=".json,.txt,application/json,text/plain" aria-label="選擇要匯入的檔案" bind:this={fileInput} onchange={importFile} />
+    <input type="file" class="hidden" accept=".json,.txt,.csv,application/json,text/plain,text/csv" aria-label="選擇要匯入的檔案" bind:this={fileInput} onchange={importFile} />
 
     {#if open && store}
         <div id="session-menu" class="menu">
@@ -273,13 +276,14 @@
                     <textarea aria-label="要匯入的成績" placeholder="貼上從 CubeTime 複製的成績" rows="6" autocomplete="off" autocapitalize="off" spellcheck="false" aria-invalid={pasteProblem !== ""} bind:value={pasted} oninput={() => (pasteProblem = "")} use:focusFirst></textarea>
                     <p class="problem" role="status">{pasteProblem}</p>
                     <div class="menu-form-actions">
-                        <button type="button" class="text-button file-button" title="這裡的備份，或 csTimer 格式的檔案" onclick={() => fileInput?.click()}><FolderOpen class="size-4" aria-hidden="true" />選檔案</button>
+                        <button type="button" class="text-button file-button" title="CubeTime 的 CSV、這裡的備份，或 csTimer 格式的檔案" onclick={() => fileInput?.click()}><FolderOpen class="size-4" aria-hidden="true" />選檔案</button>
                         <button type="button" class="text-button" onclick={showList}>取消</button>
                         <button type="submit" class="text-button strong" disabled={pasted.trim() === ""}>匯入</button>
                     </div>
                 </form>
             {:else if view === "choose" && shared}
                 <p class="choose-title">{amount(shared.solves.length)} 次成績要放進</p>
+                {#if shared.noPenalties}<p class="choose-title">{NO_PENALTIES}</p>{/if}
                 <ul>
                     {#each homes as s, i (s.id)}
                         <li class="row">
@@ -307,6 +311,7 @@
                 <form class="menu-form" onsubmit={submitDraft}>
                     {#if mode === "new"}
                         {#if shared}<p class="choose-title">{amount(shared.solves.length)} 次成績放進新的 session</p>{/if}
+                        {#if shared?.noPenalties}<p class="choose-title">{NO_PENALTIES}</p>{/if}
                         <p class="event-name" aria-hidden="true">{EVENT_NAME[draftEvent]}</p>
                         <div class="events" role="radiogroup" aria-label="項目">
                             {#each EVENTS as event (event)}
@@ -571,6 +576,7 @@
         padding: 6px 10px;
         color: var(--muted);
         font-size: 0.875rem;
+        line-height: 1.25rem;
     }
 
     .menu-form .choose-title {
