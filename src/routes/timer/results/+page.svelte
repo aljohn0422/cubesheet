@@ -5,6 +5,7 @@
     import ResultsCharts from "$lib/components/timer/results-charts.svelte";
     import ResultsList from "$lib/components/timer/results-list.svelte";
     import SessionMenu from "$lib/components/timer/session-menu.svelte";
+    import BarColour from "$lib/components/timer/bar-colour.svelte";
     import TimerFonts from "$lib/components/timer/timer-fonts.svelte";
     import { history } from "$lib/timer/history";
     import { solveKey } from "$lib/timer/keys";
@@ -175,6 +176,7 @@
 </script>
 
 <TimerFonts />
+<BarColour dark={theme.dark} />
 
 <svelte:window {onkeydown} />
 
