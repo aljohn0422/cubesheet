@@ -49,6 +49,7 @@ The 計時器 page records solves. Today they stay on one device, but the record
 - A single is cut to hundredths before anything is worked out from it, and averages are rounded to the nearest hundredth, as the WCA and csTimer do. Averaging the raw milliseconds could differ by 0.01 from the times on screen. The raw milliseconds stay in the record.
 - The results page derives everything from the solves on each change (`$lib/timer/history.ts`): rolling averages, filters, days, bins, the share under a goal and the warm-up curve. Nothing derived is stored, so a penalty or a delete can never leave a stale average.
 - The timer and the results page share one open store (`sharedTimerStore`), so a solve whose save is still pending is on both.
+- ao100 is rolled along a sorted window (`rollingAverage`) instead of sorting each hundred again, because it is worked out for every solve on each change and an import can bring 50,000.
 - Standard deviation is the sample one (n − 1) over the finished solves.
 
 ### Timer

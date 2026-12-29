@@ -10,7 +10,8 @@ The menu shows the version in `package.json` and the deployed commit. Raise the 
 
 | Version | Date | What changed |
 | --- | --- | --- |
-| 3.10.0 | 2026-12-29 | Timer: swipe on a touch screen for the next scramble, +2 and DNF, delete, and the results; a skipped scramble can be brought back |
+| 3.11.0 | 2026-12-29 | Timer: swipe on a touch screen for the next scramble, +2 and DNF, delete, and the results; a skipped scramble can be brought back |
+| 3.10.0 | 2026-12-29 | Timer results: best and current single, ao5, ao12 and ao100 on top of the list, a tap shows the solves behind an average and copies them; ao100 in the charts |
 | 3.8.5 | 2026-12-29 | Timer on phones: the screen stays on during a solve, leaving mid-solve asks first, deleting the solve just made brings its scramble back, naming a session no longer zooms |
 | 3.8.4 | 2026-12-29 | The phone status bar takes the colour of the timer |
 | 3.8.3 | 2026-12-29 | No flashcard button in the player dialog |
