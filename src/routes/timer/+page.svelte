@@ -312,7 +312,7 @@
         if (action === "scramble") skipScramble();
         else if (action === "results") swipeSheetOpen();
         else if (action === "none" || !shown) return;
-        else if (action === "delete") deleteSolve(shown.id);
+        else if (action === "delete") removeSolve(shown.id);
         else store?.togglePenalty(shown.id, action);
     }
 
@@ -342,13 +342,17 @@
     let undoId = $state<string | null>(null);
     let undoShown = false;
 
-    function deleteSolve(id: string) {
+    function removeSolve(id: string) {
         if (!store) return;
         store.deleteSolve(id);
         undoShown = shownId === id;
         if (undoShown) shownId = null;
         pickedId = null;
         undoId = id;
+    }
+
+    function deleteSolve(id: string) {
+        removeSolve(id);
         if (lastDone?.id !== id) return;
         displaced = { id, next: scramble };
         showScramble(lastDone.scramble);
