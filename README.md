@@ -38,3 +38,4 @@ Smart cubes need a browser with Web Bluetooth, such as Chrome on Android or a co
 - [`DESIGN.md`](DESIGN.md): visual rules
 - [`GLOSSARY.md`](GLOSSARY.md): terms
 - [`docs/adr`](docs/adr/README.md): why things are the way they are
+- [`CHANGELOG.md`](CHANGELOG.md): versions, and when to raise them
