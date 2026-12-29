@@ -117,6 +117,11 @@ describe("newRecords", () => {
         expect(records([...steady, 9000])).toEqual({ single: 3000, averages: [] });
     });
 
+    it("takes a single under half the best for a stray touch", () => {
+        expect(records([...steady, 6000]).single).toBe(6000);
+        expect(records([...steady, 5990]).single).toBeNull();
+    });
+
     it("names every record the last solve broke", () => {
         const close = [...steady, 13000, 11500, 11500, 11500];
         expect(records([...close, 9000])).toEqual({ single: 2500, averages: ["ao5", "ao12"] });

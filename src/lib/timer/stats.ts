@@ -108,6 +108,7 @@ export function averageTarget(results: readonly Result[], n: number, best: numbe
 }
 
 const RECORDS_AFTER = 12;
+const STRAY = 0.5;
 
 export interface Records {
     single: number | null;
@@ -122,7 +123,7 @@ export function newRecords(results: readonly Result[], bestAo5: AverageWindow | 
     const before = bestSingle(results.slice(0, -1));
     const isNew = (best: AverageWindow | null) => best !== null && best.previous !== null && best.end === results.length;
     return {
-        single: typeof last === "number" && before !== null && last < before ? before - last : null,
+        single: typeof last === "number" && before !== null && last < before && last >= before * STRAY ? before - last : null,
         averages: [isNew(bestAo5) ? "ao5" : "", isNew(bestAo12) ? "ao12" : ""].filter(Boolean),
     };
 }

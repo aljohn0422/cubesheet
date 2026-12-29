@@ -1,18 +1,16 @@
-const KEY = "cubesheet.timer.scramble";
-
-export function pendingScramble(storage: () => Storage) {
+export function tabText(key: string, storage: () => Storage) {
     return {
         read: (): string | null => {
             try {
-                return storage().getItem(KEY) || null;
+                return storage().getItem(key) || null;
             } catch {
                 return null;
             }
         },
-        write: (scramble: string | null) => {
+        write: (text: string | null) => {
             try {
-                if (scramble) storage().setItem(KEY, scramble);
-                else storage().removeItem(KEY);
+                if (text) storage().setItem(key, text);
+                else storage().removeItem(key);
             } catch {
                 return;
             }
@@ -20,4 +18,5 @@ export function pendingScramble(storage: () => Storage) {
     };
 }
 
-export const tabScramble = pendingScramble(() => sessionStorage);
+export const tabScramble = tabText("cubesheet.timer.scramble", () => sessionStorage);
+export const tabShown = tabText("cubesheet.timer.shown", () => sessionStorage);
