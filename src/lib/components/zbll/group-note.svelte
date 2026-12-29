@@ -8,7 +8,7 @@
     import CaseDiagram from "$lib/components/cube/case-diagram.svelte";
     import { setOf } from "$lib/data/zbll";
     import { noteOf } from "$lib/data/zbll-notes";
-    import { placeOf, RIGHT_SIDE, type GroupNote } from "$lib/zbll/note";
+    import { placeOf, ROW_HEAD, type GroupNote } from "$lib/zbll/note";
 
     let { note }: { note: GroupNote } = $props();
 
@@ -32,8 +32,8 @@
     <div class="ruled-frame">
         <div class="ruled-grid grid grid-cols-[2.5rem_repeat(3,minmax(0,1fr))] md:grid-cols-[5rem_repeat(3,minmax(0,1fr))]">
             {#each note.rows as row, r (row.says)}
-                <div class="relative flex items-start justify-center bg-soft pt-[3.25rem] max-md:[&>svg]:size-8 md:pt-[3.375rem] roomy:!pt-[4.125rem] roomy:[&>svg]:size-16">
-                    <CaseDiagram setup={presentCase(row.cases[0]).main.setup} stage="ll" size={56} only={RIGHT_SIDE} />
+                <div class="relative flex items-start justify-center bg-mute pt-[3.25rem] max-md:[&>svg]:size-8 md:pt-[3.375rem] roomy:!pt-[4.125rem] roomy:[&>svg]:size-16">
+                    <CaseDiagram setup={presentCase(row.cases[0]).main.setup} stage="ll" size={56} only={ROW_HEAD} />
                     <span class="sr-only">{row.says}</span>
                 </div>
                 {#each row.cases as c, column (c.name)}
@@ -48,16 +48,14 @@
                             <Dialog.Trigger
                                 aria-label="{at.letter} {c.name}：{c.alg}"
                                 class="absolute inset-0 transition-colors {at.memorise
-                                    ? 'bg-brand-soft hover:bg-brand/25 active:bg-brand/40'
-                                    : 'hover:bg-soft active:bg-mute'} {linked ? 'ring-2 ring-inset ring-brand-text' : ''}"
+                                    ? 'hover:bg-soft active:bg-mute'
+                                    : 'bg-soft hover:bg-mute active:bg-divider'} {linked ? 'ring-2 ring-inset ring-brand-text' : ''}"
                             />
                             <div class="pointer-events-none relative flex w-full flex-col items-center gap-1 px-1 pb-4 pt-3.5 text-center max-md:[&>svg]:size-[3.25rem] md:px-1.5 roomy:gap-1.5 roomy:py-5 roomy:[&>svg]:size-24">
                                 <p
-                                    class="flex items-center gap-x-1.5 text-xs font-semibold leading-6 md:gap-x-2 md:text-sm roomy:!text-base roomy:!leading-6 {at.memorise
-                                        ? 'text-brand-deep'
-                                        : 'text-brand-text'}"
+                                    class="flex items-center gap-x-1.5 text-xs font-semibold leading-6 text-brand-text md:gap-x-2 md:text-sm roomy:!text-base roomy:!leading-6"
                                 >
-                                    <span class="min-w-5 rounded px-1 text-center font-bold leading-5 text-fg md:min-w-6 md:px-1.5 md:leading-6 {at.memorise ? 'bg-brand' : 'bg-mute'}">{at.letter}</span>
+                                    <span class="min-w-5 rounded px-1 text-center font-bold leading-5 text-fg md:min-w-6 md:px-1.5 md:leading-6 {at.memorise ? 'bg-brand' : 'bg-divider'}">{at.letter}</span>
                                     {c.name}
                                 </p>
                                 <CaseDiagram setup={line.setup} stage="ll" size={80} />

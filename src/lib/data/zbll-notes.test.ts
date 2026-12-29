@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { invertAlg } from "$lib/cube/cube-state";
-import { asInNote, casesOf, colorsAfter, LAST_TURNS, placeOf, RIGHT_EDGE, RIGHT_SIDE, turnsOf, type NoteCase } from "$lib/zbll/note";
+import { asInNote, casesOf, colorsAfter, LAST_TURNS, placeOf, RIGHT_EDGE, ROW_HEAD, turnsOf, type NoteCase } from "$lib/zbll/note";
 import { isCase } from "./util";
 import { setOf, zbllSubsets } from "./zbll";
 import { noteOf, zbllNotes } from "./zbll-notes";
@@ -64,7 +64,7 @@ describe.each(Object.entries(zbllNotes))("the note for %s", (header, note) => {
     });
 
     it("shows every case from the same side", () => {
-        const corners = RIGHT_SIDE.filter((facelet) => facelet !== RIGHT_EDGE);
+        const corners = ROW_HEAD.filter((facelet) => facelet !== RIGHT_EDGE);
         const seen = cells.map((c) => corners.map((facelet) => colorsAfter(c.setup)[facelet]).join(""));
         expect(new Set(seen).size).toBe(1);
     });

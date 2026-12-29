@@ -7,7 +7,7 @@
 
     const BODY = "#26282e";
     const UNSEEN = "unseen";
-    const PAINT: Record<string, string> = { ...FACE_COLORS, [HIDDEN]: "#8a8f9a", [UNSEEN]: "#e2e2e3" };
+    const PAINT: Record<string, string> = { ...FACE_COLORS, [HIDDEN]: "#8a8f9a", [UNSEEN]: "#d2d2d6" };
     const CORNER_HIDDEN = "#747983";
     const LIGHT: Record<string, { fill: string; opacity: number }> = {
         U: { fill: "#fff", opacity: 0.1 },

@@ -29,7 +29,8 @@ const RIGHT_FAR_CORNER = 11;
 const FRONT_CORNER = 18;
 const RIGHT_CORNER_COLOR: Face = "L";
 
-export const RIGHT_SIDE = [RIGHT_CORNER, RIGHT_EDGE, RIGHT_FAR_CORNER, FRONT_CORNER];
+const TOP_FACE = [...Array(9).keys()];
+export const ROW_HEAD = [...TOP_FACE, RIGHT_CORNER, RIGHT_EDGE, RIGHT_FAR_CORNER, FRONT_CORNER];
 export const LAST_TURNS = ["", ...FACES.flatMap((face) => [face, `${face}2`, `${face}'`])];
 
 export const colorsAfter = (setup: string): Face[] =>
