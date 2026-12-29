@@ -113,6 +113,11 @@ export function cleanName(name: string): string {
     return trimmed;
 }
 
+export function sameName(a: string, b: string): boolean {
+    const plain = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
+    return plain(a) === plain(b);
+}
+
 export function newerOf<T extends SyncFields>(a: T, b: T): T {
     if (a.id !== b.id) throw new SchemaError("id", "records differ");
     if (a.updatedAt !== b.updatedAt) return a.updatedAt > b.updatedAt ? a : b;

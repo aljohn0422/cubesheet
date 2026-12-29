@@ -106,6 +106,16 @@ describe("TimerStore", () => {
         expect(store.createSession("練習").event).toBe("333");
     });
 
+    it("knows which session names are taken", async () => {
+        const { store } = await fresh();
+        const oh = store.createSession("Week OH");
+        expect(store.nameTaken(" week  oh ")).toBe(true);
+        expect(store.nameTaken("Week OH", oh.id)).toBe(false);
+        expect(store.nameTaken("")).toBe(false);
+        store.deleteSession(oh.id);
+        expect(store.nameTaken("Week OH")).toBe(false);
+    });
+
     it("deletes a session with its solves, and never leaves zero sessions", async () => {
         const { store, repo } = await fresh();
         const only = store.current!.id;

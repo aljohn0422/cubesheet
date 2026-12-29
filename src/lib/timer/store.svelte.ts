@@ -9,6 +9,7 @@ import {
     newSolve,
     renameSession,
     restoreRecord,
+    sameName,
     type EventId,
     type Session,
     type Solve,
@@ -217,6 +218,10 @@ export class TimerStore {
         this.apply({ sessions: [session] });
         this.setPrefs({ sessionId: session.id });
         return session;
+    }
+
+    nameTaken(name: string, exceptId?: string): boolean {
+        return this.liveSessions.some((s) => s.id !== exceptId && sameName(s.name, name));
     }
 
     renameSession(id: string, name: string) {

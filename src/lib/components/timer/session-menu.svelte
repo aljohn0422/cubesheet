@@ -21,7 +21,8 @@
     let mode = $state<"list" | "new" | "rename" | "report">("list");
     let draft = $state("");
     let draftEvent = $state<EventId>("333");
-    const draftName = $derived(draft.trim() || (mode === "new" ? EVENT_NAME[draftEvent] : ""));
+    const taken = $derived(store?.nameTaken(draft, mode === "rename" ? store.current?.id : undefined) ?? false);
+    const usable = $derived(draft.trim() !== "" && !taken);
     let box = $state<HTMLElement>();
     let button = $state<HTMLButtonElement>();
 
@@ -61,11 +62,11 @@
 
     function submitDraft(e: SubmitEvent) {
         e.preventDefault();
-        if (!store || !draftName) return;
+        if (!store || !usable) return;
         if (mode === "new") {
-            store.createSession(draftName, draftEvent);
+            store.createSession(draft, draftEvent);
             onchange();
-        } else if (store.current) store.renameSession(store.current.id, draftName);
+        } else if (store.current) store.renameSession(store.current.id, draft);
         close();
     }
 
@@ -212,13 +213,14 @@
                                 </label>
                             {/each}
                         </div>
-                        <input type="text" aria-label="session 名稱，可留空" placeholder="名稱，可留空" bind:value={draft} maxlength={MAX_NAME_LENGTH} autocomplete="off" />
+                        <input type="text" aria-label="session 名稱" placeholder="{EVENT_NAME[draftEvent]} session" required aria-invalid={taken} bind:value={draft} maxlength={MAX_NAME_LENGTH} autocomplete="off" />
                     {:else}
-                        <input type="text" aria-label="session 名稱" bind:value={draft} maxlength={MAX_NAME_LENGTH} autocomplete="off" use:focusAndSelect />
+                        <input type="text" aria-label="session 名稱" required aria-invalid={taken} bind:value={draft} maxlength={MAX_NAME_LENGTH} autocomplete="off" use:focusAndSelect />
                     {/if}
                     <div class="menu-form-actions">
+                        <span class="taken" role="status">{taken ? "這個名稱用過了" : ""}</span>
                         <button type="button" class="text-button" onclick={() => (mode = "list")}>取消</button>
-                        <button type="submit" class="text-button strong" disabled={!draftName}>{mode === "new" ? "新增" : "儲存"}</button>
+                        <button type="submit" class="text-button strong" disabled={!usable}>{mode === "new" ? "新增" : "儲存"}</button>
                     </div>
                 </form>
             {/if}
@@ -418,6 +420,14 @@
     .menu-form-actions {
         display: flex;
         justify-content: flex-end;
+    }
+
+    .taken {
+        margin-right: auto;
+        padding: 0 6px;
+        align-self: center;
+        font-size: 0.8125rem;
+        color: var(--danger);
     }
 
     .menu-form-actions button {
