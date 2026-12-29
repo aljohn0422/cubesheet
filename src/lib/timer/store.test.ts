@@ -127,7 +127,7 @@ describe("TimerStore", () => {
         await store.load();
         expect(store.rejected).toBe(1);
         expect(store.current?.id).toBe(session.id);
-        expect(prefs.value).toEqual({ sessionId: session.id, theme: "dark" });
+        expect(prefs.value).toEqual({ ...DEFAULT_PREFS, sessionId: session.id, theme: "dark" });
         expect(store.currentSolves.map((s) => s.scramble)).toEqual(["A", "B"]);
     });
 

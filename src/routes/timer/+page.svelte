@@ -5,7 +5,7 @@
 <script lang="ts">
     import { beforeNavigate } from "$app/navigation";
     import { onMount } from "svelte";
-    import { ChartLine, Check, ChevronDown, ChevronRight, ChevronUp, House, List, Moon, RotateCw, Sun, Trash, Undo2 } from "lucide-svelte";
+    import { ChartLine, Check, ChevronDown, ChevronRight, ChevronUp, House, Moon, RotateCw, Settings, Sun, Undo2 } from "lucide-svelte";
     import BigTime from "$lib/components/timer/big-time.svelte";
     import SessionMenu from "$lib/components/timer/session-menu.svelte";
     import SolveButtons from "$lib/components/timer/solve-buttons.svelte";
@@ -29,7 +29,7 @@
         singleTarget,
         trimmedIndexes,
     } from "$lib/timer/stats";
-    import { slid, swipeOf, type Swipe } from "$lib/timer/swipe";
+    import { slid, swipeOf, type SwipeAction } from "$lib/timer/swipe";
     import { sharedTimerStore } from "$lib/timer/shared";
     import type { TimerStore } from "$lib/timer/store.svelte";
     import "$lib/timer/theme.css";
@@ -259,49 +259,47 @@
 
     let touchHold = false;
 
-    type Slide = { id: number; from: "surface" | "button" | "sheet"; x: number; y: number; at: number; moved: boolean; swipe: Swipe | null };
-    let slide = $state<Slide | null>(null);
+    type Slide = { id: number; from: "surface" | "button" | "sheet"; x: number; y: number; at: number; moved: boolean };
+    let slide: Slide | null = null;
     let narrow = $state(false);
 
     function slideDown(e: PointerEvent, from: Slide["from"]) {
         const free = !slide && e.pointerType === "touch" && phase.name === "rest" && !menuOpen && e.timeStamp >= keysFrom;
-        slide = free ? { id: e.pointerId, from, x: e.clientX, y: e.clientY, at: e.timeStamp, moved: false, swipe: null } : null;
+        slide = free ? { id: e.pointerId, from, x: e.clientX, y: e.clientY, at: e.timeStamp, moved: false } : null;
     }
 
     function slideMove(e: PointerEvent) {
         if (!slide || e.pointerId !== slide.id) return;
-        const dx = e.clientX - slide.x;
-        const dy = e.clientY - slide.y;
-        if (!slide.moved) {
-            if (slide.from === "surface" && (phase.name !== "holding" || e.timeStamp - slide.at >= HOLD_MS)) {
-                slide = null;
-                return;
-            }
-            if (!slid(dx, dy)) return;
-            slide.moved = true;
-            feed({ type: "cancel" });
+        if (slide.moved) return;
+        if (slide.from === "surface" && (phase.name !== "holding" || e.timeStamp - slide.at >= HOLD_MS)) {
+            slide = null;
+            return;
         }
-        slide.swipe = swipeOf(dx, dy);
+        if (!slid(e.clientX - slide.x, e.clientY - slide.y)) return;
+        slide.moved = true;
+        feed({ type: "cancel" });
     }
 
     function slideUp(e: PointerEvent) {
         if (!slide || e.pointerId !== slide.id) return;
-        const { from, swipe } = slide;
+        const { from, moved, x, y } = slide;
+        const swipe = moved ? swipeOf(e.clientX - x, e.clientY - y) : null;
         slide = null;
-        if (!swipe || phase.name !== "rest") return;
+        if (!swipe || !store || phase.name !== "rest") return;
         if (from === "sheet") {
             if (swipe === "down") closeSheet();
         } else {
-            swipes[swipe]?.run();
+            act(store.prefs.swipes[swipe]);
         }
     }
 
-    const swipes = $derived<Partial<Record<Swipe, { icon: typeof List; run: () => void }>>>({
-        up: store && narrow ? { icon: List, run: swipeSheetOpen } : undefined,
-        right: scramble ? { icon: RotateCw, run: skipScramble } : undefined,
-        left: shown ? { icon: Trash, run: () => deleteSolve(shown.id) } : undefined,
-    });
-    const sliding = $derived(slide !== null && slide.moved && slide.from !== "sheet");
+    function act(action: SwipeAction) {
+        if (action === "scramble") skipScramble();
+        else if (action === "results") swipeSheetOpen();
+        else if (action === "none" || !shown) return;
+        else if (action === "delete") deleteSolve(shown.id);
+        else store?.togglePenalty(shown.id, action);
+    }
 
     function letGo() {
         slide = null;
@@ -423,6 +421,7 @@
     }
 
     function swipeSheetOpen() {
+        if (!narrow) return;
         openSheet();
         sheet?.focus();
     }
@@ -485,7 +484,6 @@
     class="timer-page timer-theme"
     class:busy
     class:alone
-    class:sliding
     class:holding={phase.name === "holding"}
     class:ready={phase.name === "ready"}
     class:golden={golden && !alone}
@@ -503,6 +501,7 @@
             <button type="button" class="tool-button" aria-label={theme.dark ? "切換成淺色" : "切換成深色"} onclick={() => theme.toggle()} disabled={!store}>
                 {#if theme.dark}<Sun class="size-5" aria-hidden="true" />{:else}<Moon class="size-5" aria-hidden="true" />{/if}
             </button>
+            <a href="/timer/settings" class="tool-button to-settings" aria-label="設定"><Settings class="size-5" aria-hidden="true" /></a>
             <a href="/" class="tool-button" aria-label="回筆記首頁"><House class="size-5" aria-hidden="true" /></a>
         </div>
     </header>
@@ -544,14 +543,6 @@
     >
         <span class="digits"><BigTime text={display} /></span>
     </div>
-
-    {#if sliding}
-        <div class="swipes" aria-hidden="true">
-            {#each Object.entries(swipes) as [way, swipe] (way)}
-                {#if swipe}<span class="swipe {way}" class:on={slide?.swipe === way}><swipe.icon class="size-5" aria-hidden="true" /></span>{/if}
-            {/each}
-        </div>
-    {/if}
 
     <p class="record" class:covered={sheetOpen} aria-live="polite">{record}</p>
 
@@ -728,6 +719,12 @@
         margin-right: -12px;
     }
 
+    @media not (any-pointer: coarse) {
+        .to-settings {
+            display: none;
+        }
+    }
+
     .warning {
         margin: 8px auto 0;
         font-size: 13px;
@@ -784,58 +781,6 @@
     .strip,
     .sheet-top {
         touch-action: none;
-    }
-
-    .swipes {
-        position: absolute;
-        inset: 0;
-        z-index: 1;
-        pointer-events: none;
-        animation: swipes-in 0.12s ease-out;
-    }
-
-    .swipe {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        display: grid;
-        width: 44px;
-        height: 44px;
-        place-items: center;
-        border-radius: 10px;
-        transform: translate(-50%, -50%);
-        color: var(--muted);
-    }
-
-    .swipe.on {
-        background: var(--ink);
-        color: var(--bg);
-    }
-
-    .swipe.up {
-        margin-top: -72px;
-    }
-
-    .swipe.left {
-        left: 8px;
-        transform: translateY(-50%);
-    }
-
-    .swipe.right {
-        right: 8px;
-        left: auto;
-        transform: translateY(-50%);
-    }
-
-    .sliding :is(.record, .actions) {
-        opacity: 0;
-        transition-duration: 0.1s;
-    }
-
-    @keyframes swipes-in {
-        from {
-            opacity: 0;
-        }
     }
 
     .small {

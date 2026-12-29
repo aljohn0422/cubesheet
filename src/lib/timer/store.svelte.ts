@@ -1,4 +1,5 @@
 import { DEFAULT_PREFS, type PrefStorage, type Prefs, type Theme } from "./prefs";
+import type { Swipe, SwipeAction } from "./swipe";
 import { MemoryRepository, type Changes, type TimerRepository } from "./repository";
 import {
     deleteRecord,
@@ -129,6 +130,10 @@ export class TimerStore {
 
     setTheme(theme: Theme) {
         this.setPrefs({ theme });
+    }
+
+    setSwipe(way: Swipe, action: SwipeAction) {
+        this.setPrefs({ swipes: { ...this.prefs.swipes, [way]: action } });
     }
 
     addSolve(scramble: string, timeMs: number): Solve {
