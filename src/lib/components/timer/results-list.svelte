@@ -2,10 +2,12 @@
     import { onMount, tick, untrack } from "svelte";
     import { MediaQuery } from "svelte/reactivity";
     import { ChevronDown } from "lucide-svelte";
+    import AverageMade from "$lib/components/timer/average-made.svelte";
     import BigTime from "$lib/components/timer/big-time.svelte";
     import MiniTrend from "$lib/components/timer/mini-trend.svelte";
+    import RecordTable from "$lib/components/timer/record-table.svelte";
     import SolveButtons from "$lib/components/timer/solve-buttons.svelte";
-    import { arrange, clockLabel, dateLabel, daySums, groupByDay, matches, type Filter, type Held, type Order, type Row } from "$lib/timer/history";
+    import { arrange, averageOf, averageView, AVERAGE_SIZES, clockLabel, dateLabel, daySums, groupByDay, matches, type Filter, type Held, type Look, type Order, type Row } from "$lib/timer/history";
     import { solveKey } from "$lib/timer/keys";
     import type { Show } from "$lib/timer/place";
     import { bestSingle, formatMs, formatResult, formatSolve } from "$lib/timer/stats";
@@ -54,9 +56,14 @@
     const selected = $derived(rows.find((r) => r.solve.id === held?.id) ?? (wide.current ? arranged[0] : undefined));
     const stop = $derived(shown.some((r) => r === selected) ? selected : shown[0]);
 
+    let look = $state.raw<Look | null>(null);
+    let opener: HTMLElement | null = null;
+    const average = $derived(look && averageView(rows, look));
+    const panelOpen = $derived(!wide.current && (average !== null || selected !== undefined));
+
     let height = $state(0);
     $effect(() => {
-        panelHeight = selected && !wide.current ? height : 0;
+        panelHeight = panelOpen ? height : 0;
         return () => (panelHeight = 0);
     });
 
@@ -67,11 +74,25 @@
     function hold(row: Row | undefined) {
         held = heldOf(row);
         solve = row?.solve.id ?? null;
+        look = null;
         copied = false;
     }
 
+    function openAverage(next: Look, from: HTMLElement) {
+        if (from.closest(".detail") === null) hold(undefined);
+        look = next;
+        opener = from;
+    }
+
+    async function closeAverage() {
+        look = null;
+        await tick();
+        if (opener?.isConnected) opener.focus({ preventScroll: true });
+        else root?.querySelector<HTMLElement>(".detail .averages button")?.focus({ preventScroll: true });
+    }
+
     async function pick(row: Row) {
-        const same = held?.id === row.solve.id;
+        const same = held?.id === row.solve.id && !average;
         hold(!wide.current && same ? undefined : row);
         await tick();
         if (!same) clearPanel(cell(row.solve.id));
@@ -157,12 +178,16 @@
     export function handleKey(e: KeyboardEvent) {
         if (!(e.target instanceof Element)) return;
         const key = solveKey(e);
-        if (key && key !== "undo" && selected && (e.target === document.body || root?.contains(e.target))) {
+        if (key && key !== "undo" && selected && !average && (e.target === document.body || root?.contains(e.target))) {
             e.preventDefault();
             if (key === "delete") remove(selected.solve.id);
             else store.togglePenalty(selected.solve.id, key);
         }
         if (e.key !== "Escape") return;
+        if (average) {
+            closeAverage();
+            return;
+        }
         if (e.target.closest(".detail") || (held && !wide.current && e.target.closest("[data-solve]"))) close();
     }
 
@@ -217,14 +242,23 @@
     </div>
     <button type="button" class="scramble" aria-label="複製打亂 {row.solve.scramble}" onclick={() => copyScramble(row.solve.scramble)}>{row.solve.scramble}</button>
     <div class="averages">
-        <span>ao5 <b>{formatResult(row.ao5)}</b></span>
-        <span>ao12 <b>{formatResult(row.ao12)}</b></span>
+        {#each AVERAGE_SIZES as n (n)}
+            {@const value = averageOf(row, n)}
+            <button
+                type="button"
+                aria-label="ao{n} {formatResult(value)}，看是哪幾次"
+                disabled={value === null}
+                onclick={(e) => openAverage({ n, at: { id: row.solve.id } }, e.currentTarget)}>ao{n} <b>{formatResult(value)}</b></button
+            >
+        {/each}
         {#if row.solve.penalty !== "OK"}<span>原始時間 <b>{formatMs(row.solve.timeMs)}</b></span>{/if}
     </div>
 {/snippet}
 
-<main class="list" class:open={selected && !wide.current} bind:this={root}>
+<main class="list" class:open={panelOpen} bind:this={root}>
     <section aria-label="每次成績">
+        <RecordTable {rows} {look} onsolve={(id) => reveal(id, "center")} onaverage={openAverage} />
+
         <div class="views" role="group" aria-label="看哪些">
             {#each VIEWS as v (v.label)}
                 <button type="button" class="text-button view" class:strong={show === v.key} aria-pressed={show === v.key} onclick={() => setView(v.key)}>{v.label}</button>
@@ -242,7 +276,7 @@
                 {/if}
                 <div class="cells" class:long>
                     {#each group.rows as row (row.solve.id)}
-                        {@const on = row.solve.id === selected?.solve.id}
+                        {@const on = !average && row.solve.id === selected?.solve.id}
                         <button
                             type="button"
                             class="cell"
@@ -274,10 +308,14 @@
         {/if}
     </section>
 
-    {#if selected}
-        <aside class="detail" class:side={wide.current} class:edge={undoing} aria-label="選到的成績" bind:offsetHeight={height}>
-            {@render detail(selected)}
-            {#if wide.current}<MiniTrend {rows} at={selected.number - 1} best={selected.result === best} />{/if}
+    {#if average || selected}
+        <aside class="detail" class:side={wide.current} class:edge={undoing} aria-label={average ? average.title : "選到的成績"} bind:offsetHeight={height}>
+            {#if average}
+                <AverageMade view={average} onpick={(id) => reveal(id, "center")} onclose={closeAverage} />
+            {:else if selected}
+                {@render detail(selected)}
+                {#if wide.current}<MiniTrend {rows} at={selected.number - 1} best={selected.result === best} />{/if}
+            {/if}
         </aside>
     {/if}
 </main>
@@ -459,9 +497,21 @@
     .averages {
         display: flex;
         flex-wrap: wrap;
-        gap: 0 20px;
+        align-items: center;
+        gap: 0 4px;
+        margin: -12px -8px;
         font: 500 13px/20px var(--ui);
         color: var(--muted);
+    }
+
+    .averages > * {
+        padding: 0 8px;
+        white-space: nowrap;
+    }
+
+    .averages button {
+        min-height: 44px;
+        border-radius: 8px;
     }
 
     .averages b {
