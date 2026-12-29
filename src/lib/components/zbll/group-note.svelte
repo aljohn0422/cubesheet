@@ -32,7 +32,7 @@
     <div class="ruled-frame">
         <div class="ruled-grid grid grid-cols-[2.5rem_repeat(3,minmax(0,1fr))] md:grid-cols-[5rem_repeat(3,minmax(0,1fr))]">
             {#each note.rows as row, r (row.says)}
-                <div class="relative flex items-start justify-center bg-soft pt-[3.25rem] max-md:[&>svg]:size-8 md:pt-[3.375rem] roomy:pt-8">
+                <div class="relative flex items-start justify-center bg-soft pt-[3.25rem] max-md:[&>svg]:size-8 md:pt-[3.375rem] roomy:!pt-[4.125rem] roomy:[&>svg]:size-16">
                     <CaseDiagram setup={presentCase(row.cases[0]).main.setup} stage="ll" size={56} only={RIGHT_SIDE} />
                     <span class="sr-only">{row.says}</span>
                 </div>
@@ -51,9 +51,9 @@
                                     ? 'bg-brand-soft hover:bg-brand/25 active:bg-brand/40'
                                     : 'hover:bg-soft active:bg-mute'} {linked ? 'ring-2 ring-inset ring-brand-text' : ''}"
                             />
-                            <div class="pointer-events-none relative flex w-full flex-col items-center gap-1 px-1 pb-4 pt-3.5 text-center max-md:[&>svg]:size-[3.25rem] md:px-1.5 roomy:gap-2 roomy:py-5">
+                            <div class="pointer-events-none relative flex w-full flex-col items-center gap-1 px-1 pb-4 pt-3.5 text-center max-md:[&>svg]:size-[3.25rem] md:px-1.5 roomy:gap-1.5 roomy:py-5 roomy:[&>svg]:size-24">
                                 <p
-                                    class="flex items-center gap-x-1.5 self-start pl-1 text-xs font-semibold leading-6 md:gap-x-2 md:pl-1.5 md:text-sm roomy:absolute roomy:left-3 roomy:top-3 roomy:pl-0 {at.memorise
+                                    class="flex items-center gap-x-1.5 text-xs font-semibold leading-6 md:gap-x-2 md:text-sm roomy:!text-base roomy:!leading-6 {at.memorise
                                         ? 'text-brand-deep'
                                         : 'text-brand-text'}"
                                 >
@@ -64,15 +64,15 @@
                                 {#if at.from}
                                     <a
                                         href={sourceHref(at.from.name)}
-                                        class="pointer-events-auto relative whitespace-nowrap {PILL} text-brand-text transition-colors after:absolute after:-inset-2.5 hover:bg-soft roomy:absolute roomy:right-3 roomy:top-3"
+                                        class="pointer-events-auto relative whitespace-nowrap {PILL} text-brand-text transition-colors after:absolute after:-inset-2.5 hover:bg-soft roomy:absolute roomy:right-3 roomy:top-5"
                                         >{at.from.name} {at.from.relation}</a
                                     >
                                 {/if}
-                                <p class="text-balance text-xs leading-5 max-md:[&_.alg-group]:whitespace-normal md:max-w-[12.5rem] md:text-sm md:leading-6"><AlgText alg={c.alg} /></p>
+                                <p class="text-balance text-xs leading-5 max-md:[&_.alg-group]:whitespace-normal md:max-w-[12.5rem] md:text-sm md:leading-6 roomy:!max-w-[15rem] roomy:!text-base roomy:!leading-[1.625rem]"><AlgText alg={c.alg} /></p>
                             </div>
                             <CaseDialog title={c.name} {line} stage="ll" />
                         </Dialog.Root>
-                        {@render link(at.right, "right-0 top-[3.625rem] translate-x-1/2 md:top-[4.375rem] roomy:top-12")}
+                        {@render link(at.right, "right-0 top-[3.625rem] translate-x-1/2 md:top-[4.375rem] roomy:!top-[5.375rem]")}
                         {@render link(at.below, "bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2")}
                     </div>
                 {/each}
