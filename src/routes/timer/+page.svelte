@@ -3,6 +3,7 @@
 </script>
 
 <script lang="ts">
+    import { beforeNavigate } from "$app/navigation";
     import { onMount } from "svelte";
     import { ChartLine, ChevronDown, ChevronRight, ChevronUp, House, Moon, RotateCw, Sun } from "lucide-svelte";
     import BigTime from "$lib/components/timer/big-time.svelte";
@@ -32,6 +33,7 @@
     import type { TimerStore } from "$lib/timer/store.svelte";
     import "$lib/timer/theme.css";
     import { timerTheme } from "$lib/timer/theme.svelte";
+    import { ScreenAwake } from "$lib/timer/wake-lock";
 
     const KIND_LABEL = { now: "目前", best: "最佳" };
     const PLACEHOLDER_SCRAMBLE = "R2 U' F2 D B2 L2 U2 R' F' U2 L F2 R U' B D2 R' F2 U2 L";
@@ -82,6 +84,22 @@
         }
     }
 
+    function showScramble(text: string) {
+        scrambleTurn++;
+        scramble = text;
+        tabScramble.write(text);
+        scrambleFailed = false;
+    }
+
+    let lastDone: { id: string; scramble: string } | null = null;
+    let displaced: { id: string; next: string | null } | null = null;
+
+    function skipScramble() {
+        lastDone = null;
+        displaced = null;
+        nextScramble();
+    }
+
     const theme = timerTheme(() => store);
 
     onMount(() => {
@@ -117,6 +135,18 @@
     onMount(() => () => {
         cancelAnimationFrame(frame);
         clearTimeout(holdTimer);
+        awake.release();
+    });
+
+    const awake = new ScreenAwake();
+
+    function visibilityChanged() {
+        if (document.visibilityState === "visible" && phase.name === "running") awake.keep();
+    }
+
+    beforeNavigate(({ cancel, willUnload }) => {
+        if (phase.name !== "running") return;
+        if (willUnload || !confirm("還在計時。離開的話，這次的成績不會留下來。")) cancel();
     });
 
     function feed(input: Input) {
@@ -131,8 +161,12 @@
             shownId = solve.id;
             won = store.stats.records.single !== null;
             keysFrom = performance.now() + KEYS_REST_MS;
+            lastDone = scramble ? { id: solve.id, scramble } : null;
+            displaced = null;
             nextScramble();
         }
+        if (next.phase.name !== "running") awake.release();
+        else if (was !== "running") awake.keep();
         if (phase.name === "running" && input.type === "release") now = input.at;
         loop();
     }
@@ -235,6 +269,9 @@
         if (undoShown) shownId = null;
         pickedId = null;
         undoId = id;
+        if (lastDone?.id !== id) return;
+        displaced = { id, next: scramble };
+        showScramble(lastDone.scramble);
     }
 
     function undoDelete() {
@@ -242,6 +279,11 @@
         store.restoreSolve(undoId);
         if (undoShown) shownId = undoId;
         pickedId = undoId;
+        if (displaced?.id === undoId) {
+            if (displaced.next) showScramble(displaced.next);
+            else nextScramble();
+            displaced = null;
+        }
         undoId = null;
     }
 
@@ -342,6 +384,7 @@
 <TimerFonts />
 <BarColour dark={theme.dark} />
 
+<svelte:document onvisibilitychange={visibilityChanged} />
 <svelte:window {onkeydown} {onkeyup} onpointerdown={windowDown} onpointerup={(e) => feed({ type: "release", at: e.timeStamp })} onpointercancel={() => feed({ type: "cancel" })} onblur={() => feed({ type: "cancel" })} />
 
 {#snippet singleCell(kind: AverageKind, solve: Solve | undefined)}
@@ -397,7 +440,7 @@
             {/if}
         {/if}
         <div class="scramble-tools">
-            <button type="button" class="tool-button small" aria-label="下一個打亂" onclick={nextScramble} disabled={!scramble}>
+            <button type="button" class="tool-button small" aria-label="下一個打亂" onclick={skipScramble} disabled={!scramble}>
                 <RotateCw class="size-4" aria-hidden="true" />
             </button>
             <span class="copied muted" aria-live="polite">{copied ? "已複製" : ""}</span>

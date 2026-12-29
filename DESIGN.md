@@ -361,7 +361,7 @@ At rest the page shows the session name, the scramble, the digits and three colu
 - **Way to the results page:** 共 N 次 in the results sheet, and the three columns on wide screens, open the list. The charts have their own way in, 圖表 at the top right of the sheet and a chart icon beside the sun/moon button on wide screens: with only the count to tap, the user could not find them.
 - **Coming back:** the scramble stays until it is solved or skipped, and the last time is still on screen, so a look at the results costs nothing.
 - **Taps that do not start the clock:** the scramble (a tap copies it and shows 已複製 for 1.5 s) and the whole stats area (the ao5 / ao12 line on phones). During a solve every tap stops the clock.
-- **No selection:** nothing on the page can be selected, long-pressed for the system menu, dragged or double-tap zoomed, so a stray hold on the scramble or the stats never highlights text. The session name field is the one exception.
+- **No selection:** nothing on the page can be selected, long-pressed for the system menu, dragged or double-tap zoomed, so a stray hold on the scramble or the stats never highlights text. The session name field is the one exception; its text is 16px, because iOS Safari zooms into a smaller field.
 - **Session menu:** a 280px popover under the session name with the session list, then 新增, 重新命名 and 刪除 (red) in one row, and 備份全部成績 and 匯入成績 in another. An import shows its progress in the same box, then how many solves were added, already there, not 3×3 or unreadable. It is a plain disclosure: Escape steps back from the name field to the list, then closes and returns focus to the session name; tabbing out closes it.
 
 ### Timer results (`/timer/results`)
