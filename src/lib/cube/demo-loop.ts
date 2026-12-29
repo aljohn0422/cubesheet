@@ -19,6 +19,14 @@ const HOLD = 450;
 const FADE = 400;
 const REST = 2600;
 
+const BLINK = 900;
+const FAINTEST = 0.08;
+
+export function blinkAt(elapsed: number): number {
+    const wave = 0.5 + 0.5 * Math.cos((2 * Math.PI * Math.max(0, elapsed)) / BLINK);
+    return Math.max(FAINTEST, Math.min(1, wave * 2));
+}
+
 const lineOf = ({ axis }: Part) => axis.map(Math.abs).join();
 
 function turnedBy(parts: Part[], progress: number[], moving: number) {

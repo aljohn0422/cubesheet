@@ -1,5 +1,5 @@
-import { parseMove, type FaceTurn } from "$lib/cube/moves";
-import { HOLDS, type Face, type Hold } from "$lib/cube/orientation";
+import { parseMove, signedQuarters, type FaceTurn } from "$lib/cube/moves";
+import { FACES, HOLDS, type Face, type Hold } from "$lib/cube/orientation";
 
 interface Step extends FaceTurn {
     token: number | null;
@@ -17,6 +17,7 @@ export interface ScrambleProgress {
     finished: boolean;
     offTrack: boolean;
     undo: string[];
+    back: FaceTurn | null;
 }
 
 export const AXIS: Record<Face, number> = { U: 0, D: 0, R: 1, L: 1, F: 2, B: 2 };
@@ -134,6 +135,14 @@ export class ScrambleTracker {
         return turnedBackwards ? token : null;
     }
 
+    get #wayBack(): FaceTurn | null {
+        const { hold, remaining } = this.#best;
+        const move = remaining.map((step) => this.#undoFor(step)).find((undo) => undo !== null);
+        if (!move) return null;
+        const { face, quarters } = parseMove(move);
+        return { face: FACES.find((own) => hold.playerFace[own] === face)!, quarters: signedQuarters(quarters) };
+    }
+
     get progress(): ScrambleProgress {
         const left = new Set(this.#best.remaining.map((step) => step.token));
         return {
@@ -147,6 +156,7 @@ export class ScrambleTracker {
                       .map((step) => this.#undoFor(step))
                       .filter((move) => move !== null)
                 : [],
+            back: this.#wayBack,
         };
     }
 }

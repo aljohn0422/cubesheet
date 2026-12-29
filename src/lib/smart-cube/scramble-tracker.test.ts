@@ -46,6 +46,21 @@ describe("scramble tracker", () => {
         expect(tracker.progress.finished).toBe(true);
     });
 
+    it("points at the cube's own face for the way back, in any hold", () => {
+        for (const hold of HOLDS) {
+            const tracker = new ScrambleTracker(SCRAMBLE);
+            play(tracker, "R2 L U'", hold);
+            expect(tracker.progress.back).toBeNull();
+            play(tracker, "R F'", hold);
+            for (const move of ["F", "R'"]) {
+                const [own] = reported(move, hold);
+                expect(tracker.progress.back).toEqual({ face: own[0], quarters: own.endsWith("'") ? -1 : 1 });
+                tracker.turn(own);
+            }
+            expect(tracker.progress.back).toBeNull();
+        }
+    });
+
     it("notices a turn in the wrong direction but not half of a double turn", () => {
         const hold = findHold("D", "B");
         const tracker = new ScrambleTracker("R U L F' D2");

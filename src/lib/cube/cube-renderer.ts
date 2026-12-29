@@ -11,7 +11,7 @@ import {
     GROUND_VERTEX_SHADER,
     VERTEX_SHADER,
 } from "./cube-shaders";
-import { DEMO_WAIT, demoFrame, type DemoFrame } from "./demo-loop";
+import { blinkAt, DEMO_WAIT, demoFrame, type DemoFrame } from "./demo-loop";
 import { CubeMotion, TURN_MS, type Shape } from "./cube-motion";
 import { conjugate, dot, FACE_NORMALS, FACES, fromAxisAngle, multiply, rotate, smoothstep, type Quat, type Vec3 } from "./orientation";
 
@@ -36,8 +36,8 @@ const ARROW_REACH = 2.1;
 const HALF_ARROW_REACH = 2.45;
 const ARROW_SCALE = [1, 1.5, 2];
 const ARROW_STEPS = 72;
-const ARROW_COLOR: Vec3 = [0.09, 0.09, 0.11];
-const BACK_ARROW_COLOR: Vec3 = [0.77, 0.19, 0.1];
+const NEXT_ARROW = { ink: [0.09, 0.09, 0.11] as Vec3, outline: 0.065 };
+const BACK_ARROW = { ink: [0.77, 0.19, 0.1] as Vec3, outline: 0.1 };
 const CAMERA_LATITUDE = 0.737;
 const CAMERA_LONGITUDE = -0.52;
 const VIEW = multiply(fromAxisAngle([1, 0, 0], CAMERA_LATITUDE), fromAxisAngle([0, 1, 0], CAMERA_LONGITUDE));
@@ -119,7 +119,9 @@ export class CubeRenderer {
     #hasBefore = false;
     #facelets: string;
     #motion: CubeMotion;
-    #demo: { parts: Part[]; start: number; speed: number; back: boolean } | null = null;
+    #demo: { parts: Part[]; start: number; speed: number } | null = null;
+    #wayBack: { part: Part | null; start: number } | null = null;
+    #strength = 1;
     #demoProgress = "";
     #pose: Pose | null = null;
     #dirty = true;
@@ -188,8 +190,14 @@ export class CubeRenderer {
     demonstrate(facelets: string, hold: Quat, parts: Part[], speed: number, back: boolean, now: number) {
         this.#facelets = facelets;
         this.#motion.place(hold);
-        this.#demo = parts.length > 0 ? { parts, start: now + DEMO_WAIT / speed, speed, back } : null;
+        this.#demo = parts.length > 0 ? { parts, start: now + DEMO_WAIT / speed, speed } : null;
+        this.#wayBack = back ? { part: null, start: now } : null;
         this.#hasBefore = false;
+        this.#dirty = true;
+    }
+
+    pointBack(part: Part | null, now: number) {
+        this.#wayBack = part && { part, start: now };
         this.#dirty = true;
     }
 
@@ -209,7 +217,8 @@ export class CubeRenderer {
     frame(now: number) {
         if (this.#motion.step(now)) this.#dirty = true;
         const demo = this.#motion.turning ? null : this.#demoAt(now);
-        const demoProgress = demo?.key ?? "";
+        this.#strength = this.#wayBack && !this.#calm ? blinkAt(now - this.#wayBack.start) : 1;
+        const demoProgress = `${demo?.key} ${this.#strength}`;
         if (demoProgress !== this.#demoProgress) this.#dirty = true;
         if (!this.#dirty || this.#gl.canvas.width === 0 || this.#gl.isContextLost()) return;
         this.#dirty = false;
@@ -225,6 +234,7 @@ export class CubeRenderer {
         if (fade === 0 || !this.#hasBefore) {
             this.#drawCube(view, demo?.turned?.shape ?? shape, demo?.turned?.rotations);
             for (const arrow of demo?.arrows ?? []) this.#drawArrow(view, arrow);
+            if (this.#wayBack?.part && !this.#motion.turning) this.#drawArrow(view, this.#wayBack.part);
         }
         if (!demo || fade === 0) return;
         if (!this.#hasBefore) this.#keepPicture();
@@ -261,6 +271,7 @@ export class CubeRenderer {
         const seen = Object.values(FACE_NORMALS).filter(
             (normal) => dot(normal, camera) > 0 && Math.abs(dot(normal, axis)) < 0.5,
         );
+        if (seen.length < 2) return;
         const turnsTo = (from: Vec3, to: Vec3) => dot(cross(axis, from), to) * quarters > 0;
         const [fromFace, toFace] = turnsTo(seen[0], seen[1]) ? seen : [seen[1], seen[0]];
         const half = Math.abs(quarters) === 2;
@@ -272,7 +283,10 @@ export class CubeRenderer {
         gl.uniform1f(uniform("layer"), layers.reduce((sum, layer) => sum + layer, 0) / layers.length);
         gl.uniform1f(uniform("scale"), ARROW_SCALE[layers.length - 1]);
         gl.uniform1f(uniform("reach"), half ? HALF_ARROW_REACH : ARROW_REACH);
-        gl.uniform3fv(uniform("ink"), this.#demo?.back ? BACK_ARROW_COLOR : ARROW_COLOR);
+        const { ink, outline } = this.#wayBack ? BACK_ARROW : NEXT_ARROW;
+        gl.uniform3fv(uniform("ink"), ink);
+        gl.uniform1f(uniform("outline"), outline);
+        gl.uniform1f(uniform("strength"), this.#strength);
         gl.uniform1f(uniform("heads"), half ? 2 : 1);
         gl.bindVertexArray(this.#arrowMesh.array);
         gl.disable(gl.CULL_FACE);

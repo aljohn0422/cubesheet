@@ -3,7 +3,7 @@
     import { Check, Copy, Shuffle } from "lucide-svelte";
     import CubeConnector from "$lib/components/smart-cube/cube-connector.svelte";
     import LiveCube from "$lib/components/cube/live-cube.svelte";
-    import type { Mistake } from "$lib/components/cube/mistake-sign.svelte";
+    import { facePart } from "$lib/cube/alg-steps";
     import {
         DEFAULT_MOUNT,
         findHold,
@@ -21,7 +21,6 @@
     import { ScrambleQueue } from "$lib/scrambles";
 
     const MAX_UNDO = 4;
-    const SOLVED_CUBE = { up: "white", front: "green", right: "red" } as const;
 
     let copied = $state<string | null>(null);
 
@@ -39,14 +38,24 @@
     let scrambleFailed = $state(false);
     let startedUnsolved = $state(false);
 
-    const mistake = $derived.by((): Mistake | null => {
-        if (smartCube.status !== "connected" || !progress || progress.finished) return null;
-        if (progress.undo.length > MAX_UNDO || (startedUnsolved && !progress.hold)) {
-            return { sign: "restart", words: "先把魔方還原", cube: SOLVED_CUBE };
-        }
-        if (!progress.offTrack) return null;
-        const moves = progress.undo.join(" ");
-        return moves ? { sign: "back", words: `轉回 ${moves}`, moves } : { sign: "wrong", words: "轉錯了" };
+    const mustSolve = $derived.by(() => {
+        if (smartCube.status !== "connected" || !progress || progress.finished) return false;
+        return progress.undo.length > MAX_UNDO || (startedUnsolved && !progress.hold);
+    });
+    const wayBack = $derived(smartCube.status === "connected" && !mustSolve ? (progress?.back ?? null) : null);
+    const alert = $derived.by(() => {
+        if (mustSolve) return "先把魔方還原";
+        if (!wayBack) return "";
+        return progress?.undo.length ? `轉回 ${progress.undo.join(" ")}` : "轉錯了";
+    });
+
+    $effect(() => cube.pointBack(wayBack && facePart(wayBack.face, wayBack.quarters)));
+
+    let wasWrong = false;
+    $effect(() => {
+        const wrong = wayBack !== null;
+        if (wrong && !wasWrong) cube.shake();
+        wasWrong = wrong;
     });
 
     async function newScramble() {
@@ -184,7 +193,7 @@
 <CubeConnector manage />
 
 <div class="mt-6 flex items-start gap-3 rounded-lg bg-soft py-1.5 pl-4 pr-1.5">
-    <p class="alg flex min-w-0 flex-1 flex-wrap gap-x-2.5 py-2.5" data-testid="scramble">
+    <p class="alg flex min-w-0 flex-1 flex-wrap gap-x-2.5 py-2.5 transition-opacity {mustSolve ? 'opacity-30' : ''}" data-testid="scramble">
         {#if tokens.length > 0}
             {#each tokens as token, i}
                 <span class={progress?.done[i] ? "text-fg-2 line-through decoration-1" : ""}>{token}</span>
@@ -199,7 +208,7 @@
 </div>
 
 <div class="mt-4">
-    <LiveCube bind:this={cube} initialFacelets={smartCube.facelets} {mistake} label="目前的魔方，{seenName}" />
+    <LiveCube bind:this={cube} initialFacelets={smartCube.facelets} {alert} label="目前的魔方，{seenName}" />
     {#if smartCube.status === "connected"}
         <p class="text-center text-xl font-semibold leading-7" data-testid="hold">{seenName}</p>
     {/if}

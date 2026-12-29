@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { algSteps } from "./alg-steps";
-import { demoFrame } from "./demo-loop";
+import { blinkAt, demoFrame } from "./demo-loop";
 import { findHold } from "./orientation";
 
 const parts = (alg: string) => algSteps(alg, findHold("U", "F").quat)[0].parts;
@@ -27,5 +27,14 @@ describe("demo loop", () => {
 
     it("plays once when motion should be reduced", () => {
         expect(frames("R", true).slice(400).every(({ key }) => key === "rest")).toBe(true);
+    });
+
+    it("blinks at most twice a second and is mostly visible", () => {
+        const strengths = Array.from({ length: 9000 }, (_, ms) => blinkAt(ms));
+        const dips = strengths.filter((strength, i) => strength < 0.5 && strengths[i - 1] >= 0.5).length;
+        expect(strengths[0]).toBe(1);
+        expect(dips).toBeGreaterThanOrEqual(5);
+        expect(dips).toBeLessThanOrEqual(18);
+        expect(strengths.filter((strength) => strength > 0.5).length).toBeGreaterThan(5000);
     });
 });

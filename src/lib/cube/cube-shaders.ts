@@ -273,11 +273,12 @@ uniform float reach;
 uniform float scale;
 uniform float heads;
 uniform vec3 ink;
+uniform float strength;
+uniform float outline;
 out vec4 color;
 const float HEAD_LENGTH = 0.6;
 const float HEAD_WIDTH = 0.38;
 const float SHAFT = 0.14;
-const float OUTLINE = 0.065;
 
 float head(vec2 p, float tip) {
     vec2 slope = normalize(vec2(HEAD_WIDTH, HEAD_LENGTH));
@@ -293,8 +294,8 @@ void main() {
     if (heads > 1.5) distance = min(distance, head(at, tip - HEAD_LENGTH * 0.8));
     float blur = max(fwidth(distance), 0.001);
     float inside = 1.0 - smoothstep(-blur, blur, distance);
-    float shown = 1.0 - smoothstep(-blur, blur, distance - OUTLINE);
-    color = vec4(mix(vec3(1.0), ink, inside) * shown, shown);
+    float shown = 1.0 - smoothstep(-blur, blur, distance - outline);
+    color = vec4(mix(vec3(1.0), ink, inside), 1.0) * shown * strength;
 }
 `;
 
