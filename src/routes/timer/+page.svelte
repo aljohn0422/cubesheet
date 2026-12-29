@@ -1,6 +1,6 @@
 <script lang="ts">
     import { beforeNavigate } from "$app/navigation";
-    import { onMount } from "svelte";
+    import { onMount, untrack } from "svelte";
     import { ChartLine, Check, ChevronDown, ChevronUp, House, Moon, RotateCw, Settings, Sun, Undo2 } from "lucide-svelte";
     import BigTime from "$lib/components/timer/big-time.svelte";
     import SessionMenu from "$lib/components/timer/session-menu.svelte";
@@ -11,9 +11,10 @@
     import { solveKey } from "$lib/timer/keys";
     import { tap } from "$lib/timer/haptics";
     import { elapsed, HOLD_MS, inspectingSince, inspectionText, REST, step, type Input, type Phase } from "$lib/timer/machine";
-    import { tabScramble, tabShown } from "$lib/timer/pending";
-    import { ScrambleQueue } from "$lib/scrambles";
-    import type { Solve } from "$lib/timer/schema";
+    import { eventOf, hasInspection, scrambleRoom } from "$lib/timer/events";
+    import { tabEvent, tabScramble, tabShown } from "$lib/timer/pending";
+    import { randomScramble, ScrambleQueue } from "$lib/scrambles";
+    import type { EventId, Solve } from "$lib/timer/schema";
     import {
         averageTarget,
         formatMs,
@@ -33,7 +34,6 @@
     import { ScreenAwake } from "$lib/timer/wake-lock";
 
     const KIND_LABEL = { now: "目前", best: "最佳" };
-    const PLACEHOLDER_SCRAMBLE = "R2 U' F2 D B2 L2 U2 R' F' U2 L F2 R U' B D2 R' F2 U2 L";
 
     let store = $state<TimerStore>();
     let loadFailed = $state(false);
@@ -48,7 +48,17 @@
     let scrambleSection = $state<HTMLElement>();
     let scrambleHeight = $state(0);
     const scrambleEnd = $derived(scrambleHeight + (scrambleSection?.offsetTop ?? 0));
-    const queue = new ScrambleQueue();
+    let event = $state<EventId>("333");
+    const inspects = $derived(store?.prefs.inspection === true && hasInspection(event));
+
+    const queues = new Map<EventId, ScrambleQueue>();
+
+    function queue(): ScrambleQueue {
+        const wanted = event;
+        const made = queues.get(wanted) ?? new ScrambleQueue(() => randomScramble(wanted));
+        queues.set(wanted, made);
+        return made;
+    }
 
     let menu = $state<SessionMenu>();
     let menuOpen = $state(false);
@@ -75,7 +85,7 @@
         scramble = null;
         tabScramble.write(null);
         try {
-            const next = await queue.take();
+            const next = await queue().take();
             if (turn !== scrambleTurn) return;
             scramble = next;
             tabScramble.write(next);
@@ -115,16 +125,30 @@
         skipped = null;
     }
 
+    function changeEvent(next: EventId) {
+        if (next === event) return;
+        event = next;
+        skipped = lastDone = displaced = null;
+        nextScramble();
+        tabEvent.write(next);
+    }
+
+    $effect(() => {
+        const next = store?.current?.event;
+        if (next) untrack(() => changeEvent(next));
+    });
+
     const theme = timerTheme(() => store);
 
     onMount(() => {
         sharedTimerStore().then((opened) => {
             store = opened.store;
             loadFailed = !opened.persistent;
+            if (!scramble && opened.store.current?.event === event) nextScramble();
         });
+        event = eventOf(tabEvent.read()) ?? "333";
         scramble = tabScramble.read();
-        if (scramble) queue.prepare();
-        else nextScramble();
+        queue().prepare();
         return () => {
             scrambleTurn++;
         };
@@ -262,7 +286,7 @@
     }
 
     function pressSurface(at: number) {
-        const inspect = store?.prefs.inspection && phase.name === "rest";
+        const inspect = inspects && phase.name === "rest";
         if (inspect && at < keysFrom) return;
         feed({ type: "press", at, inspect });
     }
@@ -510,7 +534,7 @@
     class:ready={phase.name === "ready"}
     class:golden={golden && !alone}
     class:four-lines={theme.scrambleSize >= 150}
-    data-theme={theme.name} data-font={theme.font}
+    data-theme={theme.name} data-font={theme.font} data-event={event}
     style:--scramble-scale={theme.scrambleSize / 100}
     style:--digits-scale={theme.timeSize / 100}
     style:--characters={display.length}
@@ -541,11 +565,14 @@
         {#if scrambleFailed}
             <p class="scramble-text muted">打亂載入失敗。<a href="/timer" data-sveltekit-reload class="underline">重新整理</a></p>
         {:else}
-            {#if scramble}
-                <button type="button" class="scramble-text copy" onpointerdown={(e) => slideDown(e, "button")} aria-label="複製打亂 {scramble}" onclick={copyScramble}>{scramble}</button>
-            {:else}
-                <p class="scramble-text invisible" aria-busy="true">{PLACEHOLDER_SCRAMBLE}</p>
-            {/if}
+            <div class="scramble-box">
+                <p class="scramble-text invisible" aria-hidden="true">{scrambleRoom(event)}</p>
+                {#if scramble}
+                    <button type="button" class="scramble-text copy" onpointerdown={(e) => slideDown(e, "button")} aria-label="複製打亂 {scramble}" onclick={copyScramble}>{scramble}</button>
+                {:else}
+                    <p class="scramble-text muted waiting" aria-busy="true">…</p>
+                {/if}
+            </div>
         {/if}
         <div class="scramble-tools">
             <button type="button" class="tool-button small" aria-label="下一個打亂" onclick={skipScramble} disabled={!scramble}>
@@ -565,7 +592,7 @@
         class:covered={sheetOpen}
         role="timer"
         aria-live="off"
-        aria-label={store?.prefs.inspection ? "計時器：按一下空白鍵或螢幕開始觀察，再按住，放開開始，再按一下停止" : "計時器：按住空白鍵或螢幕，放開開始，再按一下停止"}
+        aria-label={inspects ? "計時器：按一下空白鍵或螢幕開始觀察，再按住，放開開始，再按一下停止" : "計時器：按住空白鍵或螢幕，放開開始，再按一下停止"}
         onpointerdown={surfaceDown}
     >
         <span class="digits"><BigTime text={display} /></span>
@@ -767,13 +794,64 @@
         margin-top: clamp(16px, 4vh, 48px);
     }
 
+    .scramble-box {
+        display: grid;
+        justify-items: center;
+        align-items: start;
+        max-width: 100%;
+    }
+
+    .scramble-box > * {
+        grid-area: 1 / 1;
+    }
+
+    .waiting {
+        animation: waiting 0.3s 0.6s backwards;
+    }
+
+    [data-event="sq1"],
+    [data-event^="444"] {
+        --fit: 0.9;
+        --measure: 32em;
+    }
+
+    [data-event^="555"] {
+        --fit: 0.85;
+        --measure: 38em;
+    }
+
+    [data-event="666"] {
+        --fit: 0.75;
+        --measure: 44em;
+    }
+
+    [data-event="777"] {
+        --fit: 0.7;
+        --measure: 48em;
+    }
+
+    [data-event="minx"] {
+        --fit: 0.75;
+        --measure: none;
+        --widest: calc((100vw - 40px) / 29);
+    }
+
+    [data-event="minx"][data-font="google"] {
+        --widest: calc((100vw - 40px) / 25.6);
+    }
+
+    [data-event="minx"] .scramble-text {
+        text-align: left;
+        white-space: pre-line;
+    }
+
     .scramble-text {
-        max-width: 26em;
+        max-width: var(--measure, 26em);
         min-height: 3.2em;
         margin: 0;
         padding: 0;
         text-align: center;
-        font: 500 calc(var(--scramble-base) * var(--scramble-scale)) / 1.6 var(--mono);
+        font: 500 clamp(var(--least, 0px), var(--scramble-base) * var(--scramble-scale) * var(--fit, 1), var(--widest, 100vw)) / 1.6 var(--mono);
         letter-spacing: calc(-0.04em * var(--tight));
         word-spacing: 0.05em;
         text-wrap: balance;
@@ -921,6 +999,18 @@
         .timer-page {
             --scramble-base: clamp(17px, 5.1vw, 20px);
             --digits-base: clamp(44px, 14vw, 56px);
+        }
+
+        [data-event^="555"] {
+            --widest: 3dvh;
+        }
+
+        [data-event="666"] {
+            --widest: 2.5dvh;
+        }
+
+        [data-event="777"] {
+            --widest: 2.2dvh;
         }
 
         .scramble-text {
@@ -1175,6 +1265,7 @@
     @media (min-width: 601px) and (max-height: 500px) {
         .timer-page {
             --scramble-base: 15px;
+            --least: 12px;
             --digits-base: 72px;
             --digits-limit: 22dvh;
         }
@@ -1202,6 +1293,12 @@
 
         .bottom {
             margin-bottom: -20px;
+        }
+    }
+
+    @keyframes waiting {
+        from {
+            opacity: 0;
         }
     }
 

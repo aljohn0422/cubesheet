@@ -81,7 +81,7 @@ describe("parse", () => {
         ["timeMs", "12"],
         ["penalty", "+4"],
         ["favorite", "yes"],
-        ["event", "222"],
+        ["event", "magic"],
         ["sessionId", ""],
         ["createdAt", -1],
         ["updatedAt", 999],

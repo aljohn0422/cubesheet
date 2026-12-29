@@ -1,6 +1,6 @@
 export const SCHEMA_VERSION = 1;
 
-export const EVENTS = ["333"] as const;
+export const EVENTS = ["333", "222", "444", "555", "666", "777", "333oh", "333bf", "444bf", "555bf", "minx", "pyram", "skewb", "sq1", "clock", "fto"] as const;
 export type EventId = (typeof EVENTS)[number];
 
 export const PENALTIES = ["OK", "+2", "DNF"] as const;

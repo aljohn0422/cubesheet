@@ -36,7 +36,7 @@ The 計時器 page records solves. Today they stay on one device, but the record
 
 ### Backup and import
 - 備份 (`$lib/timer/transfer.ts`) is one JSON file with every live session and solve, marked `app: "cubesheet-timer"` and `format: 1`. Deleted records are left out.
-- 匯入 reads that file or a csTimer export. From csTimer it takes the 3×3 sessions (`333`, `333oh`, `333ni`, `333ft`, `333o`), with time, penalty, scramble and date; comments and splits are dropped. Other events are counted and skipped.
+- 匯入 reads that file or a csTimer export. From csTimer it takes the sessions whose scramble type is one of our events (`csTimerEvent`), with time, penalty, scramble and date; comments and splits are dropped. Other types, such as PLL training, are counted and skipped. Until 3.16.0 `333oh` and `333ni` came in as 3×3. Importing the same file again keeps the event the session already has, and its new solves follow it.
 - csTimer sessions from before it kept dates have none. Their solves are stamped from 1 ms after the epoch, in order, instead of with the time of the import, which would have shown years of solves as today. `isDated` treats the first day of 1970 as no date; the page shows a dash and leaves them out of the per-day charts.
 - An import only adds. A record already here stays unless the file has a newer version. A record deleted here comes back, as a newer version: a backup is what people reach for after deleting by mistake. This differs from `newerOf`, which a sync should still use.
 - Ids of csTimer solves are hashed from the date, time and scramble, so the same or a longer export can be imported again without doubles.
@@ -71,7 +71,12 @@ The 計時器 page records solves. Today they stay on one device, but the record
 - The touch that stops the clock, and any touch in the 400 ms after it, is never a swipe: a hand that slaps the screen slides, and would otherwise delete the solve. A second finger also ends a swipe.
 - While the clock runs, the page holds a screen wake lock (`wake-lock.ts`), because a phone would otherwise lock itself in a long solve. The browser drops the lock when the page is hidden, so it is asked for again when the page is back. A refusal is ignored.
 - Leaving while the clock runs asks first: our own question for a move inside the site, the browser's for a reload or a closed tab. Browsers may skip theirs, above all on iOS.
-- Scrambles are WCA random-state from `cubing/scramble` ([0008](0008-browser-only-dependencies.md)). `ScrambleQueue` (`$lib/scrambles.ts`) keeps the next one ready while you solve.
+- **Events:** a session has one event, chosen when it is made and never changed, because its solves and averages would no longer compare. The list is the WCA events that are timed solve by solve, plus FTO, which becomes official in 2027. Fewest moves (scored in moves) and multi-blind (many cubes, one time) need another kind of result and are left out.
+- The event of the scramble on screen is kept in sessionStorage beside it (`tabEvent`), so a session chosen on the results page gets a scramble of its own event. A change between two sessions of one event keeps the scramble.
+- The first 4×4 scramble takes 3 to 5 s on a computer while its tables are built; the ones after it are ready ahead of time.
+- Square-1 scrambles are rewritten from `(0, 5) / ` to the WCA form `(0,5)/ `, which breaks only between turns. A Megaminx scramble keeps its line breaks in the record; where it wraps, `unbroken` keeps `D--` from being split at its hyphens.
+- Inspection is skipped for blindfolded events, where memorising is part of the time.
+- Scrambles are WCA random-state (random-move for 5×5 and up and Megaminx, as in the WCA) from `cubing/scramble` ([0008](0008-browser-only-dependencies.md)). `ScrambleQueue` (`$lib/scrambles.ts`) keeps the next one ready while you solve.
 
 ### Testing runes
 - `TimerStore` uses getters with a small cache instead of `$derived` fields. vitest compiles `.svelte.ts` for the server, where a `$derived` field is computed once and never updates, so a store built on `$derived` cannot be tested in node.
@@ -86,5 +91,5 @@ The 計時器 page records solves. Today they stay on one device, but the record
 ## Consequences
 
 - A sync backend needs: a table per record type keyed by `id`, an upsert that keeps `newerOf`, and a "changed since" query on `updatedAt`. No client migration is needed.
-- New events need a new value in `EVENTS` and a scramble generator; old records stay valid.
+- New events need a new value in `EVENTS`, a label and room for the scramble in `events.ts`, and a generator in cubing.js; old records stay valid.
 - The page itself (keys, pointer capture, timing on real devices) is tested by hand, not by vitest.

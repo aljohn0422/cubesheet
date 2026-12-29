@@ -2,7 +2,8 @@
     import { Check, ChevronDown } from "lucide-svelte";
     import { focusAndSelect } from "$lib/focus";
     import { backupName, backupText, readTransfer, TransferError, type TransferProblem } from "$lib/timer/transfer";
-    import { MAX_NAME_LENGTH, type EventId } from "$lib/timer/schema";
+    import { EVENT_LABEL } from "$lib/timer/events";
+    import { EVENTS, MAX_NAME_LENGTH, type EventId } from "$lib/timer/schema";
     import type { TimerStore } from "$lib/timer/store.svelte";
 
     let {
@@ -15,10 +16,11 @@
         onchange: () => void;
     } = $props();
 
-    const EVENT_LABEL: Record<EventId, string> = { "333": "3×3" };
 
     let mode = $state<"list" | "new" | "rename" | "report">("list");
     let draft = $state("");
+    let draftEvent = $state<EventId>("333");
+    const draftName = $derived(draft.trim() || (mode === "new" ? EVENT_LABEL[draftEvent] : ""));
     let box = $state<HTMLElement>();
     let button = $state<HTMLButtonElement>();
 
@@ -53,16 +55,21 @@
     function startDraft(next: "new" | "rename") {
         mode = next;
         draft = next === "rename" ? (store?.current?.name ?? "") : "";
+        draftEvent = store?.current?.event ?? "333";
     }
 
     function submitDraft(e: SubmitEvent) {
         e.preventDefault();
-        if (!store || !draft.trim()) return;
+        if (!store || !draftName) return;
         if (mode === "new") {
-            store.createSession(draft);
+            store.createSession(draftName, draftEvent);
             onchange();
-        } else if (store.current) store.renameSession(store.current.id, draft);
+        } else if (store.current) store.renameSession(store.current.id, draftName);
         close();
+    }
+
+    function focusFirst(node: HTMLElement) {
+        node.focus();
     }
 
     function pickSession(id: string) {
@@ -115,7 +122,7 @@
                 title: added ? `加入 ${amount(added)} 次成績` : "沒有新的成績",
                 notes: [
                     known ? `${amount(known)} 次原本就有` : "",
-                    incoming.otherEvents ? `${amount(incoming.otherEvents)} 次不是 3×3，沒有加入` : "",
+                    incoming.otherEvents ? `${amount(incoming.otherEvents)} 次是這裡沒有的項目，沒有加入` : "",
                     incoming.broken ? `${amount(incoming.broken)} 次讀不懂，沒有加入` : "",
                 ].filter(Boolean),
             };
@@ -150,7 +157,7 @@
         onclick={toggle}
         disabled={!store}
     >
-        <span class="muted">{EVENT_LABEL[store?.current?.event ?? "333"]}</span>
+        {#if store?.current?.name !== EVENT_LABEL[store?.current?.event ?? "333"]}<span class="muted event">{EVENT_LABEL[store?.current?.event ?? "333"]}</span>{/if}
         <span class="session-name">{store?.current?.name ?? ""}</span>
         <span class="muted"><ChevronDown class="size-4" aria-hidden="true" /></span>
     </button>
@@ -165,7 +172,10 @@
                         <li>
                             <button type="button" class="menu-item" aria-current={s.id === store.current?.id} onclick={() => pickSession(s.id)}>
                                 <span class="truncate">{s.name}</span>
-                                {#if s.id === store.current?.id}<Check class="size-4" aria-hidden="true" />{/if}
+                                <span class="session-end">
+                                    {#if s.name !== EVENT_LABEL[s.event]}<span class="muted event">{EVENT_LABEL[s.event]}</span>{/if}
+                                    <span class="tick">{#if s.id === store.current?.id}<Check class="size-4" aria-hidden="true" />{/if}</span>
+                                </span>
                             </button>
                         </li>
                     {/each}
@@ -189,11 +199,20 @@
                 </div>
             {:else}
                 <form class="menu-form" onsubmit={submitDraft}>
-                    <label class="sr-only" for="session-draft">{mode === "new" ? "新 session 名稱" : "session 名稱"}</label>
-                    <input id="session-draft" bind:value={draft} maxlength={MAX_NAME_LENGTH} autocomplete="off" use:focusAndSelect />
+                    {#if mode === "new"}
+                        <span class="pick">
+                            <select aria-label="項目" bind:value={draftEvent} use:focusFirst>
+                                {#each EVENTS as event (event)}<option value={event}>{EVENT_LABEL[event]}</option>{/each}
+                            </select>
+                            <ChevronDown class="size-4" aria-hidden="true" />
+                        </span>
+                        <input aria-label="新 session 名稱" placeholder={EVENT_LABEL[draftEvent]} bind:value={draft} maxlength={MAX_NAME_LENGTH} autocomplete="off" />
+                    {:else}
+                        <input aria-label="session 名稱" bind:value={draft} maxlength={MAX_NAME_LENGTH} autocomplete="off" use:focusAndSelect />
+                    {/if}
                     <div class="menu-form-actions">
                         <button type="button" class="text-button" onclick={() => (mode = "list")}>取消</button>
-                        <button type="submit" class="text-button strong" disabled={!draft.trim()}>{mode === "new" ? "新增" : "儲存"}</button>
+                        <button type="submit" class="text-button strong" disabled={!draftName}>{mode === "new" ? "新增" : "儲存"}</button>
                     </div>
                 </form>
             {/if}
@@ -317,7 +336,51 @@
         padding: 4px;
     }
 
-    .menu-form input {
+    .event {
+        flex: none;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+
+    .session-end {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .tick {
+        width: 16px;
+    }
+
+    .pick {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+
+    .pick select {
+        appearance: none;
+        cursor: pointer;
+    }
+
+    .pick option {
+        background: var(--panel);
+        color: var(--ink);
+    }
+
+    .pick :global(svg) {
+        position: absolute;
+        right: 12px;
+        color: var(--muted);
+        pointer-events: none;
+    }
+
+    .menu-form input::placeholder {
+        color: var(--muted);
+    }
+
+    .menu-form :is(input, select) {
         user-select: text;
         -webkit-user-select: text;
         -webkit-touch-callout: default;

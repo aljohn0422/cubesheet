@@ -99,6 +99,13 @@ describe("TimerStore", () => {
         expect(store.currentSolves.map((s) => s.timeMs)).toEqual([9000]);
     });
 
+    it("records solves under the event of their session", async () => {
+        const { store } = await fresh();
+        expect(store.createSession("五魔方", "minx").event).toBe("minx");
+        expect(store.addSolve("R++", 90000).event).toBe("minx");
+        expect(store.createSession("練習").event).toBe("333");
+    });
+
     it("deletes a session with its solves, and never leaves zero sessions", async () => {
         const { store, repo } = await fresh();
         const only = store.current!.id;

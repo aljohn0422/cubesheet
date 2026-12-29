@@ -27,6 +27,7 @@
         type RecordSize,
         type Row,
     } from "$lib/timer/history";
+    import { unbroken } from "$lib/timer/events";
     import { solveKey } from "$lib/timer/keys";
     import type { OpenDay, Show } from "$lib/timer/place";
     import { bestSingle, formatMs, formatResult, formatSolve } from "$lib/timer/stats";
@@ -313,7 +314,7 @@
         <span class="detail-time" class:long={formatSolve(row.solve).length > 6}><BigTime text={formatSolve(row.solve)} /></span>
         <div class="buttons"><SolveButtons {store} solve={row.solve} ondelete={remove} /></div>
     </div>
-    <button type="button" class="scramble" aria-label="複製打亂 {row.solve.scramble}" onclick={() => copyScramble(row.solve.scramble)}>{row.solve.scramble}</button>
+    <button type="button" class="scramble" class:lines={row.solve.scramble.includes("\n")} aria-label="複製打亂 {row.solve.scramble}" onclick={() => copyScramble(row.solve.scramble)}>{unbroken(row.solve.scramble)}</button>
     <div class="averages">
         {#each AVERAGE_SIZES as n (n)}
             {@const value = averageOf(row, n)}
@@ -696,6 +697,15 @@
     .side .scramble {
         font-size: 1.0625rem;
         line-height: 1.75rem;
+    }
+
+    .scramble.lines {
+        font-size: min(0.875rem, (100vw - 40px) / 29);
+        white-space: pre-line;
+    }
+
+    .side .scramble.lines {
+        font-size: 0.75rem;
     }
 
     .side .averages {

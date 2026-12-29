@@ -10,6 +10,7 @@ The menu shows the version in `package.json` and the deployed commit. Raise the 
 
 | Version | Date | What changed |
 | --- | --- | --- |
+| 3.16.0 | 2026-12-30 | Timer: scrambles for 15 more events, from 2×2 to 7×7, one-handed, blindfolded, 五魔方, 金字塔, 斜轉, Square-1, 魔錶 and FTO. Each session has its event, chosen when it is made; a csTimer import brings these events too |
 | 3.15.1 | 2026-12-30 | ZBLS: larger cube diagrams, so that they look the size of the ZBLL ones |
 | 3.15.0 | 2026-12-30 | Timer settings: the scramble and the time each have their own size, 70% to 160%, and all other text keeps one size |
 | 3.14.0 | 2026-12-29 | The timer sets its numbers and scrambles in Google Sans Code. Settings: text size from 14 to 20, and Martian Mono for those who prefer it |

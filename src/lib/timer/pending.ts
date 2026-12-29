@@ -19,4 +19,5 @@ export function tabText(key: string, storage: () => Storage) {
 }
 
 export const tabScramble = tabText("cubesheet.timer.scramble", () => sessionStorage);
+export const tabEvent = tabText("cubesheet.timer.event", () => sessionStorage);
 export const tabShown = tabText("cubesheet.timer.shown", () => sessionStorage);
