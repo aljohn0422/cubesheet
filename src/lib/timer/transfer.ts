@@ -33,6 +33,8 @@ export function backupName(now = Date.now()): string {
     return `${APP}-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.json`;
 }
 
+export const isTime = (ms: number) => ms > 0 && ms <= MAX_TIME_MS;
+
 type Json = Record<string, unknown>;
 
 const isObject = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -67,7 +69,7 @@ function readBackup(file: Json): Incoming {
 
 const HASH_PRIMES = [0x9e3779b1, 0x85ebca77, 0xc2b2ae3d, 0x27d4eb2f];
 
-function hashedId(text: string): string {
+export function hashedId(text: string): string {
     const bytes = new Uint8Array(16);
     const view = new DataView(bytes.buffer);
     HASH_PRIMES.forEach((prime, part) => {
@@ -82,6 +84,8 @@ function hashedId(text: string): string {
     });
     return uuidFromBytes(bytes);
 }
+
+const CUBETIME = "CubeTime Export - ";
 
 function csTimerSessionName(info: Json, key: string): string {
     const name = typeof info.name === "string" || typeof info.name === "number" ? String(info.name).trim() : "";
@@ -104,7 +108,7 @@ function csTimerSolve(value: unknown): CsTimerSolve | null {
     const [penalty, time] = value[0];
     if (typeof penalty !== "number" || typeof time !== "number") return null;
     const timeMs = Math.round(time);
-    if (!(timeMs > 0 && timeMs <= MAX_TIME_MS) || (penalty > 0 && penalty !== 2000)) return null;
+    if (!isTime(timeMs) || (penalty > 0 && penalty !== 2000)) return null;
     const date = typeof value[3] === "number" && value[3] > 0 && Number.isSafeInteger(Math.round(value[3] * 1000)) ? Math.round(value[3] * 1000) : null;
     return {
         timeMs,
@@ -126,8 +130,10 @@ function readCsTimer(file: Json, now: number): Incoming {
         const number = key.slice("session".length);
         const list = parsed(file[key]);
         if (!Array.isArray(list) || list.length === 0) continue;
-        const info = isObject(data) && isObject(data[number]) ? data[number] : {};
-        const type = (isObject(info.opt) ? info.opt.scrType : undefined) ?? info.scr ?? "333";
+        const info = isObject(data) && isObject(data[number]) ? { ...data[number] } : {};
+        const fromCubeTime = typeof info.name === "string" && info.name.startsWith(CUBETIME);
+        if (fromCubeTime) info.name = String(info.name).slice(CUBETIME.length).trim() || "CubeTime";
+        const type = (isObject(info.opt) ? info.opt.scrType : undefined) ?? info.scrType ?? info.scr ?? "333";
         const event = csTimerEvent(String(type));
         if (!event) {
             incoming.otherEvents += list.length;
@@ -138,7 +144,7 @@ function readCsTimer(file: Json, now: number): Incoming {
         incoming.broken += read.length - good.length;
         if (good.length === 0) continue;
 
-        const sessionId = hashedId(`cstimer session ${number}`);
+        const sessionId = hashedId(fromCubeTime ? `cubetime session ${event} ${info.name}` : `cstimer session ${number}`);
         const firstDated = good.findIndex((s) => s.date !== null);
         let at = firstDated < 0 ? 0 : Math.max(0, good[firstDated].date! - firstDated - 1);
         const solves = good.map((s): Solve => {
