@@ -10,7 +10,7 @@
     import TimerFonts from "$lib/components/timer/timer-fonts.svelte";
     import { solveKey } from "$lib/timer/keys";
     import { tap } from "$lib/timer/haptics";
-    import { elapsed, HOLD_MS, REST, step, type Input, type Phase } from "$lib/timer/machine";
+    import { elapsed, HOLD_MS, inspectingSince, inspectionText, REST, step, type Input, type Phase } from "$lib/timer/machine";
     import { tabScramble, tabShown } from "$lib/timer/pending";
     import { ScrambleQueue } from "$lib/scrambles";
     import type { Solve } from "$lib/timer/schema";
@@ -127,6 +127,7 @@
         };
     });
 
+    const FORGOTTEN_MS = 60_000;
     let frame = 0;
     let holdTimer: ReturnType<typeof setTimeout> | undefined;
     function loop() {
@@ -136,10 +137,11 @@
             const since = phase.since;
             holdTimer = setTimeout(() => feed({ type: "tick", at: performance.now() }), Math.max(0, since + HOLD_MS - performance.now()));
         }
-        if (phase.name !== "running") return;
+        if (!clocking(phase)) return;
         frame = requestAnimationFrame(() => {
             now = performance.now();
-            loop();
+            if (phase.name === "inspecting" && now - phase.from > FORGOTTEN_MS) feed({ type: "abandon" });
+            else loop();
         });
     }
 
@@ -151,8 +153,12 @@
 
     const awake = new ScreenAwake();
 
+    function clocking(p: Phase) {
+        return p.name === "running" || inspectingSince(p) !== null;
+    }
+
     function visibilityChanged() {
-        if (document.visibilityState === "visible" && phase.name === "running") awake.keep();
+        if (document.visibilityState === "visible" && clocking(phase)) awake.keep();
     }
 
     beforeNavigate(({ cancel, willUnload }) => {
@@ -162,13 +168,13 @@
 
     function feed(input: Input) {
         if (!store) return;
-        const was = phase.name;
+        const was = phase;
         const next = step(phase, input);
         phase = next.phase;
-        if (phase.name === "ready" || phase.name === "running") undoId = skipped = null;
-        if (was === "holding" && next.phase.name === "ready" && touchHold) tap();
+        if (phase.name === "ready" || clocking(phase)) undoId = skipped = null;
+        if (was.name === "holding" && next.phase.name === "ready" && touchHold) tap();
         if (next.finished !== undefined) {
-            const solve = store.addSolve(scramble ?? "", next.finished);
+            const solve = store.addSolve(scramble ?? "", next.finished.timeMs, next.finished.penalty);
             shownId = solve.id;
             won = store.stats.records.single !== null;
             keysFrom = performance.now() + KEYS_REST_MS;
@@ -176,19 +182,24 @@
             displaced = null;
             nextScramble();
         }
-        if (next.phase.name !== "running") awake.release();
-        else if (was !== "running") awake.keep();
-        if (phase.name === "running" && input.type === "release") now = input.at;
+        if (!clocking(phase)) awake.release();
+        else if (!clocking(was)) awake.keep();
+        if (clocking(phase) && input.type === "release") now = input.at;
         loop();
     }
 
     const shown = $derived(store && shownId ? store.currentSolves.find((s) => s.id === shownId) : undefined);
     const busy = $derived(phase.name !== "rest");
-    const alone = $derived(phase.name === "ready" || phase.name === "running");
+    const inspected = $derived(inspectingSince(phase));
+    const alone = $derived(phase.name === "ready" || clocking(phase));
     const display = $derived(
-        phase.name === "running"
-            ? formatMs(elapsed(phase, now))
-            : phase.name === "ready"
+        inspected !== null
+            ? inspectionText(now - inspected)
+            : phase.name === "running"
+              ? store?.prefs.hideTime
+                  ? "—"
+                  : formatMs(elapsed(phase, now))
+              : phase.name === "ready"
               ? "0.00"
               : shown
                 ? formatSolve(shown)
@@ -237,14 +248,20 @@
             return;
         }
         if (isTyping(e)) return;
-        if (e.key === "Escape") return feed({ type: "cancel" });
+        if (e.key === "Escape") return feed({ type: "abandon" });
         if (useSolveKey(e)) return;
         if (!isSpace(e) || e.ctrlKey || e.metaKey || e.altKey) return;
         e.preventDefault();
         if (e.repeat) return;
         touchHold = false;
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-        feed({ type: "press", at: e.timeStamp });
+        pressSurface(e.timeStamp);
+    }
+
+    function pressSurface(at: number) {
+        const inspect = store?.prefs.inspection && phase.name === "rest";
+        if (inspect && at < keysFrom) return;
+        feed({ type: "press", at, inspect });
     }
 
     function onkeyup(e: KeyboardEvent) {
@@ -261,14 +278,14 @@
     let narrow = $state(false);
 
     function slideDown(e: PointerEvent, from: Slide["from"]) {
-        const free = !slide && e.pointerType === "touch" && phase.name === "rest" && !menuOpen && e.timeStamp >= keysFrom;
+        const free = !slide && e.pointerType === "touch" && (phase.name === "rest" || phase.name === "inspecting") && !menuOpen && e.timeStamp >= keysFrom;
         slide = free ? { id: e.pointerId, from, x: e.clientX, y: e.clientY, at: e.timeStamp, moved: false } : null;
     }
 
     function slideMove(e: PointerEvent) {
         if (!slide || e.pointerId !== slide.id) return;
         if (slide.moved) return;
-        if (slide.from === "surface" && (phase.name !== "holding" || e.timeStamp - slide.at >= HOLD_MS)) {
+        if (slide.from === "surface" && phase.name !== "touched" && (phase.name !== "holding" || e.timeStamp - slide.at >= HOLD_MS)) {
             slide = null;
             return;
         }
@@ -282,6 +299,7 @@
         const { from, moved, x, y } = slide;
         const swipe = moved ? swipeOf(e.clientX - x, e.clientY - y) : null;
         slide = null;
+        if (swipe && phase.name === "inspecting") return feed({ type: "abandon" });
         if (!swipe || !store || phase.name !== "rest") return;
         if (from === "sheet") {
             if (swipe === "down") closeSheet();
@@ -312,9 +330,9 @@
         try {
             (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
         } catch {
-            return feed({ type: "press", at: e.timeStamp });
+            return pressSurface(e.timeStamp);
         }
-        feed({ type: "press", at: e.timeStamp });
+        pressSurface(e.timeStamp);
     }
 
     function windowDown(e: PointerEvent) {
@@ -498,7 +516,7 @@
             <button type="button" class="tool-button" aria-label={theme.dark ? "切換成淺色" : "切換成深色"} onclick={() => theme.toggle()} disabled={!store}>
                 {#if theme.dark}<Sun class="size-5" aria-hidden="true" />{:else}<Moon class="size-5" aria-hidden="true" />{/if}
             </button>
-            <a href="/timer/settings" class="tool-button to-settings" aria-label="設定"><Settings class="size-5" aria-hidden="true" /></a>
+            <a href="/timer/settings" class="tool-button" aria-label="設定"><Settings class="size-5" aria-hidden="true" /></a>
             <a href="/" class="tool-button" aria-label="回筆記首頁"><House class="size-5" aria-hidden="true" /></a>
         </div>
     </header>
@@ -535,7 +553,7 @@
         class:covered={sheetOpen}
         role="timer"
         aria-live="off"
-        aria-label="計時器：按住空白鍵或螢幕，放開開始，再按一下停止"
+        aria-label={store?.prefs.inspection ? "計時器：按一下空白鍵或螢幕開始觀察，再按住，放開開始，再按一下停止" : "計時器：按住空白鍵或螢幕，放開開始，再按一下停止"}
         onpointerdown={surfaceDown}
     >
         <span class="digits"><BigTime text={display} /></span>
@@ -716,12 +734,6 @@
         display: flex;
         gap: 4px;
         margin-right: -12px;
-    }
-
-    @media not (any-pointer: coarse) {
-        .to-settings {
-            display: none;
-        }
     }
 
     .warning {

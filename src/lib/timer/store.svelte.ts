@@ -12,6 +12,7 @@ import {
     type Session,
     type Solve,
     type SolveEdit,
+    type Penalty,
 } from "./schema";
 import { sessionStats, type SessionStats } from "./stats";
 import { settleIncoming, takeIncoming, type Incoming } from "./transfer";
@@ -136,7 +137,7 @@ export class TimerStore {
         this.setPrefs({ swipes: { ...this.prefs.swipes, [way]: action } });
     }
 
-    addSolve(scramble: string, timeMs: number): Solve {
+    addSolve(scramble: string, timeMs: number, penalty: Penalty = "OK"): Solve {
         const session = this.current;
         if (!session) throw new Error("no session");
         const tooLong = timeMs > MAX_TIME_MS;
@@ -144,7 +145,7 @@ export class TimerStore {
             { sessionId: session.id, event: session.event, scramble, timeMs: tooLong ? MAX_TIME_MS : timeMs },
             this.now(),
         );
-        const solve: Solve = tooLong ? { ...made, penalty: "DNF" } : made;
+        const solve: Solve = { ...made, penalty: tooLong ? "DNF" : penalty };
         this.apply({ solves: [solve] });
         return solve;
     }
