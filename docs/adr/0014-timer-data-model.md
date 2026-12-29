@@ -52,7 +52,7 @@ The 計時器 page records solves. Today they stay on one device, but the record
 - Standard deviation is the sample one (n − 1) over the finished solves.
 
 ### Timer
-- `step(phase, input)` (`machine.ts`) is a pure state machine: rest → holding → ready (after 500 ms, `HOLD_MS`; 300 ms felt too quick) → running → stopping → rest. The stopping state waits for the key or finger that stopped the clock to lift, so that release cannot start a new hold.
+- `step(phase, input)` (`machine.ts`) is a pure state machine: rest → holding → ready (after 300 ms, `HOLD_MS`; it was 500 ms until the user tried both side by side and chose the shorter one) → running → stopping → rest. The stopping state waits for the key or finger that stopped the clock to lift, so that release cannot start a new hold.
 - A release after `HOLD_MS` starts the clock even if the "ready" tick never arrived. Browsers pause `requestAnimationFrame` in hidden tabs, and a timeout can fire late.
 - Times come from the events' `timeStamp`, not from when the handler runs.
 - While running, any key or any press anywhere stops the clock. Repeats of a held key count for nothing: with two hands on the keyboard, the second key would stop the clock as soon as the space bar let it start.

@@ -330,7 +330,7 @@ Two rows of white tiles that fill the column: as many columns as there are sets 
 - **Solved with a smart cube:** a dark tick on the picture, the answer opens, and the next case follows after 1.1 s.
 
 ### Timer (full-screen tool)
-`fullscreen: true` in `navGroups` drops the top bar, sidebar and pager. Its idea is **lights out**: starting a solve turns the room dark and leaves only the time. The user picked it from three drawn directions (a full-colour field and a ruler of recent times were the others). The colours are its own: neutral greys and one gold. They follow the system setting until the sun/moon button beside 首頁 is pressed; from then on this device remembers light or dark. Each colour is written once as `light-dark(light, dark)`, and the button only sets `color-scheme` on the page:
+`fullscreen: true` in `navGroups` drops the top bar, sidebar and pager. Its idea is **quiet**: the ground never changes, and starting a solve leaves only the time. It replaced **lights out**, where every solve dimmed the screen, turned it black and lit it again; over many solves the user found that awkward, and picked this one after timing solves on three playable versions (the third moved a larger scramble and the last five times next to the digits). The colours are its own: neutral greys, one gold, and the red and green of the start lights. They follow the system setting until the sun/moon button beside 首頁 is pressed; from then on this device remembers light or dark. Each colour is written once as `light-dark(light, dark)`, and the button only sets `color-scheme` on the page:
 
 | Role | Light | Dark |
 | --- | --- | --- |
@@ -339,19 +339,19 @@ Two rows of white tiles that fill the column: as many columns as there are sets 
 | Muted labels | #5E666D | #9AA3AB |
 | Hairline | #DFE2E4 | #3A4147 |
 | Menu panel | #FFFFFF | #1B1F23 |
-| Ground while holding | #A9AEB3 | #14171A |
-| Ground, lights out | #000000 | #000000 |
 | Gold text (best, record), focus ring | #8A5C00 | #F4BE48 |
 | Favourite star, best mark in charts | #B37A00 | #F4BE48 |
 | Delete / warning text | #CA1243 | #E88A92 |
+| Digits while holding | #D3202F | #FF6B6B |
+| Digits when ready | #0B7F3A | #45D483 |
 
-Gold means only the best, a favourite or the focus ring. The dark ground is a mid grey rather than near black, so that lights out still shows there.
+Gold means only the best, a favourite or the focus ring. The start red and green appear only on the digits, between the press and the release.
 
 At rest the page shows the session name, the scramble, the digits and three columns (單次, ao5, ao12: the current one, the best under it), or on phones one line with ao5 and ao12; there is no help text. That holds for every timer page: no sentence explains a chart, counts down to a feature or comments on progress (再 6 次就有 ao12, 比一開始快 7.40 秒, 上面平均，下面次數 were all removed). A value without data is —. Only errors, imports and deletes use sentences. The recent solves, the eyes and the count that used to sit there made the bottom too busy.
-- **Lights out:** the digits sit at the exact centre, and the whole screen is the press target. Holding fades everything else out and dims the ground over the 500ms it takes; then the ground snaps to black, the digits turn white and read 0.00, a touch-started hold gives a short vibration, and the release starts the clock. No state rests on hue: the ground, the digits' brightness and 0.00 all say ready, and the edge of the eye sees it. The stop brings the lights back in 260ms. Black sets `color-scheme: dark`, so every colour on it is already right.
+- **Hold and start:** the digits sit at the exact centre, and the whole screen is the press target. The digits work like the lights of a Stackmat timer, which the user asked for: red while holding, green when ready, back to ink once the clock runs. Holding changes nothing else, so a stray tap only blinks the digits and the scramble can still be read. After 300ms they read 0.00 in green, everything else fades out in 200ms, a touch-started hold gives a short vibration, and the release starts the clock. No state rests on hue alone: 0.00 and the empty screen also say ready. After the stop the rest fades back in 320ms.
 - **Digits** never change size or place between states.
 - **After a solve:** +2, DNF, a star and a trash can, all borderless, under the digits (in the results sheet on phones). A +2 shows as the new time with a small raised +. Deleting swaps the row for 已刪除 · 復原 until another solve is picked, the sheet closes or the next hold begins. It has no time limit: 復原 sits where the trash was, and when it ran out after 4 s a slow tap deleted a second solve. A pressed +2 or DNF is ink, semibold and underlined; off is the muted grey. A favourite's star fills in yellow.
-- **New record:** a new best single keeps the lights out. The digits turn gold and settle into place (0.7 s) with a soft gold glow behind, and one line under them says by how much (最佳單次 −0.42). It lasts until the next solve starts, a penalty takes the record away, or the page or theme is changed. Holding from there keeps the black and greys the digits, since a brighter ground would flash. A best ao5 or ao12 alone gets only the gold line, so the big moment stays rare. Nothing shows for the first 12 solves, when nearly every solve is a record. With Reduce Motion on the gold appears without moving.
+- **New record:** the digits of a new best single turn gold and settle into place (0.7 s) with a soft gold glow behind, and one line under them says by how much (最佳單次 −0.42). It lasts until the next solve starts, a penalty takes the record away, or the page is changed. A best ao5 or ao12 alone gets only the gold line, so the big moment stays rare. Nothing shows for the first 12 solves, when nearly every solve is a record. With Reduce Motion on the gold appears without moving.
 - **Keys:** 2 for +2, D for DNF, Delete or Backspace to delete, Ctrl+Z or ⌘Z to undo, on the timer for the time on screen and on the results list for the picked solve. They rest for 400 ms after the clock stops, because a hand that slams the keyboard hits several keys. Nothing on the page explains them; the buttons carry them as tooltips.
 - **Icons** on the timer pages are 20px with a 2-unit stroke, small chevrons 14px and 16px with the same stroke.
 - **+2 on large digits** (28px and up) is a raised + at 0.45em (`big-time.svelte`). In lists and tables it stays full size.
