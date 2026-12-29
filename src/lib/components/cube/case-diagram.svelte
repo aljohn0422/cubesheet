@@ -5,8 +5,9 @@
     import type { Stage } from "$lib/data/types";
     import { FACE_COLORS } from "$lib/cube/faces";
 
-    const PAINT: Record<string, string> = { ...FACE_COLORS, [HIDDEN]: "#dcdee2" };
-    const WHITE_EDGE = "#747983";
+    const BODY = "#2f323a";
+    const HIDDEN_ON_TOP = "#3e424c";
+    const HIDDEN_ON_CORNER = "#a9adb7";
 
     let {
         setup,
@@ -17,6 +18,7 @@
     }: { setup: string; stage?: Stage; arrow?: string; size: number; only?: number[] } = $props();
 
     const corner = $derived(stage === "f2l" || stage === "ls");
+    const paint: Record<string, string> = $derived({ ...FACE_COLORS, [HIDDEN]: corner ? HIDDEN_ON_CORNER : HIDDEN_ON_TOP });
     const layout = $derived(diagramLayout(corner ? "corner" : "top"));
     const arrows = $derived(diagramArrows(arrow));
     const colors = $derived.by(() => {
@@ -32,13 +34,9 @@
 </script>
 
 <svg viewBox={layout.box} width={size} height={size} class="shrink-0" aria-hidden="true">
+    <path d={layout.body.path} fill={BODY} stroke={BODY} stroke-width={layout.body.stroke} stroke-linejoin="round" />
     {#each colors as [color, path] (color)}
-        <path
-            d={path}
-            fill={PAINT[color]}
-            stroke={color === "U" ? WHITE_EDGE : undefined}
-            stroke-width="0.05"
-        />
+        <path d={path} fill={paint[color]} />
     {/each}
     {#if arrow}
         <path d={arrows.lines} stroke="#000" stroke-width="0.12" stroke-linecap="round" />
