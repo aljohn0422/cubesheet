@@ -139,7 +139,7 @@ function readCsTimer(file: Json, now: number): Incoming {
 
         const sessionId = hashedId(`cstimer session ${number}`);
         const firstDated = good.findIndex((s) => s.date !== null);
-        let at = firstDated < 0 ? now - good.length : Math.max(0, good[firstDated].date! - firstDated - 1);
+        let at = firstDated < 0 ? 0 : Math.max(0, good[firstDated].date! - firstDated - 1);
         const solves = good.map((s): Solve => {
             const sameSecond = s.date !== null && at >= s.date && at < s.date + 1000;
             at = s.date === null || sameSecond ? at + 1 : s.date;
@@ -152,7 +152,7 @@ function readCsTimer(file: Json, now: number): Incoming {
                 penalty: s.penalty,
             };
         });
-        const createdAt = solves.reduce((first, s) => Math.min(first, s.createdAt), Infinity);
+        const createdAt = firstDated < 0 ? now : solves.reduce((first, s) => Math.min(first, s.createdAt), Infinity);
         incoming.sessions.push({ ...newSession(csTimerSessionName(info, number), "333", createdAt), id: sessionId });
         for (const solve of solves) incoming.solves.push(solve);
     }

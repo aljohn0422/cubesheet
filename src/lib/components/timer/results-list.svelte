@@ -4,12 +4,30 @@
     import { ChevronDown } from "lucide-svelte";
     import AverageMade from "$lib/components/timer/average-made.svelte";
     import BigTime from "$lib/components/timer/big-time.svelte";
-    import MiniTrend from "$lib/components/timer/mini-trend.svelte";
-    import RecordTable from "$lib/components/timer/record-table.svelte";
+    import CurrentForm from "$lib/components/timer/current-form.svelte";
+    import RecordHistory from "$lib/components/timer/record-history.svelte";
+    import RecordRow from "$lib/components/timer/record-row.svelte";
     import SolveButtons from "$lib/components/timer/solve-buttons.svelte";
-    import { arrange, averageOf, averageView, AVERAGE_SIZES, clockLabel, dateLabel, daySums, groupByDay, matches, type Filter, type Held, type Look, type Order, type Row } from "$lib/timer/history";
+    import {
+        arrange,
+        averageOf,
+        averageView,
+        AVERAGE_SIZES,
+        clockLabel,
+        currentForm,
+        dateLabel,
+        matches,
+        practiceDays,
+        type Filter,
+        type Held,
+        type Look,
+        type Order,
+        type PastRecord,
+        type RecordSize,
+        type Row,
+    } from "$lib/timer/history";
     import { solveKey } from "$lib/timer/keys";
-    import type { Show } from "$lib/timer/place";
+    import type { OpenDay, Show } from "$lib/timer/place";
     import { bestSingle, formatMs, formatResult, formatSolve } from "$lib/timer/stats";
     import type { TimerStore } from "$lib/timer/store.svelte";
 
@@ -21,6 +39,7 @@
         undoing,
         show = $bindable(),
         solve = $bindable(),
+        day = $bindable(),
         limit = $bindable(),
         panelHeight = $bindable(),
     }: {
@@ -31,12 +50,13 @@
         undoing: boolean;
         show: Show;
         solve: string | null;
+        day: OpenDay;
         limit: number;
         panelHeight: number;
     } = $props();
 
     const VIEWS: { key: Show; label: string; filter: Filter; order: Order }[] = [
-        { key: "newest", label: "最新", filter: "all", order: "newest" },
+        { key: "newest", label: "每天", filter: "all", order: "newest" },
         { key: "fastest", label: "最快", filter: "all", order: "fastest" },
         { key: "favorite", label: "最愛", filter: "favorite", order: "newest" },
         { key: "penalty", label: "+2 / DNF", filter: "penalty", order: "newest" },
@@ -50,16 +70,22 @@
     const heldOf = (row: Row | undefined): Held | null => (row ? { id: row.solve.id, result: row.result } : null);
     let held = $state.raw<Held | null>(untrack(() => heldOf(rows.find((r) => r.solve.id === solve))));
 
-    const arranged = $derived(arrange(rows, view.filter, view.order, held));
-    const shown = $derived(arranged.slice(0, limit));
-    const groups = $derived(view.order === "newest" ? groupByDay(shown) : [{ title: "", rows: shown }]);
-    const selected = $derived(rows.find((r) => r.solve.id === held?.id) ?? (wide.current ? arranged[0] : undefined));
+    const byDay = $derived(show === "newest");
+    const days = $derived(practiceDays(rows));
+    const openDay = $derived(day === "latest" ? days[0] : days.find((d) => d.slot === day));
+    const arranged = $derived(byDay ? (openDay?.rows ?? []) : arrange(rows, view.filter, view.order, held));
+    const shown = $derived(byDay ? arranged : arranged.slice(0, limit));
+    const total = $derived(byDay ? days.length : arranged.length);
+    const selected = $derived(rows.find((r) => r.solve.id === held?.id) ?? (wide.current ? (byDay ? rows.at(-1) : arranged[0]) : undefined));
     const stop = $derived(shown.some((r) => r === selected) ? selected : shown[0]);
 
     let look = $state.raw<Look | null>(null);
     let opener: HTMLElement | null = null;
+    let openerRecord: string | null = null;
     const average = $derived(look && averageView(rows, look));
-    const panelOpen = $derived(!wide.current && (average !== null || selected !== undefined));
+    let past = $state<RecordSize | null>(null);
+    let pastOpener: HTMLElement | null = null;
+    const panelOpen = $derived(!wide.current && (average !== null || past !== null || selected !== undefined));
 
     let height = $state(0);
     $effect(() => {
@@ -67,7 +93,7 @@
         return () => (panelHeight = 0);
     });
 
-    const sums = $derived(daySums(rows));
+    const form = $derived(currentForm(rows));
     const best = $derived(bestSingle(rows.map((r) => r.result)));
     const long = $derived(rows.some((r) => r.result !== "DNF" && r.result >= 60000));
 
@@ -75,20 +101,45 @@
         held = heldOf(row);
         solve = row?.solve.id ?? null;
         look = null;
+        past = null;
         copied = false;
+    }
+
+    function toggleDay(slot: number) {
+        const closing = openDay?.slot === slot;
+        hold(undefined);
+        day = closing ? "none" : slot;
+    }
+
+    function openPast(n: RecordSize, from: HTMLElement) {
+        const same = past === n && !average;
+        hold(undefined);
+        past = same ? null : n;
+        pastOpener = from;
+    }
+
+    function openRecord(record: PastRecord, from: HTMLElement) {
+        if (past === null || past === 1) reveal(record.row.solve.id, "center");
+        else openAverage({ n: past, at: { id: record.row.solve.id } }, from);
+    }
+
+    function closePast() {
+        past = null;
+        if (pastOpener?.isConnected) pastOpener.focus({ preventScroll: true });
     }
 
     function openAverage(next: Look, from: HTMLElement) {
         if (from.closest(".detail") === null) hold(undefined);
         look = next;
         opener = from;
+        openerRecord = from.dataset.record ?? null;
     }
 
     async function closeAverage() {
         look = null;
         await tick();
         if (opener?.isConnected) opener.focus({ preventScroll: true });
-        else root?.querySelector<HTMLElement>(".detail .averages button")?.focus({ preventScroll: true });
+        else root?.querySelector<HTMLElement>(openerRecord ? `[data-record="${openerRecord}"]` : ".detail .averages button")?.focus({ preventScroll: true });
     }
 
     async function pick(row: Row) {
@@ -129,16 +180,24 @@
         if (!row) return;
         if (!matches(row, view.filter)) show = "newest";
         hold(row);
-        limit = Math.max(limit, arranged.indexOf(row) + 10);
+        if (byDay) showDayOf(id);
+        else limit = Math.max(limit, arranged.indexOf(row) + 10);
         focusRow(id, block);
     }
 
+    function showDayOf(id: string) {
+        const at = days.findIndex((d) => d.rows.some((r) => r.solve.id === id));
+        if (at < 0) return;
+        if (openDay !== days[at]) day = at ? days[at].slot : "latest";
+        limit = Math.max(limit, at + 10);
+    }
+
     export async function revealDay(id: string) {
-        limit = Math.max(limit, arranged.findIndex((r) => r.solve.id === id) + page);
+        showDayOf(id);
         await tick();
-        const button = cell(id);
+        const button = root?.querySelector<HTMLElement>(".day.open");
         button?.focus({ preventScroll: true });
-        button?.closest(".day")?.scrollIntoView({ block: "start" });
+        button?.scrollIntoView({ block: "start" });
     }
 
     function neighbour(from: HTMLElement, key: string): HTMLElement | undefined {
@@ -178,7 +237,7 @@
     export function handleKey(e: KeyboardEvent) {
         if (!(e.target instanceof Element)) return;
         const key = solveKey(e);
-        if (key && key !== "undo" && selected && !average && (e.target === document.body || root?.contains(e.target))) {
+        if (key && key !== "undo" && selected && !average && past === null && (e.target === document.body || root?.contains(e.target))) {
             e.preventDefault();
             if (key === "delete") remove(selected.solve.id);
             else store.togglePenalty(selected.solve.id, key);
@@ -186,6 +245,10 @@
         if (e.key !== "Escape") return;
         if (average) {
             closeAverage();
+            return;
+        }
+        if (past !== null) {
+            closePast();
             return;
         }
         if (e.target.closest(".detail") || (held && !wide.current && e.target.closest("[data-solve]"))) close();
@@ -237,7 +300,7 @@
         {/if}
     </div>
     <div class="detail-main">
-        <span class="detail-time" class:long={formatSolve(row.solve).length > (wide.current ? 7 : 6)}><BigTime text={formatSolve(row.solve)} /></span>
+        <span class="detail-time" class:long={formatSolve(row.solve).length > 6}><BigTime text={formatSolve(row.solve)} /></span>
         <div class="buttons"><SolveButtons {store} solve={row.solve} ondelete={remove} /></div>
     </div>
     <button type="button" class="scramble" aria-label="複製打亂 {row.solve.scramble}" onclick={() => copyScramble(row.solve.scramble)}>{row.solve.scramble}</button>
@@ -255,9 +318,37 @@
     </div>
 {/snippet}
 
-<main class="list" class:open={panelOpen} bind:this={root}>
+{#snippet cells(list: Row[])}
+    <div class="grid cells">
+        {#each list as row (row.solve.id)}
+            {@const on = !average && past === null && row.solve.id === selected?.solve.id}
+            <button
+                type="button"
+                class="cell"
+                class:on
+                class:best={row.result === best}
+                data-solve={row.solve.id}
+                tabindex={row === stop ? 0 : -1}
+                aria-pressed={on}
+                aria-label={label(row)}
+                onclick={() => pick(row)}
+                onkeydown={(e) => oncellkey(e, row)}
+            >
+                {formatResult(row.result)}<span class="plus">{row.solve.penalty === "+2" ? "+" : ""}</span>
+                {#if row.solve.favorite}
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
+                        ><path d="M12 3.6l2.55 5.2 5.75.85-4.15 4.05.98 5.7L12 16.7l-5.13 2.7.98-5.7L3.7 9.65l5.75-.85z" /></svg
+                    >
+                {/if}
+            </button>
+        {/each}
+    </div>
+{/snippet}
+
+<main class="list" class:long class:room={panelOpen} bind:this={root}>
     <section aria-label="每次成績">
-        <RecordTable {rows} {look} onsolve={(id) => reveal(id, "center")} onaverage={openAverage} />
+        {#if form}<CurrentForm {form} last={rows[rows.length - 1].solve.createdAt} {look} onaverage={openAverage} />{/if}
+        <RecordRow {rows} large={form?.n ?? null} on={past} onopen={openPast} />
 
         <div class="views" role="group" aria-label="看哪些">
             {#each VIEWS as v (v.label)}
@@ -265,56 +356,45 @@
             {/each}
         </div>
 
-        {#each groups as group (group.rows[0]?.solve.id ?? "")}
-            {@const sum = view.filter === "all" ? sums.get(group.title) : undefined}
-            <section class="day">
-                {#if group.title}
-                    <h2>
-                        {group.title}
-                        {#if sum}<span>{sum.count} 次 · 平均 {formatResult(sum.mean ?? "DNF")}</span>{/if}
-                    </h2>
-                {/if}
-                <div class="cells" class:long>
-                    {#each group.rows as row (row.solve.id)}
-                        {@const on = !average && row.solve.id === selected?.solve.id}
-                        <button
-                            type="button"
-                            class="cell"
-                            class:on
-                            class:best={row.result === best}
-                            data-solve={row.solve.id}
-                            tabindex={row === stop ? 0 : -1}
-                            aria-pressed={on}
-                            aria-label={label(row)}
-                            onclick={() => pick(row)}
-                            onkeydown={(e) => oncellkey(e, row)}
-                        >
-                            {formatResult(row.result)}<span class="plus">{row.solve.penalty === "+2" ? "+" : ""}</span>
-                            {#if row.solve.favorite}
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
-                                    ><path d="M12 3.6l2.55 5.2 5.75.85-4.15 4.05.98 5.7L12 16.7l-5.13 2.7.98-5.7L3.7 9.65l5.75-.85z" /></svg
-                                >
-                            {/if}
-                        </button>
-                    {/each}
-                </div>
-            </section>
-        {/each}
+        {#if byDay}
+            <div class="grid days-head" aria-hidden="true"><span></span><span>平均</span><span>最快</span><span>次數</span></div>
+            {#each days.slice(0, limit) as d (d.slot)}
+                {@const open = d.slot === openDay?.slot}
+                {@const count = d.finished === d.rows.length ? `${d.finished}` : `${d.finished}/${d.rows.length}`}
+                <button
+                    type="button"
+                    class="grid day"
+                    class:open
+                    aria-expanded={open}
+                    aria-label="{d.title}，平均 {formatResult(d.mean ?? 'DNF')}，最快 {formatResult(d.best)}，{d.rows.length} 次{d.finished === d.rows.length ? '' : `，${d.rows.length - d.finished} 次 DNF`}"
+                    onclick={() => toggleDay(d.slot)}
+                >
+                    <span class="date">{d.title}</span>
+                    <span class="mean">{formatResult(d.mean ?? "DNF")}</span>
+                    <span class:best={d.best !== null && d.best === best}>{formatResult(d.best)}</span>
+                    <span>{count}</span>
+                </button>
+                {#if open}{@render cells(d.rows)}{/if}
+            {/each}
+        {:else}
+            {@render cells(shown)}
+        {/if}
 
-        {#if arranged.length === 0}
+        {#if total === 0}
             <p class="empty muted">沒有符合的成績</p>
-        {:else if arranged.length > limit}
+        {:else if total > limit}
             {#key limit}<div use:loadMore></div>{/key}
         {/if}
     </section>
 
-    {#if average || selected}
-        <aside class="detail" class:side={wide.current} class:edge={undoing} aria-label={average ? average.title : "選到的成績"} bind:offsetHeight={height}>
+    {#if average || past !== null || selected}
+        <aside class="detail" class:side={wide.current} class:edge={undoing} aria-label={average ? average.title : past !== null ? "歷次紀錄" : "選到的成績"} bind:offsetHeight={height}>
             {#if average}
                 <AverageMade view={average} onpick={(id) => reveal(id, "center")} onclose={closeAverage} />
+            {:else if past !== null}
+                <RecordHistory {rows} n={past} onpick={openRecord} onclose={closePast} />
             {:else if selected}
                 {@render detail(selected)}
-                {#if wide.current}<MiniTrend {rows} at={selected.number - 1} best={selected.result === best} />{/if}
             {/if}
         </aside>
     {/if}
@@ -324,21 +404,38 @@
     .list {
         display: flex;
         align-items: flex-start;
-        gap: 72px;
+        gap: 76px;
+    }
+
+    .list {
+        --track: 56px;
+        --tracks: 4;
+    }
+
+    .list.long {
+        --track: 64px;
+    }
+
+    .list :global(.grid) {
+        display: grid;
+        grid-template-columns: repeat(var(--tracks), var(--track));
+        justify-content: space-between;
     }
 
     .list > section {
+        position: relative;
+        z-index: 0;
         flex: 1 1 0;
         min-width: 0;
     }
 
-    .open {
+    .room {
         padding-bottom: 260px;
     }
 
     .views {
         display: flex;
-        margin: 0 -10px 8px;
+        margin: 24px -10px 0;
     }
 
     .view {
@@ -346,64 +443,104 @@
         white-space: nowrap;
     }
 
+    .days-head,
     .day {
-        scroll-margin-top: 60px;
-        padding-bottom: 24px;
+        width: 100%;
+        align-items: center;
+        text-align: left;
+        white-space: nowrap;
     }
 
-    h2 {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 12px;
-        margin: 0 0 6px;
-        font: 500 13px/20px var(--ui);
+    .days-head {
+        height: 32px;
+        font: 500 13px/18px var(--ui);
         color: var(--muted);
     }
 
-    h2 span {
+    .day {
+        position: relative;
+        height: 44px;
+        scroll-margin-top: 52px;
+        font: 500 17px/24px var(--mono);
         font-variant-numeric: tabular-nums;
+        letter-spacing: -0.05em;
+        color: var(--muted);
+    }
+
+    .day::before,
+    .cell::before {
+        content: "";
+        position: absolute;
+        inset: 0 -14px 0 -10px;
+        z-index: -1;
+        border-radius: 10px;
+    }
+
+    .day .date {
+        font: 500 13px/18px var(--ui);
+        letter-spacing: 0;
+    }
+
+    .day.open .date {
+        font-weight: 600;
+        color: var(--ink);
+    }
+
+    .mean {
+        color: var(--ink);
     }
 
     .cells {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
-        margin-inline: -10px;
-    }
-
-    .cells.long {
-        grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+        padding-bottom: 20px;
     }
 
     .cell {
+        position: relative;
         display: flex;
         height: 40px;
         align-items: center;
-        padding: 0 10px;
-        border-radius: 10px;
-        font: 500 16px/1 var(--mono);
+        font: 500 17px/1 var(--mono);
         font-variant-numeric: tabular-nums;
-        letter-spacing: -0.04em;
+        letter-spacing: -0.05em;
         white-space: nowrap;
         scroll-margin-block: 60px 24px;
     }
 
-    .cell.on {
+    .long .cell,
+    .long .day {
+        font-size: 15px;
+    }
+
+    @media (max-width: 389px) {
+        .long .cell,
+        .long .day {
+            font-size: 14px;
+        }
+    }
+
+    .cell.on::before {
         background: var(--hover);
     }
 
-    .cell.best {
+    .best {
         color: var(--best);
-        font-weight: 700;
+        font-weight: 600;
     }
 
-    .cell:focus-visible {
+    .cell:focus-visible,
+    .day:focus-visible {
+        outline: none;
+    }
+
+    .cell:focus-visible::before,
+    .day:focus-visible::before {
+        outline: 2px solid var(--focus);
         outline-offset: -2px;
     }
 
     .cell svg {
         flex: none;
-        margin-left: 11px;
+        margin-left: 8px;
         color: var(--star);
     }
 
@@ -529,7 +666,7 @@
         width: auto;
         flex: 0 0 340px;
         gap: 20px;
-        padding: 12px 0 0;
+        padding: 32px 0 0;
         transform: none;
         border-radius: 0;
         border: 0;
@@ -538,40 +675,60 @@
         animation: none;
     }
 
-    .side .detail-main {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 20px;
-    }
-
-    .side .detail-time {
-        margin-left: -4px;
-        font-size: 64px;
-        line-height: 72px;
-    }
-
-    .side .detail-time.long {
-        font-size: 48px;
-    }
-
-    .side .buttons {
-        gap: 4px;
-        margin: 0 0 0 -10px;
-    }
-
     .side .scramble {
         font-size: 17px;
+        line-height: 28px;
+    }
+
+    .side .averages {
+        display: grid;
+        grid-template-columns: repeat(4, var(--track));
+        justify-content: space-between;
+        margin: 0;
+    }
+
+    .side .averages > * {
+        display: grid;
+        gap: 3px;
+        padding: 0;
+        text-align: left;
+    }
+
+    .side .averages b {
+        font-size: 17px;
+        line-height: 24px;
+        letter-spacing: -0.05em;
     }
 
     @media (hover: hover) and (pointer: fine) {
         .cell {
             height: 36px;
         }
+
+        .day:hover::before,
+        .cell:hover::before {
+            background: var(--hover);
+        }
     }
 
     @media (min-width: 601px) {
-        h2 {
-            justify-content: flex-start;
+        .list {
+            --tracks: 7;
+        }
+
+        .days-head > :nth-child(2),
+        .day > :nth-child(2) {
+            grid-column: 3;
+        }
+
+        .days-head > :nth-child(3),
+        .day > :nth-child(3) {
+            grid-column: 5;
+        }
+
+        .days-head > :nth-child(4),
+        .day > :nth-child(4) {
+            grid-column: 7;
         }
     }
 

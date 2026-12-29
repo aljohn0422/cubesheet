@@ -6,17 +6,18 @@ import {
     axisLabel,
     bestRow,
     clockLabel,
+    currentForm,
     dateLabel,
     dayLabel,
-    daySums,
     deviation,
     goals,
-    groupByDay,
     histogram,
     history,
     mean,
+    pastRecords,
     periodLabel,
     periods,
+    practiceDays,
     shareUnder,
     shortDate,
     signedSeconds,
@@ -116,12 +117,18 @@ describe("arrange", () => {
 });
 
 describe("dates", () => {
-    const now = at(3, 2, 1);
+    const now = at(3, 2, 9);
 
-    it("names today and yesterday by calendar day", () => {
-        expect(dayLabel(at(3, 2, 0), now)).toBe("今天");
+    it("starts a day of practice at four in the morning", () => {
+        expect(dayLabel(at(3, 2, 4), now)).toBe("今天");
+        expect(dayLabel(at(3, 2, 3), now)).toBe("昨天");
         expect(dayLabel(at(3, 1, 23), now)).toBe("昨天");
-        expect(dayLabel(at(2, 28), now)).toBe("2 月 28 日");
+        expect(dayLabel(at(3, 1, 23), at(3, 2, 1))).toBe("今天");
+        expect(dayLabel(at(3, 1, 3), now)).toBe("2/28");
+    });
+
+    it("has no date for solves imported without one", () => {
+        expect([dayLabel(5, now), dateLabel(5, now), shortDate(5, now), clockLabel(5)]).toEqual(["—", "—", "—", ""]);
     });
 
     it("adds the year only for other years", () => {
@@ -134,12 +141,57 @@ describe("dates", () => {
         expect(clockLabel(new Date(2026, 0, 1, 9, 5).getTime())).toBe("9:05");
     });
 
-    it("groups neighbouring solves of one day", () => {
-        const rows = history([solve(1000, at(3, 1)), solve(1000, at(3, 2, 0)), solve(1000, at(3, 2, 1))]);
-        expect(groupByDay(arrange(rows, "all", "newest"), now).map((g) => [g.title, g.rows.length])).toEqual([
-            ["今天", 2],
-            ["昨天", 1],
+    it("sums each day of practice, newest first, DNFs in the count only", () => {
+        const rows = history([
+            solve(8000, 1),
+            solve(9000, at(3, 1, 23)),
+            solve(11000, at(3, 2, 1)),
+            solve(1000, at(3, 2, 5), { penalty: "DNF" }),
+            solve(12000, at(3, 2, 6)),
+            solve(1000, at(3, 4), { penalty: "DNF" }),
         ]);
+        expect(practiceDays(rows, now).map((d) => [d.title, d.mean, d.best, d.finished, d.rows.map((r) => r.number)])).toEqual([
+            ["3/4", null, null, 0, [6]],
+            ["今天", 12000, 12000, 1, [5, 4]],
+            ["昨天", 10000, 9000, 2, [3, 2]],
+            ["—", 8000, 8000, 1, [1]],
+        ]);
+    });
+});
+
+describe("pastRecords", () => {
+    const early = Array.from({ length: 12 }, (_, i) => solve(20000 - i * 100, at(1, 1) + i));
+
+    it("lists one record a day, after the first twelve solves", () => {
+        const rows = history([...early, solve(18000, at(1, 2)), solve(17000, at(1, 2, 13)), solve(17500, at(1, 3)), solve(16500, at(1, 4))]);
+        expect(pastRecords(rows, 1).map((p) => [p.value, p.gain])).toEqual([[16500, 500], [17000, null]]);
+        expect(pastRecords(rows, 5)[0].value).toBe(bestRow(rows, (r) => r.ao5)?.ao5);
+    });
+
+    it("always has the standing record", () => {
+        expect(pastRecords(history(early), 1)).toMatchObject([{ value: 18900, gain: null }]);
+        expect(pastRecords(history(early), 100)).toEqual([]);
+    });
+});
+
+describe("currentForm", () => {
+    const day = 24 * 60 * 60 * 1000;
+    const run = (count: number, perDay: number) => history(Array.from({ length: count }, (_, i) => solve(30000 - i * 10, at(1, 1) + Math.floor(i / perDay) * day + (i % perDay))));
+
+    it("uses ao5, then ao12, then ao100 from 200 solves", () => {
+        expect(currentForm(run(4, 9))).toBeNull();
+        expect([5, 12, 199, 200].map((n) => currentForm(run(n, 50))?.n)).toEqual([5, 12, 12, 100]);
+        expect(currentForm(run(200, 50))?.line).toHaveLength(101);
+    });
+
+    it("compares with a month ago, and never with the same solves", () => {
+        const rows = run(1000, 20);
+        const last = rows[999].solve.createdAt;
+        const form = currentForm(rows)!;
+        expect(last - form.earlier!.at).toBeGreaterThanOrEqual(30 * day);
+        expect(last - form.earlier!.at).toBeLessThan(31 * day);
+        expect(currentForm(run(300, 100))!.earlier!.value).toBe(rollingAverage(run(300, 100).map((r) => r.result), 100)[99]);
+        expect(currentForm(run(110, 50))!.earlier).toBeNull();
     });
 });
 
@@ -169,6 +221,8 @@ describe("periods", () => {
         expect(periods(rows, 0, 9).list[0]).toMatchObject({ count: 2, mean: 10000 });
         expect(mean(["DNF"])).toBeNull();
         expect(periods([], 0, 9).list).toEqual([]);
+        expect(periods(history([solve(9000, 1), solve(10000, at(1, 1))]), 0, 9).list).toHaveLength(1);
+        expect(periods(history([solve(9000, 1)]), 0, 9).list).toEqual([]);
     });
 });
 
@@ -203,13 +257,6 @@ describe("chart scales", () => {
 });
 
 describe("practice", () => {
-    it("sums a whole day, DNFs in the count only", () => {
-        const now = at(3, 2, 13);
-        const sums = daySums(history([solve(9000, at(3, 1)), solve(10000, at(3, 2)), solve(1, at(3, 2), { penalty: "DNF" })]), now);
-        expect(sums.get("今天")).toEqual({ count: 2, mean: 10000 });
-        expect(sums.get("昨天")).toEqual({ count: 1, mean: 9000 });
-    });
-
     it("rolls the share under a goal over 100 solves, a DNF counting as a miss", () => {
         const rows = history(Array.from({ length: 150 }, (_, i) => solve(i < 100 ? 20000 : 10000, at(1, 1) + i, i === 149 ? { penalty: "DNF" } : {})));
         const share = shareUnder(rows, 15000);

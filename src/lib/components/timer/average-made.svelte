@@ -118,12 +118,6 @@
     }
 
     @media (min-width: 1040px) {
-        .time {
-            margin-left: -4px;
-            font-size: 48px;
-            line-height: 56px;
-        }
-
         ol {
             max-height: calc(100dvh - 240px);
         }

@@ -1,5 +1,5 @@
-import type { Solve } from "./schema";
-import { formatDay, formatResult, formatSolve, result, rollingAverage, trimmedIndexes, type Result } from "./stats";
+import { isDated, type Solve } from "./schema";
+import { bestSingle, formatDay, formatResult, formatSolve, RECORDS_AFTER, result, rollingAverage, trimmedIndexes, type Result } from "./stats";
 
 export interface Row {
     solve: Solve;
@@ -16,6 +16,17 @@ export type AverageSize = (typeof AVERAGE_SIZES)[number];
 export function averageOf(row: Row, n: AverageSize): Result | null {
     if (n === 5) return row.ao5;
     return n === 12 ? row.ao12 : row.ao100;
+}
+
+export type RecordSize = 1 | AverageSize;
+export const RECORD_SIZES: readonly RecordSize[] = [1, ...AVERAGE_SIZES];
+
+export function valueOf(row: Row, n: RecordSize): Result | null {
+    return n === 1 ? row.result : averageOf(row, n);
+}
+
+export function sizeName(n: RecordSize): string {
+    return n === 1 ? "單次" : `ao${n}`;
 }
 
 export function isTime(r: Result | null): r is number {
@@ -40,6 +51,57 @@ export function bestRow(rows: readonly Row[], of: (row: Row) => Result | null): 
         fastest = value;
     }
     return best;
+}
+
+export interface PastRecord {
+    row: Row;
+    value: number;
+    gain: number | null;
+}
+
+export function pastRecords(rows: readonly Row[], n: RecordSize): PastRecord[] {
+    const past: PastRecord[] = [];
+    let fastest = Infinity;
+    let latest: PastRecord | null = null;
+    for (const row of rows) {
+        const value = valueOf(row, n);
+        if (!isTime(value) || value >= fastest) continue;
+        fastest = value;
+        latest = { row, value, gain: null };
+        if (row.number <= RECORDS_AFTER) continue;
+        if (past.length && daySlot(past[past.length - 1].row) === daySlot(row)) past.pop();
+        past.push(latest);
+    }
+    if (!past.length && latest) past.push(latest);
+    return past.map((p, i) => ({ ...p, gain: i ? past[i - 1].value - p.value : null })).reverse();
+}
+
+const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
+const APART = 100;
+
+export interface Form {
+    n: AverageSize;
+    value: Result;
+    line: (Result | null)[];
+    from: number;
+    earlier: { at: number; value: number } | null;
+}
+
+export function currentForm(rows: readonly Row[]): Form | null {
+    const n = rows.length >= 2 * APART ? 100 : rows.length >= 12 ? 12 : 5;
+    const last = rows.at(-1);
+    const value = last ? averageOf(last, n) : null;
+    if (!last || value === null) return null;
+    const apart = rows.slice(n - 1, Math.max(0, rows.length - APART)).filter((row) => isDated(row.solve.createdAt) && isTime(averageOf(row, n)));
+    const row = apart.findLast((r) => r.solve.createdAt <= last.solve.createdAt - MONTH_MS) ?? apart[0];
+    const before = row ? averageOf(row, n) : null;
+    return {
+        n,
+        value,
+        line: rows.slice(n - 1).map((r) => averageOf(r, n)),
+        from: rows[n - 1].solve.createdAt,
+        earlier: row && isTime(before) ? { at: row.solve.createdAt, value: before } : null,
+    };
 }
 
 export interface Look {
@@ -73,6 +135,10 @@ export function averageText(view: AverageView): string {
     return [`ao${view.n}: ${formatResult(view.value)}`, formatDay(view.made[view.made.length - 1].row.solve.createdAt), "", ...lines].join("\n");
 }
 
+export function singleText(row: Row): string {
+    return [`單次: ${formatSolve(row.solve)}`, formatDay(row.solve.createdAt), "", row.solve.scramble].join("\n").trimEnd();
+}
+
 export type Filter = "all" | "favorite" | "penalty";
 
 export function matches(row: Row, filter: Filter): boolean {
@@ -100,49 +166,82 @@ export function arrange(rows: readonly Row[], filter: Filter, order: Order, held
     });
 }
 
+const NO_DATE = "—";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-function dayNumber(date: Date): number {
-    return Math.round(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY_MS);
+const DAY_STARTS_AT = 4;
+
+function practiceDate(at: number): Date {
+    const d = new Date(at);
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getHours() < DAY_STARTS_AT ? 1 : 0));
+}
+
+function dayNumber(at: number): number {
+    const d = practiceDate(at);
+    return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY_MS);
+}
+
+function daySlot(row: Row): number {
+    return isDated(row.solve.createdAt) ? dayNumber(row.solve.createdAt) : 0;
 }
 
 export function dateLabel(at: number | Date, now = Date.now()): string {
+    if (!isDated(Number(at))) return NO_DATE;
     const d = new Date(at);
     const day = `${d.getMonth() + 1} 月 ${d.getDate()} 日`;
     return d.getFullYear() === new Date(now).getFullYear() ? day : `${d.getFullYear()} 年 ${day}`;
 }
 
-export function dayLabel(at: number | Date, now = Date.now()): string {
-    const ago = dayNumber(new Date(now)) - dayNumber(new Date(at));
+export function dayLabel(at: number, now = Date.now()): string {
+    if (!isDated(at)) return NO_DATE;
+    const ago = dayNumber(now) - dayNumber(at);
     if (ago === 0) return "今天";
-    return ago === 1 ? "昨天" : dateLabel(at, now);
+    return ago === 1 ? "昨天" : shortDate(practiceDate(at), now);
 }
 
 export function shortDate(at: number | Date, now = Date.now()): string {
+    if (!isDated(Number(at))) return NO_DATE;
     const d = new Date(at);
     const day = `${d.getMonth() + 1}/${d.getDate()}`;
     return d.getFullYear() === new Date(now).getFullYear() ? day : `${d.getFullYear()}/${day}`;
 }
 
 export function clockLabel(at: number): string {
+    if (!isDated(at)) return "";
     const d = new Date(at);
     return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
-export interface DayGroup {
+export interface Day {
+    slot: number;
     title: string;
     rows: Row[];
+    mean: number | null;
+    best: number | null;
+    finished: number;
 }
 
-export function groupByDay(rows: readonly Row[], now = Date.now()): DayGroup[] {
-    const groups: DayGroup[] = [];
+export function practiceDays(rows: readonly Row[], now = Date.now()): Day[] {
+    const bySlot = new Map<number, Row[]>();
     for (const row of rows) {
-        const title = dayLabel(row.solve.createdAt, now);
-        const last = groups.at(-1);
-        if (last?.title === title) last.rows.push(row);
-        else groups.push({ title, rows: [row] });
+        const slot = daySlot(row);
+        const inSlot = bySlot.get(slot);
+        if (inSlot) inSlot.push(row);
+        else bySlot.set(slot, [row]);
     }
-    return groups;
+    return [...bySlot]
+        .sort((a, b) => b[0] - a[0])
+        .map(([slot, inSlot]) => {
+            const results = inSlot.map((row) => row.result);
+            return {
+                slot,
+                title: dayLabel(inSlot[0].solve.createdAt, now),
+                rows: [...inSlot].reverse(),
+                mean: mean(results),
+                best: bestSingle(results),
+                finished: results.filter(isTime).length,
+            };
+        });
 }
 
 export const UNITS = ["day", "week", "month"] as const;
@@ -157,9 +256,9 @@ export interface Period {
 }
 
 function slotOf(at: number, unit: Unit): number {
-    const d = new Date(at);
+    const d = practiceDate(at);
     if (unit === "month") return d.getFullYear() * 12 + d.getMonth();
-    return unit === "day" ? dayNumber(d) : Math.floor((dayNumber(d) + 3) / 7);
+    return unit === "day" ? dayNumber(at) : Math.floor((dayNumber(at) + 3) / 7);
 }
 
 function slotStart(slot: number, unit: Unit): Date {
@@ -174,7 +273,9 @@ export function mean(results: readonly Result[]): number | null {
     return Math.round(times.reduce((a, b) => a + b, 0) / times.length / 10) * 10;
 }
 
-export function periods(rows: readonly Row[], from: number, maxSlots: number): { unit: Unit; list: Period[] } {
+export function periods(all: readonly Row[], since: number, maxSlots: number): { unit: Unit; list: Period[] } {
+    const rows = all.filter((row) => isDated(row.solve.createdAt));
+    const from = Math.max(0, since - (all.length - rows.length));
     if (from >= rows.length) return { unit: "day", list: [] };
     const span = (u: Unit) => slotOf(rows[rows.length - 1].solve.createdAt, u) - slotOf(rows[from].solve.createdAt, u) + 1;
     const unit = UNITS.find((u) => span(u) <= maxSlots) ?? "month";
@@ -245,17 +346,6 @@ export function deviation(times: readonly number[]): number | null {
     return Math.sqrt(times.reduce((sum, t) => sum + (t - middle) ** 2, 0) / (times.length - 1));
 }
 
-export function daySums(rows: readonly Row[], now = Date.now()): Map<string, { count: number; mean: number | null }> {
-    const days = new Map<string, Result[]>();
-    for (const row of rows) {
-        const title = dayLabel(row.solve.createdAt, now);
-        const results = days.get(title);
-        if (results) results.push(row.result);
-        else days.set(title, [row.result]);
-    }
-    return new Map([...days].map(([title, results]) => [title, { count: results.length, mean: mean(results) }]));
-}
-
 export const SHARE_WINDOW = 100;
 
 export function shareUnder(rows: readonly Row[], under: number): { row: Row; percent: number }[] {
@@ -285,7 +375,8 @@ const REST_MS = 30 * 60 * 1000;
 export const WARM_GROUP = 5;
 const WARM_SOLVES = 25;
 
-export function warmUp(rows: readonly Row[]): { sittings: number; offsets: number[] } {
+export function warmUp(all: readonly Row[]): { sittings: number; offsets: number[] } {
+    const rows = all.filter((row) => isDated(row.solve.createdAt));
     const sittings: number[][] = [];
     rows.forEach((row, i) => {
         if (i === 0 || row.solve.createdAt - rows[i - 1].solve.createdAt >= REST_MS) sittings.push([]);

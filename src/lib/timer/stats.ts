@@ -1,4 +1,4 @@
-import type { Penalty, Solve } from "./schema";
+import { isDated, type Penalty, type Solve } from "./schema";
 
 export type Result = number | "DNF";
 
@@ -132,7 +132,8 @@ export function averageTarget(results: readonly Result[], n: number, best: numbe
     return withinShown(low);
 }
 
-const RECORDS_AFTER = 12;
+export const RECORDS_AFTER = 12;
+const STRAY = 0.5;
 
 export interface Records {
     single: number | null;
@@ -147,7 +148,7 @@ export function newRecords(results: readonly Result[], bestAo5: AverageWindow | 
     const before = bestSingle(results.slice(0, -1));
     const isNew = (best: AverageWindow | null) => best !== null && best.previous !== null && best.end === results.length;
     return {
-        single: typeof last === "number" && before !== null && last < before ? before - last : null,
+        single: typeof last === "number" && before !== null && last < before && last >= before * STRAY ? before - last : null,
         averages: [isNew(bestAo5) ? "ao5" : "", isNew(bestAo12) ? "ao12" : ""].filter(Boolean),
     };
 }
@@ -192,6 +193,7 @@ export function formatMs(ms: number): string {
 }
 
 export function formatDay(at: number): string {
+    if (!isDated(at)) return "";
     const d = new Date(at);
     return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
 }

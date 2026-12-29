@@ -6,6 +6,8 @@ export type Show = (typeof SHOWS)[number];
 export const RANGES = [50, 100, "all"] as const;
 export type Range = (typeof RANGES)[number];
 
+export type OpenDay = "latest" | "none" | number;
+
 export interface Place {
     view: "list" | "chart";
     show: Show;
@@ -13,11 +15,13 @@ export interface Place {
     average: AverageSize;
     goal: number | null;
     solve: string | null;
+    day: OpenDay;
 }
 
 export function readPlace(search: string): Place {
     const q = new URLSearchParams(search);
     const goal = Number(q.get("goal"));
+    const day = q.get("day");
     return {
         view: q.get("view") === "chart" ? "chart" : "list",
         show: SHOWS.find((s) => s === q.get("show")) ?? "newest",
@@ -25,6 +29,7 @@ export function readPlace(search: string): Place {
         average: AVERAGE_SIZES.find((n) => String(n) === q.get("average")) ?? 12,
         goal: Number.isInteger(goal) && goal > 0 && goal < 3600 ? goal * 1000 : null,
         solve: q.get("solve") || null,
+        day: day === "none" ? "none" : day && /^\d+$/.test(day) ? Number(day) : "latest",
     };
 }
 
@@ -36,6 +41,7 @@ export function placeSearch(place: Place): string {
     if (place.average !== 12) q.set("average", String(place.average));
     if (place.goal !== null) q.set("goal", String(place.goal / 1000));
     if (place.solve) q.set("solve", place.solve);
+    if (place.day !== "latest") q.set("day", String(place.day));
     const text = q.toString();
     return text && `?${text}`;
 }

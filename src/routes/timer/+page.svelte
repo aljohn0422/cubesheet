@@ -1,7 +1,3 @@
-<script module lang="ts">
-    let lastShown: string | null = null;
-</script>
-
 <script lang="ts">
     import { beforeNavigate } from "$app/navigation";
     import { onMount } from "svelte";
@@ -15,7 +11,7 @@
     import { solveKey } from "$lib/timer/keys";
     import { tap } from "$lib/timer/haptics";
     import { elapsed, HOLD_MS, REST, step, type Input, type Phase } from "$lib/timer/machine";
-    import { tabScramble } from "$lib/timer/pending";
+    import { tabScramble, tabShown } from "$lib/timer/pending";
     import { ScrambleQueue } from "$lib/scrambles";
     import type { Solve } from "$lib/timer/schema";
     import {
@@ -44,7 +40,8 @@
 
     let phase = $state<Phase>(REST);
     let now = $state(0);
-    let shownId = $state<string | null>(lastShown);
+    let shownId = $state<string | null>(tabShown.read());
+    $effect(() => tabShown.write(shownId));
 
     let scramble = $state<string | null>(null);
     let scrambleFailed = $state(false);
@@ -127,7 +124,6 @@
         else nextScramble();
         return () => {
             scrambleTurn++;
-            lastShown = shownId;
         };
     });
 
@@ -247,6 +243,7 @@
         e.preventDefault();
         if (e.repeat) return;
         touchHold = false;
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
         feed({ type: "press", at: e.timeStamp });
     }
 
@@ -740,7 +737,8 @@
     }
 
     .scramble-text {
-        max-width: 880px;
+        max-width: 26em;
+        min-height: 3.2em;
         margin: 0;
         padding: 0;
         text-align: center;
@@ -897,7 +895,9 @@
         }
 
         .scramble-text {
-            font-size: 15px;
+            min-height: 4.65em;
+            font-size: clamp(17px, 5.1vw, 20px);
+            line-height: 1.55;
         }
 
         .actions:not(.undo),
@@ -1139,6 +1139,12 @@
         }
     }
 
+    @media (min-width: 601px) and (min-height: 700px) and (pointer: coarse) {
+        .scramble-text {
+            font-size: clamp(24px, 3.9vw, 32px);
+        }
+    }
+
     @media (min-width: 601px) and (max-height: 500px) {
         .scramble {
             flex-direction: row;
@@ -1147,6 +1153,8 @@
         }
 
         .scramble-text {
+            max-width: 880px;
+            min-height: 0;
             font-size: 15px;
         }
 

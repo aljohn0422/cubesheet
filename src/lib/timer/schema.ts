@@ -34,6 +34,12 @@ export type SolveEdit = Partial<Pick<Solve, "penalty" | "favorite">>;
 export const MAX_TIME_MS = 24 * 60 * 60 * 1000;
 export const MAX_NAME_LENGTH = 40;
 
+const UNDATED_BEFORE = 24 * 60 * 60 * 1000;
+
+export function isDated(at: number): boolean {
+    return at >= UNDATED_BEFORE;
+}
+
 export function newId(): string {
     if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
     return uuidFromBytes(crypto.getRandomValues(new Uint8Array(16)));

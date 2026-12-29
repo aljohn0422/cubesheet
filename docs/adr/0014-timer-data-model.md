@@ -31,12 +31,13 @@ The 計時器 page records solves. Today they stay on one device, but the record
 - Device-only settings (the chosen session, light or dark, what each swipe does) are not records. They live in localStorage under `cubesheet.timer.prefs` and never sync.
 - A failed save keeps its records pending and sends them again with the next save. `saveFailed` turns on when a save fails and off only when nothing is pending, so a later success cannot hide an earlier loss. Records still pending when the page closes are lost.
 - If IndexedDB cannot be opened or read, `openTimerStore` falls back to a `MemoryRepository`: the timer works, nothing is kept, and the page says so.
-- The scramble on screen is kept in sessionStorage until it is solved or skipped. Otherwise a visit to the results page would replace it, and a cube already scrambled would be saved under the wrong scramble. Deleting the solve just made brings its scramble back, so an accidental start does not cost the scramble already on the cube; 復原 returns to the next one. Once a scramble is skipped by hand, a delete no longer changes it. The last skipped scramble can be brought back until the next solve is ready.
+- The scramble on screen is kept in sessionStorage until it is solved or skipped. Otherwise a visit to the results page would replace it, and a cube already scrambled would be saved under the wrong scramble. The id of the solve on screen is kept there too, so a reload does not turn the last time into 0.00. Deleting the solve just made brings its scramble back, so an accidental start does not cost the scramble already on the cube; 復原 returns to the next one. Once a scramble is skipped by hand, a delete no longer changes it. The last skipped scramble can be brought back until the next solve is ready.
 - Reading and writing the prefs never throws; blocked or full localStorage means default prefs.
 
 ### Backup and import
 - 備份 (`$lib/timer/transfer.ts`) is one JSON file with every live session and solve, marked `app: "cubesheet-timer"` and `format: 1`. Deleted records are left out.
 - 匯入 reads that file or a csTimer export. From csTimer it takes the 3×3 sessions (`333`, `333oh`, `333ni`, `333ft`, `333o`), with time, penalty, scramble and date; comments and splits are dropped. Other events are counted and skipped.
+- csTimer sessions from before it kept dates have none. Their solves are stamped from 1 ms after the epoch, in order, instead of with the time of the import, which would have shown years of solves as today. `isDated` treats the first day of 1970 as no date; the page shows a dash and leaves them out of the per-day charts.
 - An import only adds. A record already here stays unless the file has a newer version. A record deleted here comes back, as a newer version: a backup is what people reach for after deleting by mistake. This differs from `newerOf`, which a sync should still use.
 - Ids of csTimer solves are hashed from the date, time and scramble, so the same or a longer export can be imported again without doubles.
 - Records are written 1,000 at a time and shown only once all are stored. Chrome needs 13 to 40 s for 50,000 records, and a page closed before the end would have lost what it already showed. An import cut short is completed by running it again.
@@ -44,11 +45,17 @@ The 計時器 page records solves. Today they stay on one device, but the record
 - An empty 練習 session is removed when an import brings solves, so a new device does not end up with a spare one.
 - With solves stored, the page asks the browser to keep its storage (`navigator.storage.persist`). Safari can still clear a site that has not been opened for a while, so the backup file is the real safeguard.
 
+### Sample solves on test sites
+- A Vercel preview opens the timer with two sessions of made-up solves (`$lib/timer/samples.ts`), because an empty timer hides most of what a change should be checked against. `vite.config.ts` turns `VERCEL_ENV === "preview"` into a build constant, so the production build does not contain the samples at all.
+- They come once per browser and preview address, in sessions of their own (示範 雙手, 示範 單手) beside any solves already there, and the first one is opened. A tester who deletes them does not get them again. Every preview address has its own storage, apart from the real site.
+- To see them locally: `VERCEL_ENV=preview npm run dev`.
+
 ### Stats
 - `result` is the raw time plus 2 s for +2, or DNF. ao5 and ao12 drop 5% from each end, rounded up (one each), as csTimer and the WCA do; a DNF counts as the worst. A DNF left after trimming makes the average DNF.
 - A single is cut to hundredths before anything is worked out from it, and averages are rounded to the nearest hundredth, as the WCA and csTimer do. Averaging the raw milliseconds could differ by 0.01 from the times on screen. The raw milliseconds stay in the record.
 - The results page derives everything from the solves on each change (`$lib/timer/history.ts`): rolling averages, filters, days, bins, the share under a goal and the warm-up curve. Nothing derived is stored, so a penalty or a delete can never leave a stale average.
 - The timer and the results page share one open store (`sharedTimerStore`), so a solve whose save is still pending is on both.
+- A day of practice starts at 04:00 local time (`practiceDate`), so solves after midnight belong to the evening before. Records, day rows and the per-day chart share it.
 - ao100 is rolled along a sorted window (`rollingAverage`) instead of sorting each hundred again, because it is worked out for every solve on each change and an import can bring 50,000.
 - Standard deviation is the sample one (n − 1) over the finished solves.
 
