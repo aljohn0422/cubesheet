@@ -29,6 +29,7 @@
         singleTarget,
         trimmedIndexes,
     } from "$lib/timer/stats";
+    import { slid, swipeOf, type Swipe } from "$lib/timer/swipe";
     import { sharedTimerStore } from "$lib/timer/shared";
     import type { TimerStore } from "$lib/timer/store.svelte";
     import "$lib/timer/theme.css";
@@ -91,13 +92,27 @@
         scrambleFailed = false;
     }
 
-    let lastDone: { id: string; scramble: string } | null = null;
-    let displaced: { id: string; next: string | null } | null = null;
+    type Done = { id: string; scramble: string } | null;
+    type Displaced = { id: string; next: string | null } | null;
+    let lastDone: Done = null;
+    let displaced: Displaced = null;
+
+    let skipped = $state.raw<{ scramble: string; done: Done; displaced: Displaced } | null>(null);
 
     function skipScramble() {
+        if (!scramble) return;
+        skipped = { scramble, done: lastDone, displaced };
         lastDone = null;
         displaced = null;
         nextScramble();
+    }
+
+    function undoSkip() {
+        if (!skipped) return;
+        showScramble(skipped.scramble);
+        lastDone = skipped.done;
+        displaced = skipped.displaced;
+        skipped = null;
     }
 
     const theme = timerTheme(() => store);
@@ -151,10 +166,10 @@
 
     function feed(input: Input) {
         if (!store) return;
-        if (input.type === "press") undoId = null;
         const was = phase.name;
         const next = step(phase, input);
         phase = next.phase;
+        if (phase.name === "ready" || phase.name === "running") undoId = skipped = null;
         if (was === "holding" && next.phase.name === "ready" && touchHold) tap();
         if (next.finished !== undefined) {
             const solve = store.addSolve(scramble ?? "", next.finished);
@@ -244,8 +259,70 @@
 
     let touchHold = false;
 
+    type Slide = { id: number; from: "surface" | "button" | "sheet"; x: number; y: number; at: number; moved: boolean; swipe: Swipe | null };
+    let slide = $state<Slide | null>(null);
+    let narrow = $state(false);
+
+    function slideDown(e: PointerEvent, from: Slide["from"]) {
+        const free = !slide && e.pointerType === "touch" && phase.name === "rest" && !menuOpen && e.timeStamp >= keysFrom;
+        slide = free ? { id: e.pointerId, from, x: e.clientX, y: e.clientY, at: e.timeStamp, moved: false, swipe: null } : null;
+    }
+
+    function slideMove(e: PointerEvent) {
+        if (!slide || e.pointerId !== slide.id) return;
+        const dx = e.clientX - slide.x;
+        const dy = e.clientY - slide.y;
+        if (!slide.moved) {
+            if (slide.from === "surface" && (phase.name !== "holding" || e.timeStamp - slide.at >= HOLD_MS)) {
+                slide = null;
+                return;
+            }
+            if (!slid(dx, dy)) return;
+            slide.moved = true;
+            feed({ type: "cancel" });
+        }
+        slide.swipe = swipeOf(dx, dy);
+    }
+
+    function slideUp(e: PointerEvent) {
+        if (!slide || e.pointerId !== slide.id) return;
+        const { from, swipe } = slide;
+        slide = null;
+        if (!swipe || phase.name !== "rest") return;
+        if (from === "sheet") {
+            if (swipe === "down") closeSheet();
+        } else if (swipeLabels[swipe]) {
+            swipeActions[swipe]();
+        }
+    }
+
+    const swipeActions: Record<Swipe, () => void> = {
+        up: openSheet,
+        left: skipScramble,
+        right: () => shown && store?.togglePenalty(shown.id, shown.penalty === "OK" ? "+2" : "DNF"),
+        down: () => shown && deleteSolve(shown.id),
+    };
+
+    const PENALTY_LABEL = { OK: "+2", "+2": "DNF", DNF: "取消 DNF" };
+
+    const swipeLabels = $derived<Record<Swipe, string | null>>({
+        up: store && narrow ? "成績" : null,
+        left: scramble ? "換打亂" : null,
+        right: shown ? PENALTY_LABEL[shown.penalty] : null,
+        down: shown ? "刪除" : null,
+    });
+    const sliding = $derived(slide !== null && slide.moved && slide.from !== "sheet");
+
+    function letGo() {
+        slide = null;
+        feed({ type: "cancel" });
+    }
+
     function surfaceDown(e: PointerEvent) {
         if (e.button !== 0 || menuOpen) return;
+        const second = slide?.moved;
+        slideDown(e, "surface");
+        if (second) return;
         touchHold = e.pointerType === "touch" || e.pointerType === "pen";
         try {
             (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -374,8 +451,13 @@
 
     onMount(() => {
         const wide = matchMedia("(min-width: 601px)");
-        wide.addEventListener("change", closeSheet);
-        return () => wide.removeEventListener("change", closeSheet);
+        const changed = () => {
+            narrow = !wide.matches;
+            closeSheet();
+        };
+        changed();
+        wide.addEventListener("change", changed);
+        return () => wide.removeEventListener("change", changed);
     });
 
     const strip = $derived({ ao5: formatResult(store?.stats.ao5 ?? null), ao12: formatResult(store?.stats.ao12 ?? null) });
@@ -385,7 +467,10 @@
 <BarColour dark={theme.dark} />
 
 <svelte:document onvisibilitychange={visibilityChanged} />
-<svelte:window {onkeydown} {onkeyup} onpointerdown={windowDown} onpointerup={(e) => feed({ type: "release", at: e.timeStamp })} onpointercancel={() => feed({ type: "cancel" })} onblur={() => feed({ type: "cancel" })} />
+<svelte:window {onkeydown} {onkeyup} onpointerdown={windowDown} onpointermove={slideMove} onpointerup={(e) => {
+    slideUp(e);
+    feed({ type: "release", at: e.timeStamp });
+}} onpointercancel={letGo} onblur={letGo} />
 
 {#snippet singleCell(kind: AverageKind, solve: Solve | undefined)}
     <td class={kind}>
@@ -404,6 +489,7 @@
     class="timer-page timer-theme"
     class:busy
     class:alone
+    class:sliding
     class:holding={phase.name === "holding"}
     class:ready={phase.name === "ready"}
     class:golden={golden && !alone}
@@ -434,7 +520,7 @@
             <p class="scramble-text muted">打亂載入失敗。<a href="/timer" data-sveltekit-reload class="underline">重新整理</a></p>
         {:else}
             {#if scramble}
-                <button type="button" class="scramble-text copy" aria-label="複製打亂 {scramble}" onclick={copyScramble}>{scramble}</button>
+                <button type="button" class="scramble-text copy" onpointerdown={(e) => slideDown(e, "button")} aria-label="複製打亂 {scramble}" onclick={copyScramble}>{scramble}</button>
             {:else}
                 <p class="scramble-text invisible" aria-busy="true">{PLACEHOLDER_SCRAMBLE}</p>
             {/if}
@@ -444,6 +530,9 @@
                 <RotateCw class="size-4" aria-hidden="true" />
             </button>
             <span class="copied muted" aria-live="polite">{copied ? "已複製" : ""}</span>
+            {#if skipped && !copied}
+                <button type="button" class="text-button strong unskip" aria-label="復原上一個打亂" onclick={undoSkip}>復原</button>
+            {/if}
         </div>
     </section>
 
@@ -458,9 +547,17 @@
         <span class="digits"><BigTime text={display} /></span>
     </div>
 
+    {#if sliding}
+        <div class="swipes" aria-hidden="true">
+            {#each Object.entries(swipeLabels) as [way, label] (way)}
+                {#if label}<span class="swipe {way}" class:on={slide?.swipe === way}>{label}</span>{/if}
+            {/each}
+        </div>
+    {/if}
+
     <p class="record" class:covered={sheetOpen} aria-live="polite">{record}</p>
 
-    <div class="actions" class:below={record !== ""} inert={busy}>
+    <div class="actions" class:undo={undoId && !shown} class:below={record !== ""} inert={busy}>
         {#if undoId && !shown}
             {@render undoButtons()}
         {:else if shown}
@@ -472,7 +569,7 @@
         <StatGrid stats={store?.stats} />
     </div>
 
-    <button type="button" class="strip" aria-haspopup="dialog" aria-label="成績：ao5 {strip.ao5}，ao12 {strip.ao12}" onclick={openSheet} disabled={!store}>
+    <button type="button" class="strip" onpointerdown={(e) => slideDown(e, "button")} aria-haspopup="dialog" aria-label="成績：ao5 {strip.ao5}，ao12 {strip.ao12}" onclick={openSheet} disabled={!store}>
         <span><span class="strip-label">ao5</span> {strip.ao5}</span>
         <span><span class="strip-label">ao12</span> {strip.ao12}</span>
         <span class="muted"><ChevronUp class="size-4" aria-hidden="true" /></span>
@@ -480,7 +577,7 @@
 
     <dialog class="sheet" aria-label="成績" bind:this={sheet} use:closeOnOutsideClick onclose={sheetClosed}>
         <div class="sheet-body">
-            <div class="sheet-top">
+            <div class="sheet-top" role="presentation" onpointerdown={(e) => slideDown(e, "sheet")}>
                 <button type="button" class="tool-button sheet-close" aria-label="收起成績" onclick={closeSheet}>
                     <ChevronDown class="size-5" aria-hidden="true" />
                 </button>
@@ -676,6 +773,74 @@
         white-space: nowrap;
     }
 
+    .unskip {
+        position: absolute;
+        top: 0;
+        left: 100%;
+        white-space: nowrap;
+    }
+
+    .copy,
+    .strip,
+    .sheet-top {
+        touch-action: none;
+    }
+
+    .swipes {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        animation: swipes-in 0.12s ease-out;
+    }
+
+    .swipe {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        padding: 6px 12px;
+        border-radius: 10px;
+        transform: translate(-50%, -50%);
+        font: 500 15px/20px var(--ui);
+        white-space: nowrap;
+        color: var(--muted);
+    }
+
+    .swipe.on {
+        background: var(--ink);
+        color: var(--bg);
+    }
+
+    .swipe.up {
+        margin-top: -72px;
+    }
+
+    .swipe.down {
+        margin-top: 72px;
+    }
+
+    .swipe.left {
+        left: 8px;
+        transform: translateY(-50%);
+    }
+
+    .swipe.right {
+        right: 8px;
+        left: auto;
+        transform: translateY(-50%);
+    }
+
+    .sliding :is(.record, .actions) {
+        opacity: 0;
+        transition-duration: 0.1s;
+    }
+
+    @keyframes swipes-in {
+        from {
+            opacity: 0;
+        }
+    }
+
     .small {
         width: 44px;
         height: 44px;
@@ -793,7 +958,7 @@
             font-size: 15px;
         }
 
-        .actions,
+        .actions:not(.undo),
         .bottom,
         .to-charts {
             display: none;
