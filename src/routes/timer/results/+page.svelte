@@ -19,7 +19,7 @@
     const PAGE = 120;
     const ADDRESS_MS = 300;
     const TABS = [
-        { key: "list", label: "列表" },
+        { key: "list", label: "總覽" },
         { key: "chart", label: "圖表" },
     ] as const;
 
@@ -115,6 +115,7 @@
         forgetDeleted();
         place.solve = null;
         place.goal = null;
+        place.day = "latest";
         limit = PAGE;
     }
 
@@ -217,6 +218,7 @@
                     undoing={deleted.length > 0}
                     bind:show={place.show}
                     bind:solve={place.solve}
+                    bind:day={place.day}
                     bind:limit
                     bind:panelHeight
                 />
@@ -267,7 +269,6 @@
     }
 
     .top {
-        max-width: none;
         display: flex;
         align-items: center;
         justify-content: space-between;

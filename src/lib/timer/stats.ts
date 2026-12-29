@@ -1,4 +1,4 @@
-import type { Penalty, Solve } from "./schema";
+import { isDated, type Penalty, type Solve } from "./schema";
 
 export type Result = number | "DNF";
 
@@ -132,7 +132,7 @@ export function averageTarget(results: readonly Result[], n: number, best: numbe
     return withinShown(low);
 }
 
-const RECORDS_AFTER = 12;
+export const RECORDS_AFTER = 12;
 const STRAY = 0.5;
 
 export interface Records {
@@ -193,6 +193,7 @@ export function formatMs(ms: number): string {
 }
 
 export function formatDay(at: number): string {
+    if (!isDated(at)) return "";
     const d = new Date(at);
     return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
 }

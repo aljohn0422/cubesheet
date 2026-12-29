@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { memoryPrefs } from "./prefs";
 import { MemoryRepository } from "./repository";
-import { newSession, newSolve, parseSession, parseSolve } from "./schema";
+import { isDated, newSession, newSolve, parseSession, parseSolve } from "./schema";
 import { DEFAULT_SESSION_NAME, TimerStore } from "./store.svelte";
 import { backupName, backupText, readTransfer, TransferError } from "./transfer";
 
@@ -181,6 +181,14 @@ describe("csTimer file", () => {
         expect(solves.map((s) => s.timeMs)).toEqual([5000, 6000, 7000, 7000]);
         expect(solves.every((s, i) => i === 0 || s.createdAt > solves[i - 1].createdAt)).toBe(true);
         expect(new Set(solves.map((s) => s.id)).size).toBe(4);
+    });
+
+    it("leaves a session without any dates undated", () => {
+        const { sessions, solves } = readTransfer(csTimer({ session1: [[[0, 5000], "A"], [[0, 6000], "B"]] }), DATE * 1000);
+        expect(solves.map((s) => isDated(s.createdAt))).toEqual([false, false]);
+        expect(solves[1].createdAt).toBeGreaterThan(solves[0].createdAt);
+        expect(sessions[0].createdAt).toBe(DATE * 1000);
+        for (const s of solves) expect(parseSolve(s)).toEqual(s);
     });
 
     it("gives 60,000 solves their own ids", () => {

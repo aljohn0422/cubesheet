@@ -37,6 +37,7 @@ The 計時器 page records solves. Today they stay on one device, but the record
 ### Backup and import
 - 備份 (`$lib/timer/transfer.ts`) is one JSON file with every live session and solve, marked `app: "cubesheet-timer"` and `format: 1`. Deleted records are left out.
 - 匯入 reads that file or a csTimer export. From csTimer it takes the 3×3 sessions (`333`, `333oh`, `333ni`, `333ft`, `333o`), with time, penalty, scramble and date; comments and splits are dropped. Other events are counted and skipped.
+- csTimer sessions from before it kept dates have none. Their solves are stamped from 1 ms after the epoch, in order, instead of with the time of the import, which would have shown years of solves as today. `isDated` treats the first day of 1970 as no date; the page shows a dash and leaves them out of the per-day charts.
 - An import only adds. A record already here stays unless the file has a newer version. A record deleted here comes back, as a newer version: a backup is what people reach for after deleting by mistake. This differs from `newerOf`, which a sync should still use.
 - Ids of csTimer solves are hashed from the date, time and scramble, so the same or a longer export can be imported again without doubles.
 - Records are written 1,000 at a time and shown only once all are stored. Chrome needs 13 to 40 s for 50,000 records, and a page closed before the end would have lost what it already showed. An import cut short is completed by running it again.
@@ -54,6 +55,7 @@ The 計時器 page records solves. Today they stay on one device, but the record
 - A single is cut to hundredths before anything is worked out from it, and averages are rounded to the nearest hundredth, as the WCA and csTimer do. Averaging the raw milliseconds could differ by 0.01 from the times on screen. The raw milliseconds stay in the record.
 - The results page derives everything from the solves on each change (`$lib/timer/history.ts`): rolling averages, filters, days, bins, the share under a goal and the warm-up curve. Nothing derived is stored, so a penalty or a delete can never leave a stale average.
 - The timer and the results page share one open store (`sharedTimerStore`), so a solve whose save is still pending is on both.
+- A day of practice starts at 04:00 local time (`practiceDate`), so solves after midnight belong to the evening before. Records, day rows and the per-day chart share it.
 - ao100 is rolled along a sorted window (`rollingAverage`) instead of sorting each hundred again, because it is worked out for every solve on each change and an import can bring 50,000.
 - Standard deviation is the sample one (n − 1) over the finished solves.
 
