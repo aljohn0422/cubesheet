@@ -297,7 +297,7 @@
     }
 
     const swipes = $derived<Partial<Record<Swipe, { label: string; run: () => void }>>>({
-        up: store && narrow ? { label: "成績", run: openSheet } : undefined,
+        up: store && narrow ? { label: "成績", run: swipeSheetOpen } : undefined,
         right: scramble ? { label: "換打亂", run: skipScramble } : undefined,
         left: shown ? { label: "刪除", run: () => deleteSolve(shown.id) } : undefined,
     });
@@ -420,6 +420,11 @@
         pickedId = null;
         sheet?.showModal();
         sheetOpen = true;
+    }
+
+    function swipeSheetOpen() {
+        openSheet();
+        sheet?.focus();
     }
 
     function closeSheet() {
@@ -565,7 +570,7 @@
         <span class="muted"><ChevronUp class="size-4" aria-hidden="true" /></span>
     </button>
 
-    <dialog class="sheet" aria-label="成績" bind:this={sheet} use:closeOnOutsideClick onclose={sheetClosed}>
+    <dialog class="sheet" tabindex="-1" aria-label="成績" bind:this={sheet} use:closeOnOutsideClick onclose={sheetClosed}>
         <div class="sheet-body">
             <div class="sheet-top" role="presentation" onpointerdown={(e) => slideDown(e, "sheet")}>
                 <button type="button" class="tool-button sheet-close" aria-label="收起成績" onclick={closeSheet}>
@@ -990,6 +995,10 @@
             color: var(--ink);
             box-shadow: 0 -12px 32px var(--shadow);
             animation: sheet-up 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .sheet:focus {
+            outline: none;
         }
 
         .sheet::backdrop {
