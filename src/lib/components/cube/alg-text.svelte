@@ -5,15 +5,25 @@
         alg,
         current,
         mistake = false,
+        hiddenFrom = Infinity,
         onpick,
-    }: { alg: string; current?: number[]; mistake?: boolean; onpick?: (index: number) => void } = $props();
+    }: {
+        alg: string;
+        current?: number[];
+        mistake?: boolean;
+        hiddenFrom?: number;
+        onpick?: (index: number) => void;
+    } = $props();
 
     const LONGEST_UNBROKEN = 8;
 
     const groups = $derived(algGroups(alg));
     const groupClass = ({ bracketed, moves }: AlgGroup) => (bracketed && moves.length <= LONGEST_UNBROKEN ? "alg-group" : "");
 
+    const bracketClass = (index: number) => `alg-bracket ${index < hiddenFrom ? "" : "invisible"}`;
+
     function moveClass(index: number, marked: boolean) {
+        if (index >= hiddenFrom) return "alg-move invisible";
         if (marked) return `alg-move ${mistake ? "text-errata underline decoration-2 underline-offset-4" : "bg-brand"}`;
         return `alg-move ${index < (current?.[0] ?? Infinity) ? "text-fg-2" : ""} ${onpick ? "hover:bg-mute" : ""}`;
     }
@@ -31,7 +41,7 @@
     >{#each groups as group, g}{#if g}{" "}{/if}<span class={groupClass(group)}
             >{#each group.moves as { text, index }, i}{@const opens = group.bracketed && i === 0}{@const closes =
                     group.bracketed && i === group.moves.length - 1}{#if i}{" "}{/if}{#if opens || closes}<span class="whitespace-nowrap"
-                        >{#if opens}<span class="alg-bracket">(</span>{/if}{@render turn(text, index)}{#if closes}<span class="alg-bracket"
+                        >{#if opens}<span class={bracketClass(index)}>(</span>{/if}{@render turn(text, index)}{#if closes}<span class={bracketClass(index)}
                                 >)</span
                             >{/if}</span
                     >{:else}{@render turn(text, index)}{/if}{/each}</span

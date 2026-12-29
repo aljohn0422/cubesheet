@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount, untrack } from "svelte";
-    import { RotateCcw, Volume2, VolumeX } from "lucide-svelte";
+    import { Eye, EyeOff, Lightbulb, RotateCcw, Volume2, VolumeX } from "lucide-svelte";
     import CubeConnector from "./cube-connector.svelte";
     import AlgText from "$lib/components/cube/alg-text.svelte";
     import SpeedPicker from "$lib/components/cube/speed-picker.svelte";
@@ -22,6 +22,7 @@
 
     let cube = $state<LiveCube>();
     let shown = $state.raw(read());
+    let hinted = $state(false);
 
     function read() {
         const [undo] = practice.undo;
@@ -35,12 +36,18 @@
     }
 
     const connected = $derived(smartCube.status === "connected");
+    const guided = $derived(!practiceSettings.fromMemory || hinted || shown.off);
     const at = $derived(shown.step.tokens[0]);
     const words = $derived(
         (shown.next ?? shown.step.tokens.map((index) => readToken(tokens[index])))
             .map(({ base, quarters }) => moveWords(base, quarters))
             .join("，"),
     );
+    const hiddenFrom = $derived.by(() => {
+        if (!practiceSettings.fromMemory) return Infinity;
+        return hinted && !shown.off ? Math.max(...shown.step.tokens) + 1 : at;
+    });
+    const label = $derived(`黃色朝上，藍色朝自己。${guided ? `示範：${words}` : ""}`);
     const notice = $derived.by(() => {
         if (shown.mistake === "lost") return "差太多了，從頭來";
         if (shown.mistake === "reversed") return "轉反了";
@@ -50,23 +57,37 @@
 
     function refresh() {
         shown = read();
-        cube?.demonstrate(smartCube.facelets, practice.view, practice.demonstration, practiceSettings.speed);
+        cube?.demonstrate(smartCube.facelets, practice.view, guided ? practice.demonstration : [], practiceSettings.speed);
     }
 
     function restart() {
         practice.restart();
+        hinted = false;
         refresh();
     }
 
     function receive(message: CubeMessage) {
+        const { step } = practice;
         const { heard, redraw } = practice.receive(message.moves, message.facelets === SOLVED);
         if (heard && practiceSettings.sound) SOUNDS[heard]();
+        if (heard === "finished" || practice.step !== step) hinted = false;
         if (redraw) refresh();
         else shown = read();
     }
 
     function useSpeed(speed: number) {
         practiceSettings.speed = speed;
+        refresh();
+    }
+
+    function toggleMemory() {
+        practiceSettings.fromMemory = !practiceSettings.fromMemory;
+        hinted = false;
+        refresh();
+    }
+
+    function hint() {
+        if (!shown.off) hinted = true;
         refresh();
     }
 
@@ -100,11 +121,11 @@
     <CubeConnector />
 {:else}
     <p class="dialog-alg" data-testid="practice-alg">
-        <AlgText {alg} current={shown.step.tokens} mistake={shown.off} />
+        <AlgText {alg} current={shown.step.tokens} mistake={shown.off} {hiddenFrom} />
     </p>
 
     <div class="dialog-cube">
-        <LiveCube bind:this={cube} initialFacelets={smartCube.facelets} {notice} label="黃色朝上，藍色朝自己。示範：{words}" />
+        <LiveCube bind:this={cube} initialFacelets={smartCube.facelets} {notice} {label} />
     </div>
 
     <div class="flex justify-center gap-2">
@@ -117,6 +138,20 @@
         >
             <RotateCcw class="size-5" aria-hidden="true" />
         </button>
+        <button
+            type="button"
+            class="icon-button"
+            onclick={toggleMemory}
+            aria-label="自己轉"
+            title="自己轉"
+            aria-pressed={practiceSettings.fromMemory}
+        >
+            {#if practiceSettings.fromMemory}
+                <EyeOff class="size-5" aria-hidden="true" />
+            {:else}
+                <Eye class="size-5" aria-hidden="true" />
+            {/if}
+        </button>
         <button type="button" class="icon-button" onclick={toggleSound} aria-label="聲音" title="聲音" aria-pressed={practiceSettings.sound}>
             {#if practiceSettings.sound}
                 <Volume2 class="size-5" aria-hidden="true" />
@@ -126,5 +161,11 @@
         </button>
     </div>
 
-    <SpeedPicker value={practiceSettings.speed} onselect={useSpeed} />
+    {#if practiceSettings.fromMemory}
+        <button type="button" class="button-brand mx-auto" onclick={hint}>
+            <Lightbulb class="size-5" aria-hidden="true" />提示
+        </button>
+    {:else}
+        <SpeedPicker value={practiceSettings.speed} onselect={useSpeed} />
+    {/if}
 {/if}

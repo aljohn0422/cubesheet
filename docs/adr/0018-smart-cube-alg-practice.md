@@ -20,6 +20,7 @@ Children practise algorithms with the cube in their hands. A wrong turn has to b
 - **After a mistake the cube shows how to undo it,** one turn at a time, and practice goes on from the same step. Past four turns it suggests starting over, and the restart button turns yellow.
 - **The hold is fixed: yellow up, blue in front.** A choice of front colour, and switching by itself after three turns that fit another hold, were both tried and removed at the user's request. One rule is easier for a child, and every turn can be judged from the first one.
 - **An arrow stays on the layer to turn, and the demonstration rests longer than it moves.** The loop used to snap back to the start every two or three seconds, which looked jumpy and was hard to read. Now the turned picture fades into the start and then rests, and the arrow tells the turn without watching the loop. The arrow does not move with the layer, or its head would go round the back. A half turn has two heads. Turning the layer back instead of fading was rejected: it reads as a second instruction.
+- **自己轉 hides everything that tells the next step.** With the arrow, a child follows the arrow and does not learn the algorithm. The arrow is not the only cue: the looping demonstration and the marked move say the same, so the eye button hides all three. The formula appears move by move as the player turns, which shows progress without giving the next move away. 提示 shows one step and goes away after it. It never comes by itself, or a child would learn to wait for it. After a mistake the way back is still shown, because practising a wrong turn is worse than seeing help. The choice stays on while moving between formulas. 提示 takes the place of the speed picker, so nothing jumps.
 - **Practice does not need the case set up.** It follows the turns from any state, so repeating does not need a solved cube.
 - **Choosing a cube looks the same everywhere.** `cube-connector.svelte` is one list: tap a known cube to connect, or 新的魔方 for the browser's own picker. The smart cube page passes `manage`, which adds rename and remove to each row. Before there were two designs, buttons in the dialog and a folded list on the page, and the page showed two ways to connect.
 - **One connection for the whole site.** `session.svelte.ts` keeps it across pages, so moving to the next algorithm does not mean connecting again. It ends when the player disconnects or closes the site.
@@ -27,4 +28,4 @@ Children practise algorithms with the cube in their hands. A wrong turn has to b
 ## Consequences
 
 - Rotations inside an algorithm cannot be checked, only shown.
-- Nothing about practice is counted or stored.
+- Nothing about practice is counted or stored, also not the choice of 自己轉 after a reload.
