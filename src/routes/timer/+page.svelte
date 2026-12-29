@@ -291,25 +291,15 @@
         if (!swipe || phase.name !== "rest") return;
         if (from === "sheet") {
             if (swipe === "down") closeSheet();
-        } else if (swipeLabels[swipe]) {
-            swipeActions[swipe]();
+        } else {
+            swipes[swipe]?.run();
         }
     }
 
-    const swipeActions: Record<Swipe, () => void> = {
-        up: openSheet,
-        left: skipScramble,
-        right: () => shown && store?.togglePenalty(shown.id, shown.penalty === "OK" ? "+2" : "DNF"),
-        down: () => shown && deleteSolve(shown.id),
-    };
-
-    const PENALTY_LABEL = { OK: "+2", "+2": "DNF", DNF: "取消 DNF" };
-
-    const swipeLabels = $derived<Record<Swipe, string | null>>({
-        up: store && narrow ? "成績" : null,
-        left: scramble ? "換打亂" : null,
-        right: shown ? PENALTY_LABEL[shown.penalty] : null,
-        down: shown ? "刪除" : null,
+    const swipes = $derived<Partial<Record<Swipe, { label: string; run: () => void }>>>({
+        up: store && narrow ? { label: "成績", run: openSheet } : undefined,
+        right: scramble ? { label: "換打亂", run: skipScramble } : undefined,
+        left: shown ? { label: "刪除", run: () => deleteSolve(shown.id) } : undefined,
     });
     const sliding = $derived(slide !== null && slide.moved && slide.from !== "sheet");
 
@@ -549,8 +539,8 @@
 
     {#if sliding}
         <div class="swipes" aria-hidden="true">
-            {#each Object.entries(swipeLabels) as [way, label] (way)}
-                {#if label}<span class="swipe {way}" class:on={slide?.swipe === way}>{label}</span>{/if}
+            {#each Object.entries(swipes) as [way, swipe] (way)}
+                {#if swipe}<span class="swipe {way}" class:on={slide?.swipe === way}>{swipe.label}</span>{/if}
             {/each}
         </div>
     {/if}
@@ -813,10 +803,6 @@
 
     .swipe.up {
         margin-top: -72px;
-    }
-
-    .swipe.down {
-        margin-top: 72px;
     }
 
     .swipe.left {
