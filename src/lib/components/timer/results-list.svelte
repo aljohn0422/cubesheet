@@ -12,6 +12,7 @@
         arrange,
         averageOf,
         averageView,
+        bestRow,
         AVERAGE_SIZES,
         clockLabel,
         currentForm,
@@ -84,7 +85,6 @@
     let openerRecord: string | null = null;
     const average = $derived(look && averageView(rows, look));
     let past = $state<RecordSize | null>(null);
-    let pastOpener: HTMLElement | null = null;
     const panelOpen = $derived(!wide.current && (average !== null || past !== null || selected !== undefined));
 
     let height = $state(0);
@@ -111,11 +111,19 @@
         day = closing ? "none" : slot;
     }
 
-    function openPast(n: RecordSize, from: HTMLElement) {
-        const same = past === n && !average;
+    function openBest(n: RecordSize, at: "best" | "now", from: HTMLElement) {
+        if (n === 1) {
+            const row = at === "now" ? rows.at(-1) : (bestRow(rows, (r) => r.result) ?? undefined);
+            hold(held && !wide.current && held.id === row?.solve.id ? undefined : row);
+        } else if (look?.n === n && look.at === at) closeAverage();
+        else openAverage({ n, at }, from);
+    }
+
+    async function openPast(n: RecordSize) {
         hold(undefined);
-        past = same ? null : n;
-        pastOpener = from;
+        past = n;
+        await tick();
+        root?.querySelector<HTMLElement>("[data-record]")?.focus({ preventScroll: true });
     }
 
     function openRecord(record: PastRecord, from: HTMLElement) {
@@ -124,8 +132,9 @@
     }
 
     function closePast() {
+        const n = past;
         past = null;
-        if (pastOpener?.isConnected) pastOpener.focus({ preventScroll: true });
+        root?.querySelector<HTMLElement>(`[data-best="${n}"]`)?.focus({ preventScroll: true });
     }
 
     function openAverage(next: Look, from: HTMLElement) {
@@ -295,6 +304,7 @@
 {#snippet detail(row: Row)}
     <div class="detail-top">
         <span><span>第 {row.number} 次</span> · <span role="status">{copied ? "已複製" : when(row)}</span></span>
+        {#if row.result === best}<button type="button" class="text-button past" onclick={() => openPast(1)}>歷次紀錄</button>{/if}
         {#if !wide.current}
             <button type="button" class="tool-button close" aria-label="收起" onclick={close}><ChevronDown class="size-5" aria-hidden="true" /></button>
         {/if}
@@ -348,7 +358,7 @@
 <main class="list" class:long class:room={panelOpen} bind:this={root}>
     <section aria-label="每次成績">
         {#if form}<CurrentForm {form} last={rows[rows.length - 1].solve.createdAt} {look} onaverage={openAverage} />{/if}
-        <RecordRow {rows} large={form?.n ?? null} on={past} onopen={openPast} />
+        <RecordRow {rows} large={form?.n ?? null} {look} {past} onopen={openBest} />
 
         <div class="views" role="group" aria-label="看哪些">
             {#each VIEWS as v (v.label)}
@@ -390,7 +400,7 @@
     {#if average || past !== null || selected}
         <aside class="detail" class:side={wide.current} class:edge={undoing} aria-label={average ? average.title : past !== null ? "歷次紀錄" : "選到的成績"} bind:offsetHeight={height}>
             {#if average}
-                <AverageMade view={average} onpick={(id) => reveal(id, "center")} onclose={closeAverage} />
+                <AverageMade view={average} onpick={(id) => reveal(id, "center")} onclose={closeAverage} onpast={look?.at === "best" ? openPast : undefined} />
             {:else if past !== null}
                 <RecordHistory {rows} n={past} onpick={openRecord} onclose={closePast} />
             {:else if selected}
@@ -594,6 +604,14 @@
 
     .close {
         margin: -12px -12px -12px 0;
+    }
+
+    .past {
+        margin: -12px 4px -12px auto;
+    }
+
+    .side .past {
+        margin-right: -10px;
     }
 
     .detail-main {

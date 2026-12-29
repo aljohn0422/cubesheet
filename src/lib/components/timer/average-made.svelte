@@ -2,10 +2,10 @@
     import { onMount } from "svelte";
     import { ChevronDown } from "lucide-svelte";
     import BigTime from "$lib/components/timer/big-time.svelte";
-    import { averageText, dateLabel, type AverageView } from "$lib/timer/history";
+    import { averageText, dateLabel, type AverageView, type RecordSize } from "$lib/timer/history";
     import { formatResult, formatSolve } from "$lib/timer/stats";
 
-    let { view, onpick, onclose }: { view: AverageView; onpick: (id: string) => void; onclose: () => void } = $props();
+    let { view, onpick, onclose, onpast }: { view: AverageView; onpick: (id: string) => void; onclose: () => void; onpast?: (n: RecordSize) => void } = $props();
 
     const time = $derived(formatResult(view.value));
     const long = $derived(view.made.some(({ row, trimmed }) => formatSolve(row.solve).length + (trimmed ? 2 : 0) > 8));
@@ -38,6 +38,7 @@
 </div>
 <div class="main">
     <span class="time"><BigTime text={time} /></span>
+    {#if onpast}<button type="button" class="text-button past" onclick={() => onpast(view.n)}>歷次紀錄</button>{/if}
     <button type="button" class="text-button strong" aria-label="複製這 {view.n} 次的時間和打亂" onclick={copy}><span role="status">{copied ? "已複製" : "複製"}</span></button>
 </div>
 <ol class:long aria-label="{view.title} 的 {view.n} 次">
@@ -71,8 +72,12 @@
         justify-content: space-between;
     }
 
-    .main .text-button {
+    .main .strong {
         margin-right: -10px;
+    }
+
+    .main .past {
+        margin-left: auto;
     }
 
     .time {

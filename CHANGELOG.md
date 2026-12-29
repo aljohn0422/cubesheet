@@ -10,6 +10,7 @@ The menu shows the version in `package.json` and the deployed commit. Raise the 
 
 | Version | Date | What changed |
 | --- | --- | --- |
+| 3.12.2 | 2026-12-29 | Timer results: a tap on a best or current average shows its solves at once, with 歷次紀錄 beside a best |
 | 3.12.1 | 2026-12-29 | Timer on phones: the results sheet lines up with the results page, with the best times in gold |
 | 3.12.0 | 2026-12-29 | Timer results: an overview with the current ao100 and its line, records with their history, and one row per day. Timer: a larger scramble that stays in place, the last time survives a reload, and a stray touch is no longer a record |
 | 3.11.0 | 2026-12-29 | Timer: swipe on a touch screen right for the next scramble, left to delete, up for the results; a settings page shows the swipes and changes them; a skipped scramble can be brought back |

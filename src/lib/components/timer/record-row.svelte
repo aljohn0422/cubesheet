@@ -1,8 +1,16 @@
 <script lang="ts">
-    import { bestRow, isTime, RECORD_SIZES, sizeName, valueOf, type RecordSize, type Row } from "$lib/timer/history";
+    import { bestRow, isTime, RECORD_SIZES, sizeName, valueOf, type Look, type RecordSize, type Row } from "$lib/timer/history";
     import { formatResult } from "$lib/timer/stats";
 
-    let { rows, large, on, onopen }: { rows: Row[]; large: RecordSize | null; on: RecordSize | null; onopen: (n: RecordSize, from: HTMLElement) => void } = $props();
+    let {
+        rows,
+        large,
+        look,
+        past,
+        onopen,
+    }: { rows: Row[]; large: RecordSize | null; look: Look | null; past: RecordSize | null; onopen: (n: RecordSize, at: "best" | "now", from: HTMLElement) => void } = $props();
+
+    const on = (n: RecordSize, at: "best" | "now") => (look?.n === n && look.at === at) || (at === "best" && past === n);
 
     const long = $derived(rows.some((r) => isTime(r.result) && r.result >= 60000));
     const records = $derived(
@@ -16,18 +24,32 @@
 
 <section class="records" class:long aria-label="最佳成績">
     {#each records as { n, best, now } (n)}
-        <button
-            type="button"
-            class:on={on === n}
-            disabled={best === null}
-            aria-pressed={on === n}
-            aria-label="最佳{n === 1 ? '' : ' '}{sizeName(n)} {formatResult(best)}，目前 {formatResult(now)}，看歷次紀錄"
-            onclick={(e) => onopen(n, e.currentTarget)}
-        >
-            <span class="label">{sizeName(n)}</span>
-            <span class="best">{formatResult(best)}</span>
-            {#if n !== large && now !== null}<span class="label"><span class="word">目前</span><span class="now">{formatResult(now)}</span></span>{/if}
-        </button>
+        {@const name = `${n === 1 ? "" : " "}${sizeName(n)}`}
+        {@const what = n === 1 ? "看這一次" : "看是哪幾次"}
+        <div>
+            <button
+                type="button"
+                class:on={on(n, "best")}
+                data-best={n}
+                disabled={best === null}
+                aria-pressed={on(n, "best")}
+                aria-label="最佳{name} {formatResult(best)}，{what}"
+                onclick={(e) => onopen(n, "best", e.currentTarget)}
+            >
+                <span class="label">{sizeName(n)}</span>
+                <span class="best">{formatResult(best)}</span>
+            </button>
+            {#if n !== large && now !== null}
+                <button
+                    type="button"
+                    class="current label"
+                    class:on={on(n, "now")}
+                    aria-pressed={on(n, "now")}
+                    aria-label="目前{name} {formatResult(now)}，{what}"
+                    onclick={(e) => onopen(n, "now", e.currentTarget)}><span class="word">目前</span><span class="now">{formatResult(now)}</span></button
+                >
+            {/if}
+        </div>
     {/each}
 </section>
 
@@ -42,13 +64,24 @@
     button {
         display: grid;
         align-content: start;
-        justify-self: start;
         gap: 3px;
         margin: 0 -8px;
-        padding: 8px;
+        padding: 8px 8px 4px;
         border-radius: 10px;
         text-align: left;
         white-space: nowrap;
+    }
+
+    .current {
+        position: relative;
+        display: block;
+        padding: 3px 8px;
+    }
+
+    .current::after {
+        content: "";
+        position: absolute;
+        inset: 0 0 -16px;
     }
 
     button.on {
