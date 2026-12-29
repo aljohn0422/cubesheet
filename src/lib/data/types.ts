@@ -9,10 +9,15 @@ export interface AlgCase {
 
 export const DIVIDER = "divider";
 
-export type Stage = "f2l" | "oll" | "ll";
+export type Stage = "f2l" | "ls" | "oll" | "ll";
 
 export interface AlgSection {
     header: string;
     stage: Stage;
     algorithms: (AlgCase | typeof DIVIDER)[];
+}
+
+export interface AlgSubset {
+    name: string;
+    sections: AlgSection[];
 }

@@ -6,10 +6,12 @@ import { SOLVED } from "$lib/cube/faces";
 export const YELLOW_UP = "x2";
 
 const LAST_LAYER_HIDDEN = paint("hidden");
+const LAST_LAYER_YELLOW_EDGES = paint("yellow edges");
 const LAST_LAYER_YELLOW = paint("yellow");
 
 export function stageStickers(stage?: Stage): string {
     if (stage === "f2l") return LAST_LAYER_HIDDEN;
+    if (stage === "ls") return LAST_LAYER_YELLOW_EDGES;
     return stage === "oll" ? LAST_LAYER_YELLOW : SOLVED;
 }
 

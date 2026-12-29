@@ -8,13 +8,14 @@ import { ollSections } from "$lib/data/cfop-oll";
 import { pllSections } from "$lib/data/cfop-pll";
 import { isCase } from "$lib/data/util";
 import { zbllSubsets } from "$lib/data/zbll";
+import { zblsSubsets } from "$lib/data/zbls";
 import { AlgPractice } from "./alg-practice";
 import { algSteps, moveWords } from "$lib/cube/alg-steps";
 import { findHold, IDENTITY } from "$lib/cube/orientation";
 
 const cases = [
     ...f2lCases,
-    ...[...ollSections, ...pllSections, ...advancedF2lSections, ...zbllSubsets.flatMap((s) => s.sections)].flatMap((s) =>
+    ...[...ollSections, ...pllSections, ...advancedF2lSections, ...[...zblsSubsets, ...zbllSubsets].flatMap((s) => s.sections)].flatMap((s) =>
         s.algorithms.filter(isCase),
     ),
 ];

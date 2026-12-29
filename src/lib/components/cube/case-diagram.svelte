@@ -8,7 +8,7 @@
     const BODY = "#26282e";
     const UNSEEN = "unseen";
     const PAINT: Record<string, string> = { ...FACE_COLORS, [HIDDEN]: "#8a8f9a", [UNSEEN]: "#e2e2e3" };
-    const F2L_HIDDEN = "#747983";
+    const CORNER_HIDDEN = "#747983";
     const LIGHT: Record<string, { fill: string; opacity: number }> = {
         U: { fill: "#fff", opacity: 0.1 },
         F: { fill: "#000", opacity: 0.05 },
@@ -23,8 +23,8 @@
         only,
     }: { setup: string; stage?: Stage; arrow?: string; size: number; only?: number[] } = $props();
 
-    const f2l = $derived(stage === "f2l");
-    const layout = $derived(diagramLayout(f2l ? "corner" : "top"));
+    const corner = $derived(stage === "f2l" || stage === "ls");
+    const layout = $derived(diagramLayout(corner ? "corner" : "top"));
     const arrows = $derived(diagramArrows(arrow));
     const colors = $derived.by(() => {
         const [state, stickers] = [stickersAfter(setup), stageStickers(stage)];
@@ -39,18 +39,18 @@
 </script>
 
 <svg viewBox={layout.box} width={size} height={size} class="shrink-0" aria-hidden="true">
-    {#if f2l}
+    {#if corner}
         <path d={layout.faces.map(({ path }) => path).join("")} fill={BODY} />
     {/if}
     {#each colors as [color, path] (color)}
         <path
             d={path}
-            fill={f2l && color === HIDDEN ? F2L_HIDDEN : PAINT[color]}
-            stroke={color === "U" ? F2L_HIDDEN : undefined}
+            fill={corner && color === HIDDEN ? CORNER_HIDDEN : PAINT[color]}
+            stroke={color === "U" ? CORNER_HIDDEN : undefined}
             stroke-width="0.05"
         />
     {/each}
-    {#if f2l}
+    {#if corner}
         {#each layout.faces as { face, path } (face)}
             <path d={path} {...LIGHT[face]} />
         {/each}

@@ -1,5 +1,5 @@
 import raw from "./zbll.json";
-import type { AlgSection } from "./types";
+import type { AlgSubset } from "./types";
 
 interface ZbllCase {
     name: string;
@@ -9,10 +9,8 @@ interface ZbllCase {
     algorithms: string[];
 }
 
-export interface ZbllSubset {
-    name: string;
+export interface ZbllSubset extends AlgSubset {
     count: number;
-    sections: AlgSection[];
 }
 
 const cases = raw as ZbllCase[];

@@ -9,6 +9,7 @@ import { pllSections } from "$lib/data/cfop-pll";
 import type { AlgCase, AlgSection } from "$lib/data/types";
 import { isCase } from "$lib/data/util";
 import { zbllSubsets } from "$lib/data/zbll";
+import { zblsSubsets } from "$lib/data/zbls";
 import { presentCase, stageStickers } from "./case-presentation";
 
 describe("presentCase", () => {
@@ -21,11 +22,13 @@ describe("presentCase", () => {
         expect([view.main, ...view.alternatives].map((line) => line.setup)).toEqual(["x2 R U' R'", "x2 R U' R'"]);
     });
 
-    it("hides the last layer for F2L but not its centre, shows only its yellow for OLL, and shows all for the rest", () => {
+    it("hides the last layer for F2L but not its centre, only the yellow of its edges for ZBLS, only its yellow for OLL, and all of it for the rest", () => {
         const count = (stickers: string) => stickers.split("X").length - 1;
         expect(count(stageStickers("f2l"))).toBe(20);
+        expect(count(stageStickers("ls"))).toBe(16);
         expect(count(stageStickers("oll"))).toBe(12);
         expect(stageStickers("f2l").slice(27, 36)).toBe("XXXXDXXXX");
+        expect(stageStickers("ls").slice(27, 36)).toBe("XDXDDDXDX");
         expect(stageStickers("oll").slice(27, 36)).toBe("DDDDDDDDD");
         expect(count(stageStickers("ll"))).toBe(0);
     });
@@ -49,6 +52,7 @@ const TABLES: { title: string; sections: AlgSection[] }[] = [
     { title: "OLL", sections: ollSections },
     { title: "PLL", sections: pllSections },
     { title: "進階 F2L", sections: advancedF2lSections },
+    { title: "ZBLS", sections: zblsSubsets.flatMap((subset) => subset.sections) },
     { title: "ZBLL", sections: zbllSections },
 ];
 const CASES = TABLES.flatMap(({ title, sections }) =>
@@ -96,14 +100,16 @@ function sameOrientation(pattern: KPattern, reference: KPattern, orbit: "EDGES" 
 function solvedFor(stage: string, pattern: KPattern) {
     return AFTER.some((after) => {
         const reference = kpuzzle.defaultPattern().applyAlg(`x2 ${after}`);
-        if (stage !== "f2l" && stage !== "oll") return pattern.isIdentical(reference);
+        if (stage === "ll") return pattern.isIdentical(reference);
         const centres = pattern.patternData.CENTERS.pieces.join() === reference.patternData.CENTERS.pieces.join();
         const f2l =
             centres &&
             samePieces(pattern, reference, "EDGES", BOTTOM_EDGES) &&
             samePieces(pattern, reference, "CORNERS", BOTTOM_CORNERS);
         if (stage === "f2l") return f2l;
-        return f2l && sameOrientation(pattern, reference, "EDGES", TOP_EDGES) && sameOrientation(pattern, reference, "CORNERS", TOP_CORNERS);
+        const cross = f2l && sameOrientation(pattern, reference, "EDGES", TOP_EDGES);
+        if (stage === "ls") return cross;
+        return cross && sameOrientation(pattern, reference, "CORNERS", TOP_CORNERS);
     });
 }
 

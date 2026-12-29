@@ -11,6 +11,7 @@ import { pllSections } from "$lib/data/cfop-pll";
 import { crossExamples } from "$lib/data/cross-plus-one";
 import { isCase } from "$lib/data/util";
 import { zbllSubsets } from "$lib/data/zbll";
+import { zblsSubsets } from "$lib/data/zbls";
 import { PIECES } from "./cube-geometry";
 import { algParts, HOME, invertAlg, stickersAfter, turnPieces } from "./cube-state";
 import { FACE_NORMALS, FACES, rotate, type Face } from "./orientation";
@@ -47,7 +48,7 @@ function reference(alg: string): number[] {
     return state;
 }
 
-const sections = [f2lSections, ollSections, pllSections, advancedF2lSections, ...zbllSubsets.map((subset) => subset.sections)].flat();
+const sections = [f2lSections, ollSections, pllSections, advancedF2lSections, ...[...zblsSubsets, ...zbllSubsets].map((subset) => subset.sections)].flat();
 const lines = sections.flatMap((section) =>
     section.algorithms.filter(isCase).flatMap((c) => {
         const { main, alternatives } = presentCase(c);

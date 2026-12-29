@@ -75,6 +75,12 @@ export const navGroups: NavGroup[] = [
                 extent: sumAlgs(advancedF2lSections),
             },
             {
+                title: "ZBLS",
+                url: "/333advanced/zbls",
+                summary: "放最後一組 F2L，同時完成頂層十字。",
+                extent: 302,
+            },
+            {
                 title: "ZBLL",
                 url: "/333advanced/zbll",
                 extent: 472,

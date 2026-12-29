@@ -58,16 +58,18 @@ export function stickersAfter(alg: string): number[] {
 }
 
 const isCentre = ({ position }: Piece) => position.filter((part) => part !== 0).length === 1;
+const isEdge = ({ position }: Piece) => position.filter((part) => part !== 0).length === 2;
 const isLastLayer = (piece: Piece) => piece.position[1] === -1 && !isCentre(piece);
 
-export type LastLayer = "hidden" | "yellow" | "shown";
+export type LastLayer = "hidden" | "yellow edges" | "yellow" | "shown";
 
 export function paint(lastLayer: LastLayer, shown: (piece: Piece) => boolean = () => true): string {
     const colors: string[] = [];
     for (const { facelet, piece } of stickers) {
         const face = FACES[Math.floor(facelet / 9)];
+        const yellow = lastLayer === "yellow" || (lastLayer === "yellow edges" && isEdge(PIECES[piece]));
         const visible = isLastLayer(PIECES[piece])
-            ? lastLayer === "shown" || (lastLayer === "yellow" && face === "D")
+            ? lastLayer === "shown" || (yellow && face === "D")
             : shown(PIECES[piece]);
         colors[facelet] = visible ? face : HIDDEN;
     }
