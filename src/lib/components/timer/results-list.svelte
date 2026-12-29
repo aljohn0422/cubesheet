@@ -300,7 +300,7 @@
 
     .views {
         display: flex;
-        margin: 4px -10px 20px;
+        margin: 0 -10px 8px;
     }
 
     .view {
@@ -310,7 +310,7 @@
 
     .day {
         scroll-margin-top: 60px;
-        padding-bottom: 36px;
+        padding-bottom: 24px;
     }
 
     h2 {
@@ -339,7 +339,7 @@
 
     .cell {
         display: flex;
-        height: 44px;
+        height: 40px;
         align-items: center;
         padding: 0 10px;
         border-radius: 10px;
@@ -479,7 +479,7 @@
         width: auto;
         flex: 0 0 340px;
         gap: 20px;
-        padding: 16px 0 0;
+        padding: 12px 0 0;
         transform: none;
         border-radius: 0;
         border: 0;
@@ -511,6 +511,12 @@
 
     .side .scramble {
         font-size: 17px;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        .cell {
+            height: 36px;
+        }
     }
 
     @media (min-width: 601px) {

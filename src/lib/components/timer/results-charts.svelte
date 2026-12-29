@@ -116,7 +116,7 @@
     });
 
     const trend = $derived.by(() => {
-        const height = roomy ? 370 : 250;
+        const height = roomy ? 300 : 250;
         const top = 24;
         const base = height - 26;
         const end = trendWidth - gutter;
@@ -323,18 +323,20 @@
 {/snippet}
 
 <main class="charts">
-    <section class="trend" aria-label="走勢">
-        <div class="hero">
-            <span class="hero-label">{hero.label}</span>
-            <div class="hero-row">
-                <span class="hero-number" class:long={hero.number.length > 7}><BigTime text={hero.number} /></span>
-                {#if solveAt !== null}
-                    <button type="button" class="text-button strong open-solve" onclick={() => onopen(list[solveAt].solve.id)}>看這一次</button>
-                {/if}
-            </div>
-            {#if solveAt !== null}<span class="hero-label">ao{size} {formatResult(averages[solveAt])}</span>{/if}
+    <div class="hero">
+        <span class="hero-label">
+            <span>{hero.label}</span>
+            {#if solveAt !== null}<span>ao{size} {formatResult(averages[solveAt])}</span>{/if}
+        </span>
+        <div class="hero-row">
+            <span class="hero-number" class:long={hero.number.length > 7}><BigTime text={hero.number} /></span>
+            {#if solveAt !== null}
+                <button type="button" class="text-button strong open-solve" onclick={() => onopen(list[solveAt].solve.id)}>看這一次</button>
+            {/if}
         </div>
+    </div>
 
+    <section class="trend" aria-label="走勢">
         <div class="plot" data-scrub role="presentation" bind:clientWidth={trendWidth} {...solveScrub}>
             <svg width={trendWidth} height={trend.height} role="img" aria-label="這 {list.length} 次成績的走勢，ao{size} 目前 {formatResult(last)}">
                 {#each trendScale.ticks as t (t)}
@@ -500,7 +502,7 @@
 
 <style>
     .charts {
-        padding-top: 28px;
+        padding-top: 16px;
     }
 
     .trend {
@@ -511,13 +513,15 @@
 
     .hero {
         display: flex;
-        min-height: 104px;
+        margin-bottom: 12px;
         flex-direction: column;
         gap: 6px;
         white-space: nowrap;
     }
 
     .hero-label {
+        display: flex;
+        gap: 16px;
         font: 500 14px/20px var(--ui);
         font-variant-numeric: tabular-nums;
         color: var(--muted);
@@ -666,7 +670,7 @@
     }
 
     .goals {
-        margin: -8px -10px 0;
+        margin: 0 -10px;
     }
 
     .choices {
@@ -677,7 +681,7 @@
         display: grid;
         max-width: 520px;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        margin: 44px 0 0;
+        margin: 24px 0 0;
     }
 
     dt {
@@ -696,15 +700,15 @@
     .more {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
-        gap: 64px 80px;
-        margin-top: 64px;
+        gap: 40px 56px;
+        margin-top: 40px;
     }
 
     .more section {
         display: flex;
         min-width: 0;
         flex-direction: column;
-        gap: 20px;
+        gap: 8px;
     }
 
     .title {
@@ -729,8 +733,25 @@
     }
 
     @media (min-width: 700px) {
+        .charts {
+            display: grid;
+            grid-template: "hero facts" "trend trend" "more more" / minmax(0, 1fr) auto;
+            align-items: end;
+        }
+
         .hero {
-            min-height: 124px;
+            grid-area: hero;
+        }
+
+        .trend {
+            grid-area: trend;
+        }
+
+        dl {
+            grid-area: facts;
+            grid-template-columns: repeat(3, auto);
+            column-gap: 40px;
+            margin: 0 0 17px;
         }
 
         .hero-number {
@@ -744,7 +765,7 @@
         }
 
         .more {
-            margin-top: 72px;
+            grid-area: more;
         }
     }
 </style>

@@ -383,7 +383,7 @@
 
     @media (min-width: 601px) {
         .tabs {
-            margin-top: 24px;
+            margin-top: 8px;
         }
     }
 </style>
