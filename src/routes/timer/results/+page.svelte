@@ -181,7 +181,7 @@
 
 <svelte:window {onkeydown} />
 
-<div class="results timer-theme" data-theme={theme.name} data-font={theme.font} data-size={theme.fontSize}>
+<div class="results timer-theme" data-theme={theme.name} data-font={theme.font}>
     <header class="top" use:watchTop>
         <div class="top-left">
             <a href="/timer" class="tool-button back" aria-label="回計時器"><ArrowLeft class="size-5" aria-hidden="true" /></a>

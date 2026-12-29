@@ -6,7 +6,7 @@ describe("prefs", () => {
         const data = new Map<string, string>();
         const storage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => data.set(k, v) } as unknown as Storage;
         const prefs = storagePrefs(() => storage);
-        const saved = { sessionId: "a", theme: "dark", swipes: { up: "none", down: "+2", left: "DNF", right: "delete" }, inspection: true, hideTime: true, font: "martian", fontSize: 18 } as const;
+        const saved = { sessionId: "a", theme: "dark", swipes: { up: "none", down: "+2", left: "DNF", right: "delete" }, inspection: true, hideTime: true, font: "martian", scrambleSize: 130, timeSize: 80 } as const;
         prefs.write(saved);
         expect(prefs.read()).toEqual(saved);
     });
@@ -14,7 +14,7 @@ describe("prefs", () => {
     it("falls back to defaults on junk", () => {
         expect(parsePrefs("{")).toEqual(DEFAULT_PREFS);
         expect(parsePrefs("null")).toEqual(DEFAULT_PREFS);
-        expect(parsePrefs('{"sessionId":3,"theme":"sepia","inspection":"yes","hideTime":1,"font":"comic","fontSize":"18"}')).toEqual(DEFAULT_PREFS);
+        expect(parsePrefs('{"sessionId":3,"theme":"sepia","inspection":"yes","hideTime":1,"font":"comic","scrambleSize":"130","timeSize":300}')).toEqual(DEFAULT_PREFS);
         expect(parsePrefs('{"window":"none","theme":"dark"}')).toEqual({ ...DEFAULT_PREFS, theme: "dark" });
     });
 

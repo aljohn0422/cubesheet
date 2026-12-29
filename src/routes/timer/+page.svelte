@@ -45,6 +45,9 @@
 
     let scramble = $state<string | null>(null);
     let scrambleFailed = $state(false);
+    let scrambleSection = $state<HTMLElement>();
+    let scrambleHeight = $state(0);
+    const scrambleEnd = $derived(scrambleHeight + (scrambleSection?.offsetTop ?? 0));
     const queue = new ScrambleQueue();
 
     let menu = $state<SessionMenu>();
@@ -506,7 +509,12 @@
     class:holding={phase.name === "holding"}
     class:ready={phase.name === "ready"}
     class:golden={golden && !alone}
-    data-theme={theme.name} data-font={theme.font} data-size={theme.fontSize}
+    class:four-lines={theme.scrambleSize >= 150}
+    data-theme={theme.name} data-font={theme.font}
+    style:--scramble-scale={theme.scrambleSize / 100}
+    style:--digits-scale={theme.timeSize / 100}
+    style:--characters={display.length}
+    style:--scramble-end="{scrambleEnd}px"
     role="presentation"
     onselectstart={(e) => isTyping(e) || e.preventDefault()}
     oncontextmenu={(e) => isTyping(e) || e.preventDefault()}
@@ -529,7 +537,7 @@
         <p class="warning" role="alert">{loadFailed ? "讀不到成績紀錄，這次的成績不會被儲存。" : "成績沒有存起來，請確認瀏覽器允許儲存資料。"}</p>
     {/if}
 
-    <section class="scramble" aria-label="打亂">
+    <section class="scramble" aria-label="打亂" bind:this={scrambleSection} bind:offsetHeight={scrambleHeight}>
         {#if scrambleFailed}
             <p class="scramble-text muted">打亂載入失敗。<a href="/timer" data-sveltekit-reload class="underline">重新整理</a></p>
         {:else}
@@ -666,6 +674,11 @@
 
 <style>
     .timer-page {
+        --scramble-base: clamp(17px, 1.9vw, 24px);
+        --digits-base: clamp(72px, 12.5vw, 196px);
+        --digits-limit: 28dvh;
+        --digits: min(var(--digits-base) * var(--digits-scale), (100vw - 40px) / (var(--characters) * 0.66), var(--digits-limit));
+        --drop: max(0px, var(--scramble-end) + 12px + var(--digits) / 2 - 50dvh);
         position: relative;
         min-height: 100dvh;
         display: flex;
@@ -760,7 +773,7 @@
         margin: 0;
         padding: 0;
         text-align: center;
-        font: 500 calc(clamp(17px, 1.9vw, 24px) * var(--scale)) / 1.6 var(--mono);
+        font: 500 calc(var(--scramble-base) * var(--scramble-scale)) / 1.6 var(--mono);
         letter-spacing: calc(-0.04em * var(--tight));
         word-spacing: 0.05em;
         text-wrap: balance;
@@ -808,6 +821,7 @@
         position: absolute;
         inset: 0;
         z-index: 0;
+        padding-top: calc(var(--drop) * 2);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -845,18 +859,18 @@
     .record {
         position: absolute;
         right: 0;
-        top: calc(50% + clamp(36px, 6.25vw, 98px) * var(--scale) + 16px);
+        top: calc(50% + var(--drop) + var(--digits) / 2 + 16px);
         left: 0;
         margin: 0;
         text-align: center;
-        font: 500 calc(clamp(15px, 1.3vw, 18px) * var(--scale)) / 1.5rem var(--ui);
+        font: 500 clamp(15px, 1.3vw, 18px) / 1.5rem var(--ui);
         color: var(--best);
         pointer-events: none;
     }
 
     .digits {
         transition: opacity 0.15s;
-        font: 500 calc(clamp(72px, 12.5vw, 196px) * var(--scale)) / 1 var(--mono);
+        font: 500 var(--digits) / 1 var(--mono);
         font-variant-numeric: tabular-nums;
         margin-left: -0.06em;
         letter-spacing: calc(-0.06em * var(--tight));
@@ -867,7 +881,7 @@
         position: absolute;
         left: 0;
         right: 0;
-        top: calc(50% + clamp(36px, 6.25vw, 98px) * var(--scale) + 16px);
+        top: calc(50% + var(--drop) + var(--digits) / 2 + 16px);
         min-height: 44px;
         display: flex;
         align-items: center;
@@ -904,18 +918,18 @@
     }
 
     @media (max-width: 600px) {
-        .record {
-            top: calc(50% + 32px * var(--scale) + 16px);
-        }
-
-        .digits {
-            font-size: calc(clamp(44px, 14vw, 56px) * var(--scale));
+        .timer-page {
+            --scramble-base: clamp(17px, 5.1vw, 20px);
+            --digits-base: clamp(44px, 14vw, 56px);
         }
 
         .scramble-text {
             min-height: 4.65em;
-            font-size: calc(clamp(17px, 5.1vw, 20px) * var(--scale));
             line-height: 1.55;
+        }
+
+        .four-lines .scramble-text {
+            min-height: 6.2em;
         }
 
         .actions:not(.undo),
@@ -1054,7 +1068,7 @@
         }
 
         .picked-time.long {
-            font-size: calc(clamp(21px, 6.4vw, 25px) * var(--scale));
+            font-size: clamp(21px, 6.4vw, 25px);
         }
 
         .figures {
@@ -1153,12 +1167,18 @@
     }
 
     @media (min-width: 601px) and (min-height: 700px) and (pointer: coarse) {
-        .scramble-text {
-            font-size: calc(clamp(24px, 3.9vw, 32px) * var(--scale));
+        .timer-page {
+            --scramble-base: clamp(24px, 3.9vw, 32px);
         }
     }
 
     @media (min-width: 601px) and (max-height: 500px) {
+        .timer-page {
+            --scramble-base: 15px;
+            --digits-base: 72px;
+            --digits-limit: 22dvh;
+        }
+
         .scramble {
             flex-direction: row;
             justify-content: center;
@@ -1168,15 +1188,6 @@
         .scramble-text {
             max-width: 880px;
             min-height: 0;
-            font-size: 0.9375rem;
-        }
-
-        .digits {
-            font-size: 4.5rem;
-        }
-
-        .actions {
-            top: calc(50% + 44px);
         }
 
         .record {

@@ -49,7 +49,7 @@
     }
 
     .now {
-        font: 500 calc(clamp(22px, 2.1vw, 30px) * var(--scale)) / 1.1 var(--mono);
+        font: 500 clamp(22px, 2.1vw, 30px) / 1.1 var(--mono);
         font-variant-numeric: tabular-nums;
         letter-spacing: calc(-0.06em * var(--tight));
     }
