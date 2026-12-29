@@ -10,7 +10,8 @@ The menu shows the version in `package.json` and the deployed commit. Raise the 
 
 | Version | Date | What changed |
 | --- | --- | --- |
-| 3.16.0 | 2026-12-30 | Timer: scrambles for 15 more events, from 2x2x2 to 7x7x7, one-handed, blindfolded, Clock, Megaminx, Pyraminx, Skewb, Square-1 and Face Turning Octahedron. Each session has its event, chosen when it is made; a csTimer import brings these events too |
+| 3.17.0 | 2026-12-30 | Timer: scrambles for 15 more events, from 2x2x2 to 7x7x7, one-handed, blindfolded, Clock, Megaminx, Pyraminx, Skewb, Square-1 and Face Turning Octahedron. Each session has its event, chosen when it is made; a csTimer import brings these events too |
+| 3.16.0 | 2026-12-30 | New home page: one cube solved in four steps, every chapter with a picture, and the current ao5 beside the timer; 記號說明 has its own page |
 | 3.15.1 | 2026-12-30 | ZBLS: larger cube diagrams, so that they look the size of the ZBLL ones |
 | 3.15.0 | 2026-12-30 | Timer settings: the scramble and the time each have their own size, 70% to 160%, and all other text keeps one size |
 | 3.14.0 | 2026-12-29 | The timer sets its numbers and scrambles in Google Sans Code. Settings: text size from 14 to 20, and Martian Mono for those who prefer it |

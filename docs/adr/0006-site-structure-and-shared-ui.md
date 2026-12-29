@@ -17,10 +17,13 @@ Every `Section` marks itself with `data-outline` (its title) and `data-count`. A
 ### Per-page layout options live in nav.ts
 A chapter in `navGroups` can set two optional fields that `+layout.svelte` reads:
 - `wide: true` widens the content column from 43rem to 60rem and hides the right outline (十字 +1, whose player and step list sit side by side).
-- `lede` replaces the chapter summary under the title with one line of small grey text (盲解練習 shows only its setup there: orientation, lettering scheme, buffers). The summary is still used on the home page.
+- `lede` replaces the chapter summary under the title with one line of small grey text (盲解練習 shows only its setup there: orientation, lettering scheme, buffers). The home page uses neither; it shows `note`.
+
+### The home page reads the timer only for people who use it
+The home page shows the current ao5. Opening the timer store creates a first session and reads every solve, so the page opens it only when the timer has been used in this browser (its prefs name a session), and loads that code on demand.
 
 ### Previous and next pages follow the nav order
-`Pager` uses `chapterPages` from `nav.ts` (首頁 plus every chapter that has a URL, in order) and links the neighbours of the current page. So the learning order in `nav.ts` is also the reading order, and a new chapter joins the chain by being added there.
+`Pager` uses `chapterPages` from `nav.ts` (首頁, 記號說明, then every chapter that has a URL, in order) and links the neighbours of the current page. So the learning order in `nav.ts` is also the reading order, and a new chapter joins the chain by being added there.
 
 ### The index uses an `onnavigate` callback, not `afterNavigate`
 The mobile index sheet has to close when a link is tapped. Same-page anchor links do not fire SvelteKit's `afterNavigate`. So `SiteIndex` calls its `onnavigate` prop on every link click instead.

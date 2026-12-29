@@ -9,7 +9,7 @@ related_targets: []
 
 Scope: every route (home, chapter pages, error). Mode: Read.
 Audience/job: family and public cubers; follow the learning order, scan cases, replay one with a cube in hand.
-Constraints: keep the case card + tap-to-animate model and the VisualCube diagram style; must stay extensible to more puzzles and methods (user-confirmed). Light only (user: 只做亮色). Brand colour yellow (user: 黃色如何), echoing the yellow-on-top orientation. Home uses the same doc layout as inner pages (user-confirmed), no hero.
+Constraints: keep the case card + tap-to-animate model and the VisualCube diagram style; must stay extensible to more puzzles and methods (user-confirmed). Light only (user: 只做亮色). Brand colour yellow (user: 黃色如何), echoing the yellow-on-top orientation. Home keeps the same shell, but its body is a picture index: one cube filled in over four steps, then every other chapter with the same cube (the user chose this over the chapter tables on 2026-12-30).
 Decision history: reference-manual direction rejected; then 「公式速查表」 ink-on-paper world built and used; on 2026-11-29 the user replaced it with framework-documentation style.
 Unresolved: remaining 33 OLL cases.
 

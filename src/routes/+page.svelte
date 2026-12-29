@@ -1,17 +1,25 @@
 <script lang="ts">
-    import Section from "$lib/components/section.svelte";
-    import { navGroups, SITE_TITLE } from "$lib/nav";
-    import { ArrowRight } from "lucide-svelte";
+    import { onMount } from "svelte";
+    import { Bluetooth, Timer } from "lucide-svelte";
+    import ProgressCube from "$lib/components/cube/progress-cube.svelte";
+    import { navGroups } from "$lib/nav";
+    import { localPrefs } from "$lib/timer/prefs";
 
-    const notation = [
-        { symbol: "R L U D F B", meaning: "右、左、上、下、前、後面，順時針轉 90°（正對那一面看）" },
-        { symbol: "R'", meaning: "加上 ' 代表逆時針" },
-        { symbol: "U2", meaning: "轉 180°，順逆時針結果一樣" },
-        { symbol: "r f l", meaning: "小寫：連同中間層一起轉兩層" },
-        { symbol: "M", meaning: "左右之間的中間層，方向跟 L 一樣" },
-        { symbol: "x y z", meaning: "整顆方塊轉向，方向分別跟 R、U、F 一樣；不算步數" },
-        { symbol: "(R U R' U')", meaning: "括號只是分組方便記，照順序轉就好" },
-    ];
+    const [steps, ...groups] = navGroups;
+    const further = groups.flatMap((group) => group.items.filter((item) => item.cube));
+    const tools = groups.flatMap((group) => group.items.filter((item) => !item.cube));
+
+    let ao5 = $state("");
+
+    async function readAo5() {
+        const [{ sharedTimerStore }, { formatResult }] = await Promise.all([import("$lib/timer/shared"), import("$lib/timer/stats")]);
+        const { store } = await sharedTimerStore();
+        if (store.stats.ao5 !== null) ao5 = `ao5 ${formatResult(store.stats.ao5)}`;
+    }
+
+    onMount(() => {
+        if (localPrefs.read().sessionId) readAo5().catch(() => {});
+    });
 </script>
 
 <svelte:head>
@@ -21,69 +29,66 @@
     />
 </svelte:head>
 
-<div class="mb-10">
-    <h1 class="page-title">{SITE_TITLE}</h1>
-    <p class="mt-3 leading-7 text-fg-2">
-        本筆記一律以黃色為頂面、白色在底。
-    </p>
+<h1 class="page-title">一顆方塊，四步轉完</h1>
+<ol class="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4 md:gap-x-6">
+    {#each steps.items as step (step.title)}
+        <li>
+            <a
+                href={step.url ?? step.leadsTo}
+                class="-my-2 flex flex-col items-center rounded-xl py-2 text-center transition-colors hover:bg-soft active:bg-mute"
+            >
+                {#if step.cube}
+                    <ProgressCube {...step.cube} class="w-[8.5rem] md:w-full md:max-w-[11rem]" />
+                {/if}
+                <span class="mt-3 text-xl font-semibold leading-7 text-brand-text">{step.title}</span>
+                <span class="text-sm tabular-nums text-fg-2">{step.note}{step.extent ? `・${step.extent}` : ""}</span>
+            </a>
+        </li>
+    {/each}
+</ol>
+
+<h2 class="mb-3 mt-12 text-base font-semibold">再往前走</h2>
+<div class="ruled-frame">
+    <ul class="ruled-grid grid grid-cols-2 md:grid-cols-3">
+        {#each further as chapter (chapter.url)}
+            <li class="grid">
+                <a
+                    href={chapter.url}
+                    class="flex items-center gap-3 px-3 py-3 transition-colors max-[359px]:gap-2 max-[359px]:px-2 hover:bg-soft focus-visible:-outline-offset-2 active:bg-mute md:px-4"
+                >
+                    {#if chapter.cube}
+                        <ProgressCube {...chapter.cube} class="size-12 max-[359px]:size-9 md:size-14" />
+                    {/if}
+                    <span class="min-w-0">
+                        <span class="flex flex-wrap items-baseline gap-x-2 text-base font-semibold leading-6">
+                            {chapter.title}
+                            {#if chapter.extent}
+                                <span class="text-xs font-normal tabular-nums text-fg-2">{chapter.extent}</span>
+                            {/if}
+                        </span>
+                        <span class="block text-xs leading-5 text-fg-2">{chapter.note}</span>
+                    </span>
+                </a>
+            </li>
+        {/each}
+    </ul>
 </div>
 
-{#each navGroups as group (group.title)}
-    <Section title={group.title}>
-        <div class="max-w-[43rem] overflow-hidden rounded-lg border border-divider">
-            <table class="data-table w-full border-collapse text-left text-sm">
-                <thead>
-                    <tr>
-                        {#if group.ordered}<th scope="col" class="w-px whitespace-nowrap px-4 py-2">順序</th>{/if}
-                        <th scope="col" class="px-4 py-2">章節</th>
-                        <th scope="col" class="whitespace-nowrap px-4 py-2 text-right">公式</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {#each group.items as item, i (item.title)}
-                        <tr class="border-t border-divider">
-                            {#if group.ordered}<td class="px-4 py-3 align-top tabular-nums text-fg-2">{i + 1}</td>{/if}
-                            <td class="px-4 py-3">
-                                {#if item.url}
-                                    <a href={item.url} class="doc-link inline-flex min-h-6 items-center gap-1">
-                                        {item.title}<ArrowRight class="size-3.5" aria-hidden="true" />
-                                    </a>
-                                {:else}
-                                    <span class="font-medium text-fg-2">{item.title}</span>
-                                    <span class="badge ml-1">未收錄</span>
-                                {/if}
-                                {#if item.summary}
-                                    <span class="mt-0.5 block leading-6 text-fg-2">{item.summary}</span>
-                                {/if}
-                            </td>
-                            <td class="px-4 py-3 text-right align-top tabular-nums text-fg-2">{item.extent ?? ""}</td>
-                        </tr>
-                    {/each}
-                </tbody>
-            </table>
-        </div>
-    </Section>
-{/each}
-
-<Section title="記號說明">
-    <div class="overflow-hidden rounded-lg border border-divider">
-        <table class="data-table w-full border-collapse text-left text-sm">
-            <thead>
-                <tr>
-                    <th scope="col" class="px-4 py-2">記號</th>
-                    <th scope="col" class="px-4 py-2">意思</th>
-                </tr>
-            </thead>
-            <tbody>
-                {#each notation as row}
-                    <tr class="border-t border-divider">
-                        <td class="whitespace-nowrap px-4 py-3 align-top">
-                            <code class="inline-code font-sans text-sm font-medium [word-spacing:0.14em]">{row.symbol}</code>
-                        </td>
-                        <td class="px-4 py-3 leading-6 [text-wrap:pretty]">{row.meaning}</td>
-                    </tr>
-                {/each}
-            </tbody>
-        </table>
-    </div>
-</Section>
+<h2 class="mb-3 mt-10 text-base font-semibold">拿起方塊</h2>
+<div class="ruled-frame">
+    <ul class="ruled-grid grid md:grid-cols-2">
+        {#each tools as tool (tool.url)}
+            {@const Icon = tool.url === "/timer" ? Timer : Bluetooth}
+            <li class="grid">
+                <a
+                    href={tool.url}
+                    class="flex min-h-14 items-center gap-4 px-4 transition-colors hover:bg-soft focus-visible:-outline-offset-2 active:bg-mute"
+                >
+                    <Icon class="size-6 shrink-0" aria-hidden="true" />
+                    <span class="flex-1 text-base font-semibold">{tool.title}</span>
+                    <span class="text-sm tabular-nums text-fg-2">{tool.url === "/timer" ? ao5 : tool.note}</span>
+                </a>
+            </li>
+        {/each}
+    </ul>
+</div>
