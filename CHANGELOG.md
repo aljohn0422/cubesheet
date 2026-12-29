@@ -10,6 +10,7 @@ The menu shows the version in `package.json` and the deployed commit. Raise the 
 
 | Version | Date | What changed |
 | --- | --- | --- |
+| 3.7.0 | 2026-12-29 | Smart cube: practise from memory (自己轉), mistakes shown on the cube |
 | 3.6.0 | 2026-12-29 | Version number in the menu |
 | 3.5.1 | 2026-12-29 | Denser timer results page (#24) |
 | 3.5.0 | 2026-12-29 | ZBLS and VHLS, new case diagrams |
