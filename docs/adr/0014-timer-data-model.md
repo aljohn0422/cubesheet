@@ -44,6 +44,11 @@ The 計時器 page records solves. Today they stay on one device, but the record
 - An empty 練習 session is removed when an import brings solves, so a new device does not end up with a spare one.
 - With solves stored, the page asks the browser to keep its storage (`navigator.storage.persist`). Safari can still clear a site that has not been opened for a while, so the backup file is the real safeguard.
 
+### Sample solves on test sites
+- A Vercel preview opens the timer with two sessions of made-up solves (`$lib/timer/samples.ts`), because an empty timer hides most of what a change should be checked against. `vite.config.ts` turns `VERCEL_ENV === "preview"` into a build constant, so the production build does not contain the samples at all.
+- They are added only to a store without any solve, deleted ones included, so a tester who deletes them keeps an empty timer. Every preview address has its own storage, apart from the real site.
+- To see them locally: `VERCEL_ENV=preview npm run dev`.
+
 ### Stats
 - `result` is the raw time plus 2 s for +2, or DNF. ao5 and ao12 drop 5% from each end, rounded up (one each), as csTimer and the WCA do; a DNF counts as the worst. A DNF left after trimming makes the average DNF.
 - A single is cut to hundredths before anything is worked out from it, and averages are rounded to the nearest hundredth, as the WCA and csTimer do. Averaging the raw milliseconds could differ by 0.01 from the times on screen. The raw milliseconds stay in the record.
