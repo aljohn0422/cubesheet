@@ -19,6 +19,7 @@ Domain terms used in code, ADRs and reviews. Page text uses the Chinese names.
 - **Result**: what a solve counts as: its time plus any +2, or DNF.
 - **Session**: a named group of solves for one event (3×3 for now), such as 練習 or 單手. Stats are always per session.
 - **ao5 / ao12**: the average of the last 5 or 12 results, dropping the best and the worst (5% from each end, rounded up). A DNF that survives trimming makes it DNF, so ao5 and ao12 are DNF from the second DNF.
+- **New record (最佳)**: the last solve beats the session best single, ao5 or ao12 from before it. Counted from the 13th solve on.
 - **下次要 (target)**: the slowest next time, as shown to the hundredth, that would still beat the session best single, ao5 or ao12.
 - **Sitting (一輪)**: solves of one session with less than 30 minutes between each and the next. Worked out from `createdAt`, never stored.
 - **Tombstone**: a deleted record kept with `deletedAt` set, so a later sync can pass the delete on.

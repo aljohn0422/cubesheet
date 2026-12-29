@@ -6,15 +6,15 @@ describe("prefs", () => {
         const data = new Map<string, string>();
         const storage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => data.set(k, v) } as unknown as Storage;
         const prefs = storagePrefs(() => storage);
-        prefs.write({ sessionId: "a", window: "ao12", theme: "dark" });
-        expect(prefs.read()).toEqual({ sessionId: "a", window: "ao12", theme: "dark" });
+        prefs.write({ sessionId: "a", theme: "dark" });
+        expect(prefs.read()).toEqual({ sessionId: "a", theme: "dark" });
     });
 
     it("falls back to defaults on junk", () => {
         expect(parsePrefs("{")).toEqual(DEFAULT_PREFS);
         expect(parsePrefs("null")).toEqual(DEFAULT_PREFS);
-        expect(parsePrefs('{"sessionId":3,"window":"ao100","theme":"sepia"}')).toEqual(DEFAULT_PREFS);
-        expect(parsePrefs('{"window":"none"}')).toEqual({ ...DEFAULT_PREFS, window: "none" });
+        expect(parsePrefs('{"sessionId":3,"theme":"sepia"}')).toEqual(DEFAULT_PREFS);
+        expect(parsePrefs('{"window":"none","theme":"dark"}')).toEqual({ ...DEFAULT_PREFS, theme: "dark" });
     });
 
     it("never throws when storage is blocked or full", () => {

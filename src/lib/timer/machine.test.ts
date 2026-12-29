@@ -51,6 +51,8 @@ describe("timer machine", () => {
 
     it("cancels a hold but not a running solve", () => {
         expect(step({ name: "ready" }, { type: "cancel" }).phase).toEqual(REST);
+        expect(step({ name: "holding", since: 0 }, { type: "cancel" }).phase).toEqual(REST);
+        expect(step({ name: "stopping" }, { type: "cancel" }).phase).toEqual(REST);
         expect(step({ name: "running", start: 0 }, { type: "cancel" }).phase).toEqual({ name: "running", start: 0 });
     });
 

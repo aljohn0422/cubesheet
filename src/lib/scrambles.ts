@@ -18,6 +18,10 @@ export class ScrambleQueue {
         return p;
     }
 
+    prepare() {
+        this.ahead ??= this.start();
+    }
+
     take(): Promise<string> {
         const current = this.ahead ?? this.start();
         this.ahead = this.start();
