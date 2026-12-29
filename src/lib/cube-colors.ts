@@ -4,5 +4,5 @@ export const CUBE_COLORS = {
     green: "#43A047",
     red: "#F44336",
     blue: "#1565C0",
-    yellow: "#FBC40A",
+    yellow: "#FDD835",
 } as const;
