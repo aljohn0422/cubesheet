@@ -10,6 +10,7 @@
     import RecordHistory from "$lib/components/timer/record-history.svelte";
     import RecordRow from "$lib/components/timer/record-row.svelte";
     import SolveButtons from "$lib/components/timer/solve-buttons.svelte";
+    import StageTimes from "$lib/components/timer/stage-times.svelte";
     import {
         arrange,
         averageOf,
@@ -323,6 +324,7 @@
         <div class="buttons"><SolveButtons {store} solve={row.solve} ondelete={remove} /></div>
     </div>
     <button type="button" class="scramble" class:lines={row.solve.scramble.includes("\n")} aria-label="複製打亂 {row.solve.scramble}" onclick={() => copyScramble(row.solve.scramble)}>{unbroken(row.solve.scramble)}</button>
+    {#if row.solve.stages}<StageTimes stages={row.solve.stages} timeMs={row.solve.timeMs} />{/if}
     <div class="averages">
         {#each AVERAGE_SIZES as n (n)}
             {@const value = averageOf(row, n)}

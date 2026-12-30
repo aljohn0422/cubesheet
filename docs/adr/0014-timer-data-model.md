@@ -16,7 +16,8 @@ The 計時器 page records solves. Today they stay on one device, but the record
 - `Solve` repeats its session's `event`, so a solve still makes sense on its own when a server stores it in one table.
 - `newSolve` applies the same time rule as `parseSolve` (`checkTimeMs`), so nothing is written that could not be read back. A solve over a day (`MAX_TIME_MS`, a clock left running overnight) is stored as a DNF at exactly a day instead of being refused.
 - Every field is checked when a record is read (`parseSession`, `parseSolve`): wrong types, an unknown penalty or event, a non-positive or fractional time, or `updatedAt` before `createdAt` throw a `SchemaError` that names the field. Unknown fields are dropped. On load a broken record is skipped and counted (`TimerStore.rejected`), and left in storage untouched.
-- A later shape gets `schemaVersion: 2` and a reader that upgrades version 1. Nothing reads a record without parsing it.
+- `Solve.stages` came later and is optional: a version 1 record without it reads as `null` ([0027](0027-solve-stages.md)). An added field with a safe default does not need a new version, because an older page drops it and still reads the solve.
+- Any other later shape gets `schemaVersion: 2` and a reader that upgrades version 1. Nothing reads a record without parsing it.
 
 ### Changes are last-writer-wins per record
 - Each change goes through one function (`editSolve`, `editSession`, `deleteRecord`) that sets `updatedAt` to now, and always at least one millisecond later than before, even if the device clock went back.
