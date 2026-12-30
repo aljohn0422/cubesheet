@@ -30,7 +30,7 @@ pub struct Effort {
 
 impl Effort {
     pub const QUICK: Self = Self { near: 8, slot_bits: 19, first: 60, roots: 100, candidates: 1, budget: 3_000 };
-    pub const FULL: Self = Self { near: 9, slot_bits: 21, budget: 8_000, ..Self::QUICK };
+    pub const FULL: Self = Self { near: 9, slot_bits: 21, ..Self::QUICK };
 }
 
 pub struct FourSolver {
@@ -535,7 +535,7 @@ impl FourSolver {
                 Start { cube: flat, cost: r.length() }
             })
             .collect();
-        let end = three.solve(turns, &starts, 0, self.effort.budget, None);
+        let end = three.solve(turns, &starts, self.effort.budget, None);
         let Reduction { head, spin, tail, .. } = &reduced[end.start];
         let mut path = head.clone();
         path.extend(turns.unspin(tail, *spin));

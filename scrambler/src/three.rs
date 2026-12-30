@@ -3,7 +3,7 @@ use crate::random::Random;
 use crate::tables::{Folded, Names, Slots, least, mix, order_at, pack, product_with_24, rank_order, rank_subset, subsets};
 
 const SQUARE_TURNS: [usize; 10] = [0, 1, 2, 9, 10, 11, 4, 7, 13, 16];
-const LONGEST_FINISH: usize = 10;
+const LONGEST_FINISH: usize = 11;
 const LONGEST: usize = 21;
 const FIRST_NEAR: (u8, u32) = (6, 18);
 const FULL_NEAR: (u8, u32) = (7, 21);
@@ -42,6 +42,8 @@ pub struct ThreeSolver {
     slice_names: Vec<Names>,
     solved_slice: usize,
     near: Slots,
+    near_square: Slots,
+    square_open: [u32; 10],
     corners_left: Vec<u8>,
     edges_left: Vec<u8>,
 }
@@ -92,6 +94,11 @@ fn moves<const T: usize>(
         .collect()
 }
 
+fn square_name(corners: usize, edges: usize, middles: usize) -> u32 {
+    let place = (corners as u64 * 40320 + edges as u64) * 24 + middles as u64;
+    ((place + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 32) as u32
+}
+
 struct Search<'a> {
     solver: &'a ThreeSolver,
     turns: &'a Turns,
@@ -100,6 +107,7 @@ struct Search<'a> {
     best: usize,
     found: Option<Vec<u8>>,
     budget: usize,
+    extra: usize,
 }
 
 impl Search<'_> {
@@ -126,19 +134,20 @@ impl Search<'_> {
             }
             return;
         }
+        let (twists, flips, slices) = (&s.twist[twist], &s.flip[flip], &s.slice[slice]);
+        let probing = left <= s.near.depth as usize + 1;
         for face in 0..6 {
             if self.pointless(3 * face) {
                 continue;
             }
             for t in 3 * face..3 * face + 3 {
-                let (a, b, c) = (s.twist[twist][t] as usize, s.flip[flip][t] as usize, s.slice[slice][t] as usize);
-               
+                let (a, b, c) = (twists[t] as usize, flips[t] as usize, slices[t] as usize);
                 let mut least = s.twist_slice.distance(a, c);
-                if least <= left {
+                if least < left {
                     least = least.max(s.flip_slice.distance(b, c));
-                }
-                if least < left && left <= s.near.depth as usize + 1 {
-                    least = least.max(s.near.left(s.name(a, b, c)) as usize);
+                    if probing && least < left {
+                        least = s.near.left(s.name(a, b, c)) as usize;
+                    }
                 }
                 if least > left {
                     break;
@@ -163,33 +172,39 @@ impl Search<'_> {
         let (c, e, m) = (corner_order(&corners), edge_order(&edges), middle_order(&edges));
         let head = self.path.len();
         let from = self.solver.square_distance(c, e, m);
-        while let Some(room) = self.best.checked_sub(self.view.cost + head + 1) {
-            let room = room.min(LONGEST_FINISH);
-            let solved = (from..=room).any(|left| self.square(c, e, m, left));
-            if !solved {
-                return;
-            }
+        let open = (0..10).filter(|&i| !self.pointless(SQUARE_TURNS[i])).map(|i| 1 << i).sum();
+        let Some(room) = self.best.checked_sub(self.view.cost + head + 1) else { return };
+        if (from..=room.min(LONGEST_FINISH)).any(|left| self.square(c, e, m, left, open)) {
             self.best = self.view.cost + self.path.len();
             self.found = Some(self.path.clone());
             self.path.truncate(head);
+            self.budget = self.budget.min(self.extra);
         }
     }
 
-    fn square(&mut self, c: usize, e: usize, m: usize, left: usize) -> bool {
+    fn square(&mut self, c: usize, e: usize, m: usize, left: usize, mut open: u32) -> bool {
         let s = self.solver;
         if left == 0 {
             return c == 0 && e == 0 && m == 0 && self.ends_well();
         }
-        for (i, &t) in SQUARE_TURNS.iter().enumerate() {
-            if self.pointless(t) {
+        let (corners, edges, middles) = (&s.corners[c], &s.edges[e], &s.middles[m]);
+        let probing = left <= s.near_square.depth as usize + 1;
+        while open != 0 {
+            let i = open.trailing_zeros() as usize;
+            open &= open - 1;
+            let (a, d) = (corners[i] as usize, middles[i] as usize);
+            if s.corners_left[a * 24 + d] as usize >= left {
                 continue;
             }
-            let (a, b, d) = (s.corners[c][i] as usize, s.edges[e][i] as usize, s.middles[m][i] as usize);
-            if s.square_distance(a, b, d) >= left {
+            let b = edges[i] as usize;
+            if s.edges_left[b * 24 + d] as usize >= left {
                 continue;
             }
-            self.path.push(t as u8);
-            if self.square(a, b, d, left - 1) {
+            if probing && s.near_square.left(square_name(a, b, d)) as usize >= left {
+                continue;
+            }
+            self.path.push(SQUARE_TURNS[i] as u8);
+            if self.square(a, b, d, left - 1, s.square_open[i]) {
                 return true;
             }
             self.path.pop();
@@ -302,6 +317,9 @@ impl ThreeSolver {
             slice_names,
             solved_slice,
             near: Slots::new(0, 1),
+            near_square: Slots::new(0, 1),
+            square_open: SQUARE_TURNS
+                .map(|before| (0..10).filter(|&i| !wasteful(before, SQUARE_TURNS[i])).map(|i| 1 << i).sum()),
             twist_slice,
             flip_slice,
             corners_left: product_with_24(&corners, &middles),
@@ -337,9 +355,17 @@ impl ThreeSolver {
             |(a, b, c), t| (self.twist[a][t] as usize, self.flip[b][t] as usize, self.slice[c][t] as usize),
         );
         self.near = near;
+        let mut near = Slots::new(depth, bits);
+        near.fill(
+            (0, 0, 0),
+            SQUARE_TURNS.len(),
+            |(c, e, m)| square_name(c, e, m),
+            |(c, e, m), i| (self.corners[c][i] as usize, self.edges[e][i] as usize, self.middles[m][i] as usize),
+        );
+        self.near_square = near;
     }
 
-    #[inline]
+    #[inline(always)]
     fn name(&self, twist: usize, flip: usize, slice: usize) -> u32 {
         let (a, b, c) = (&self.twist_names[twist], &self.flip_names[flip], &self.slice_names[slice]);
         least(std::array::from_fn(|i| a[i] ^ b[i] ^ c[i])).wrapping_mul(0x9E37_79B1)
@@ -363,7 +389,7 @@ impl ThreeSolver {
         out
     }
 
-    pub fn solve(&self, turns: &Turns, starts: &[Start], enough: usize, budget: usize, barred: Option<usize>) -> Solution {
+    pub fn solve(&self, turns: &Turns, starts: &[Start], budget: usize, barred: Option<usize>) -> Solution {
         let views = self.views(turns, starts, barred);
         let seeds: Vec<_> = views
             .iter()
@@ -386,14 +412,17 @@ impl ThreeSolver {
                     best,
                     found: None,
                     budget: if answer.is_some() { left } else { usize::MAX },
+                    extra: budget,
                 };
                 search.first(a, b, c, depth);
-                left = if answer.is_some() { search.budget } else { left };
+                if answer.is_some() || search.found.is_some() {
+                    left = search.budget;
+                }
                 if let Some(path) = search.found {
                     best = search.best;
                     answer = Some((view, path));
                 }
-                if answer.is_some() && (best <= enough || left == 0) {
+                if answer.is_some() && left == 0 {
                     break 'deeper;
                 }
             }

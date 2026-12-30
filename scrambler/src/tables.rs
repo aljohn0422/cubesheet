@@ -102,6 +102,7 @@ impl Folded {
         table
     }
 
+    #[inline(always)]
     pub fn distance(&self, row: usize, column: usize) -> usize {
         let (class, view) = self.class[row];
         self.dist[class as usize * self.width + self.twins[view as usize][column] as usize] as usize
