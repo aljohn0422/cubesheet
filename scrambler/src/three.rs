@@ -1,0 +1,327 @@
+use crate::cube::{Cube, FACE_TURNS, Places, Turns, compose, inverse, odd, random_corners, undo, wasteful};
+use crate::random::Random;
+use crate::tables::{order_at, product, rank_order, rank_subset, subsets};
+
+const SQUARE_TURNS: [usize; 10] = [0, 1, 2, 9, 10, 11, 4, 7, 13, 16];
+const LONGEST_FINISH: usize = 10;
+
+pub struct Start {
+    pub cube: Cube,
+    pub cost: usize,
+}
+
+struct View {
+    corners: Places,
+    edges: Places,
+    start: usize,
+    axis: usize,
+    backwards: bool,
+    cost: usize,
+}
+
+pub struct Solution {
+    pub start: usize,
+    pub turns: Vec<u8>,
+}
+
+pub struct ThreeSolver {
+    twist: Vec<[u16; FACE_TURNS]>,
+    flip: Vec<[u16; FACE_TURNS]>,
+    slice: Vec<[u16; FACE_TURNS]>,
+    corners: Vec<[u16; 10]>,
+    edges: Vec<[u16; 10]>,
+    middles: Vec<[u16; 10]>,
+    twist_slice: Vec<u8>,
+    flip_slice: Vec<u8>,
+    corners_left: Vec<u8>,
+    edges_left: Vec<u8>,
+}
+
+fn twist_of(corners: &Places) -> usize {
+    (0..7).fold(0, |c, i| c * 3 + corners[3 * i] as usize % 3)
+}
+
+fn flip_of(edges: &Places) -> usize {
+    (0..11).fold(0, |c, i| c * 2 + edges[2 * i] as usize % 2)
+}
+
+fn slice_of(edges: &Places) -> usize {
+    rank_subset((0..12).filter(|&i| edges[2 * i] >= 16).map(|i| 1 << i).sum(), 12)
+}
+
+fn corner_order(corners: &Places) -> usize {
+    rank_order(&std::array::from_fn::<u8, 8, _>(|i| corners[3 * i] / 3))
+}
+
+fn edge_order(edges: &Places) -> usize {
+    rank_order(&std::array::from_fn::<u8, 8, _>(|i| edges[2 * i] / 2))
+}
+
+fn middle_order(edges: &Places) -> usize {
+    rank_order(&std::array::from_fn::<u8, 4, _>(|i| edges[16 + 2 * i] / 2 - 8))
+}
+
+fn place_corners(pieces: [u8; 8], twist: impl Fn(usize) -> u8) -> Places {
+    std::array::from_fn(|i| 3 * pieces[i / 3] + (twist(i / 3) + i as u8 % 3) % 3)
+}
+
+fn place_edges(pieces: [u8; 12], flip: impl Fn(usize) -> u8) -> Places {
+    std::array::from_fn(|i| 2 * pieces[i / 2] + (flip(i / 2) + i as u8 % 2) % 2)
+}
+
+fn moves<const T: usize>(
+    size: usize,
+    turns: [&Places; T],
+    build: impl Fn(usize) -> Places,
+    read: impl Fn(&Places) -> usize,
+) -> Vec<[u16; T]> {
+    (0..size)
+        .map(|c| {
+            let places = build(c);
+            turns.map(|t| read(&compose(&places, t)) as u16)
+        })
+        .collect()
+}
+
+struct Search<'a> {
+    solver: &'a ThreeSolver,
+    turns: &'a Turns,
+    view: &'a View,
+    path: Vec<u8>,
+    best: usize,
+    found: Option<Vec<u8>>,
+    budget: usize,
+}
+
+impl Search<'_> {
+    fn first(&mut self, twist: usize, flip: usize, slice: usize, left: usize) {
+        let s = self.solver;
+        if self.budget == 0 {
+            return;
+        }
+        self.budget -= 1;
+        if left == 0 {
+            if self.path.last().is_none_or(|t| !SQUARE_TURNS.contains(&(*t as usize))) {
+                self.finish();
+            }
+            return;
+        }
+        for t in 0..FACE_TURNS {
+            if self.path.last().is_some_and(|&b| wasteful(b as usize, t)) {
+                continue;
+            }
+            let (a, b, c) = (s.twist[twist][t] as usize, s.flip[flip][t] as usize, s.slice[slice][t] as usize);
+            if s.twist_slice[a * 495 + c] as usize >= left || s.flip_slice[b * 495 + c] as usize >= left {
+                continue;
+            }
+            self.path.push(t as u8);
+            self.first(a, b, c, left - 1);
+            self.path.pop();
+        }
+    }
+
+    fn finish(&mut self) {
+        let mut corners = self.view.corners;
+        let mut edges = self.view.edges;
+        for &t in &self.path {
+            corners = compose(&corners, &self.turns.turn[t as usize].corners);
+            edges = compose(&edges, &self.turns.turn[t as usize].wings);
+        }
+        let (c, e, m) = (corner_order(&corners), edge_order(&edges), middle_order(&edges));
+        let head = self.path.len();
+        let from = self.solver.square_distance(c, e);
+        while let Some(room) = self.best.checked_sub(self.view.cost + head + 1) {
+            let room = room.min(LONGEST_FINISH);
+            let solved = (from..=room).any(|left| self.square(c, e, m, left));
+            if !solved {
+                return;
+            }
+            self.best = self.view.cost + self.path.len();
+            self.found = Some(self.path.clone());
+            self.path.truncate(head);
+        }
+    }
+
+    fn square(&mut self, c: usize, e: usize, m: usize, left: usize) -> bool {
+        let s = self.solver;
+        if left == 0 {
+            return c == 0 && e == 0 && m == 0;
+        }
+        for (i, &t) in SQUARE_TURNS.iter().enumerate() {
+            if self.path.last().is_some_and(|&b| wasteful(b as usize, t)) {
+                continue;
+            }
+            let (a, b, d) = (s.corners[c][i] as usize, s.edges[e][i] as usize, s.middles[m][i] as usize);
+            if s.square_distance(a, b) >= left {
+                continue;
+            }
+            self.path.push(t as u8);
+            if self.square(a, b, d, left - 1) {
+                return true;
+            }
+            self.path.pop();
+        }
+        false
+    }
+}
+
+impl ThreeSolver {
+    pub fn new(turns: &Turns) -> Self {
+        let face_corners = std::array::from_fn(|t| &turns.turn[t].corners);
+        let face_edges = std::array::from_fn(|t| &turns.turn[t].wings);
+        let square_corners = SQUARE_TURNS.map(|t| &turns.turn[t].corners);
+        let square_edges = SQUARE_TURNS.map(|t| &turns.turn[t].wings);
+        let home8 = std::array::from_fn(|i| i as u8);
+        let home12 = std::array::from_fn(|i| i as u8);
+
+        let twist = moves(
+            2187,
+            face_corners,
+            |c| {
+                let digit = |i: usize| (c / 3usize.pow(6 - i as u32) % 3) as u8;
+                let last = (21 - (0..7).map(digit).sum::<u8>()) % 3;
+                place_corners(home8, |i| if i < 7 { digit(i) } else { last })
+            },
+            twist_of,
+        );
+        let flip = moves(
+            2048,
+            face_edges,
+            |c| {
+                let last = c.count_ones() as u8 % 2;
+                place_edges(home12, |i| if i < 11 { (c >> (10 - i) & 1) as u8 } else { last })
+            },
+            flip_of,
+        );
+        let slices = subsets(12, 4);
+        let slice = moves(
+            495,
+            face_edges,
+            |c| {
+                let (mut middle, mut other) = (8, 0);
+                let pieces = std::array::from_fn(|i| {
+                    let next = if slices[c] >> i & 1 == 1 { &mut middle } else { &mut other };
+                    *next += 1;
+                    *next - 1
+                });
+                place_edges(pieces, |_| 0)
+            },
+            slice_of,
+        );
+        let corners = moves(40320, square_corners, |c| place_corners(order_at(c), |_| 0), corner_order);
+        let edges = moves(
+            40320,
+            square_edges,
+            |c| {
+                let order: [u8; 8] = order_at(c);
+                place_edges(std::array::from_fn(|i| if i < 8 { order[i] } else { i as u8 }), |_| 0)
+            },
+            edge_order,
+        );
+        let middles = moves(
+            24,
+            square_edges,
+            |c| {
+                let order: [u8; 4] = order_at(c);
+                place_edges(std::array::from_fn(|i| if i < 8 { i as u8 } else { order[i - 8] + 8 }), |_| 0)
+            },
+            middle_order,
+        );
+        let solved_slice = slice_of(&Cube::solved().wings);
+        Self {
+            twist_slice: product(&twist, &slice, solved_slice),
+            flip_slice: product(&flip, &slice, solved_slice),
+            corners_left: product(&corners, &[[0; 10]], 0),
+            edges_left: product(&edges, &[[0; 10]], 0),
+            twist,
+            flip,
+            slice,
+            corners,
+            edges,
+            middles,
+        }
+    }
+
+    fn square_distance(&self, c: usize, e: usize) -> usize {
+        self.corners_left[c].max(self.edges_left[e]) as usize
+    }
+
+    fn views(&self, turns: &Turns, starts: &[Start]) -> Vec<View> {
+        let mut out = Vec::new();
+        for (start, Start { cube, cost }) in starts.iter().enumerate() {
+            for axis in 0..3 {
+                let Cube { corners, wings: edges, .. } = turns.spin(cube, axis);
+                out.push(View { corners, edges, start, axis, backwards: false, cost: *cost });
+                let (corners, edges) = (inverse(&corners), inverse(&edges));
+                out.push(View { corners, edges, start, axis, backwards: true, cost: *cost });
+            }
+        }
+        out
+    }
+
+    pub fn solve(&self, turns: &Turns, starts: &[Start], enough: usize, budget: usize) -> Solution {
+        let views = self.views(turns, starts);
+        let seeds: Vec<_> = views
+            .iter()
+            .map(|v| {
+                let (a, b, c) = (twist_of(&v.corners), flip_of(&v.edges), slice_of(&v.edges));
+                (a, b, c, self.twist_slice[a * 495 + c].max(self.flip_slice[b * 495 + c]) as usize)
+            })
+            .collect();
+        let mut best = usize::MAX;
+        let mut left = budget;
+        let mut answer = None;
+        'deeper: for total in 0usize.. {
+            for (view, &(a, b, c, least)) in views.iter().zip(&seeds) {
+                let Some(depth) = total.checked_sub(view.cost).filter(|&d| d >= least) else { continue };
+                let mut search = Search {
+                    solver: self,
+                    turns,
+                    view,
+                    path: Vec::new(),
+                    best,
+                    found: None,
+                    budget: if answer.is_some() { left } else { usize::MAX },
+                };
+                search.first(a, b, c, depth);
+                left = if answer.is_some() { search.budget } else { left };
+                if let Some(path) = search.found {
+                    best = search.best;
+                    answer = Some((view, path));
+                }
+                if answer.is_some() && (best <= enough || left == 0) {
+                    break 'deeper;
+                }
+            }
+            if total + 1 >= best {
+                break;
+            }
+        }
+        let (view, path) = answer.unwrap();
+        let mut path = turns.unspin(&path, view.axis);
+        if view.backwards {
+            path = path.iter().rev().map(|&t| undo(t as usize) as u8).collect();
+        }
+        Solution { start: view.start, turns: path }
+    }
+
+    pub fn random_state(rng: &mut impl Random) -> Cube {
+        loop {
+            let mut pieces = std::array::from_fn(|i| i as u8);
+            rng.shuffle(&mut pieces);
+            let mut flips = [0; 12];
+            for i in 0..11 {
+                flips[i] = rng.below(2) as u8;
+                flips[11] ^= flips[i];
+            }
+            let cube = Cube {
+                corners: random_corners(rng),
+                wings: place_edges(pieces, |i| flips[i]),
+                centers: Cube::solved().centers,
+            };
+            if odd(&cube.corner_pieces()) == odd(&cube.edge_pieces()) {
+                return cube;
+            }
+        }
+    }
+}
