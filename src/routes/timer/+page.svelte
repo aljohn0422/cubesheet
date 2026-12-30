@@ -4,6 +4,7 @@
     import { prefersReducedMotion } from "svelte/motion";
     import { fly } from "svelte/transition";
     import { ChartLine, ChevronDown, ChevronUp, House, LoaderCircle, Moon, RotateCw, Settings, Sun, Undo2 } from "lucide-svelte";
+    import DrawnTick from "$lib/components/drawn-tick.svelte";
     import BigTime from "$lib/components/timer/big-time.svelte";
     import SessionMenu from "$lib/components/timer/session-menu.svelte";
     import SolveButtons from "$lib/components/timer/solve-buttons.svelte";
@@ -337,7 +338,7 @@
 
     function slideMove(e: PointerEvent) {
         if (!slide || e.pointerId !== slide.id) return;
-        if (slide.moved) return dragScramble(e);
+        if (slide.moved) return follow(e);
         if (slide.from === "surface" && phase.name !== "touched" && (phase.name !== "holding" || e.timeStamp - slide.at >= HOLD_MS)) {
             slide = null;
             return;
@@ -345,7 +346,13 @@
         if (!slid(e.clientX - slide.x, e.clientY - slide.y)) return;
         slide.moved = true;
         feed({ type: "cancel" });
-        dragScramble(e);
+        follow(e);
+    }
+
+    function follow(e: PointerEvent) {
+        if (slide?.from === "sheet") {
+            if (!sheetLeaving) sheetDrop = Math.max(0, e.clientY - slide.y);
+        } else dragScramble(e);
     }
 
     function dragScramble(e: PointerEvent) {
@@ -362,6 +369,7 @@
         const { from, onScramble, moved, x, y } = slide;
         const swipe = moved ? swipeOf(e.clientX - x, e.clientY - y) : null;
         slide = null;
+        if (from === "sheet" && swipe !== "down") settleSheet(sheetDrop);
         if (!onScramble || swipe !== "left") dropScramble();
         if (swipe && phase.name === "inspecting") return feed({ type: "abandon" });
         if (!swipe || !store || phase.name !== "rest") return;
@@ -383,6 +391,7 @@
     }
 
     function letGo() {
+        if (slide?.from === "sheet") settleSheet(sheetDrop);
         slide = null;
         dropScramble();
         feed({ type: "cancel" });
@@ -410,11 +419,21 @@
     let undoId = $state<string | null>(null);
     let undoShown = false;
 
+    let timeMove = $state.raw<{ turn: number; to: "away" | "back" }>({ turn: 0, to: "back" });
+
+    const slideTime = (to: "away" | "back") => (timeMove = { turn: timeMove.turn + 1, to });
+    const timeArrives = () =>
+        timeMove.turn === 0 || prefersReducedMotion.current ? { duration: 0 } : { x: timeMove.to === "back" ? -TRAVEL_PX : 0, delay: 90, duration: 200 };
+    const timeLeaves = () => (prefersReducedMotion.current ? { duration: 0 } : { x: timeMove.to === "away" ? -TRAVEL_PX : 0, duration: 120 });
+
     function removeSolve(id: string) {
         if (!store) return;
         store.deleteSolve(id);
         undoShown = shownId === id;
-        if (undoShown) shownId = null;
+        if (undoShown) {
+            shownId = null;
+            slideTime("away");
+        }
         pickedId = null;
         undoId = id;
     }
@@ -429,7 +448,10 @@
     function undoDelete() {
         if (!store || !undoId) return;
         store.restoreSolve(undoId);
-        if (undoShown) shownId = undoId;
+        if (undoShown) {
+            shownId = undoId;
+            slideTime("back");
+        }
         pickedId = undoId;
         if (displaced?.id === undoId) {
             if (displaced.next) showScramble(displaced.next);
@@ -513,18 +535,40 @@
         if (narrow) openSheet();
     }
 
-    function closeSheet() {
+    const SHEET_LEAVES_MS = 180;
+    let sheetDrop = $state(0);
+    let sheetLeaving = $state(false);
+
+    function settleSheet(from: number) {
+        sheetDrop = 0;
+        if (from > 0 && !prefersReducedMotion.current) sheet?.animate({ translate: [`0 ${from}px`, "0 0"] }, { duration: 200, easing: "ease-out" });
+    }
+
+    async function closeSheet() {
+        if (!sheet?.open || sheetLeaving) return;
+        if (!prefersReducedMotion.current) {
+            sheetLeaving = true;
+            await sheet.animate({ translate: [`0 ${sheetDrop}px`, "0 100%"] }, { duration: SHEET_LEAVES_MS, easing: "ease-in", fill: "forwards" }).finished.catch(() => {});
+        }
         sheet?.close();
     }
 
+    function sheetCancelled(e: Event) {
+        e.preventDefault();
+        closeSheet();
+    }
+
     function sheetClosed() {
+        for (const move of sheet?.getAnimations() ?? []) move.cancel();
+        sheetDrop = 0;
+        sheetLeaving = false;
         sheetOpen = false;
         undoId = null;
     }
 
     function closeOnOutsideClick(node: HTMLDialogElement) {
         const onclick = (e: MouseEvent) => {
-            if (e.target === node) node.close();
+            if (e.target === node) closeSheet();
         };
         node.addEventListener("click", onclick);
         return { destroy: () => node.removeEventListener("click", onclick) };
@@ -627,7 +671,7 @@
                         <span class="turns">{text}</span>
                         {#if copyNote}
                             <span class="copy-note" aria-hidden="true">
-                                {#if copyNote === "已複製"}<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5" pathLength="1" /></svg>{/if}{copyNote}
+                                {#if copyNote === "已複製"}<DrawnTick size={22} />{/if}{copyNote}
                             </span>
                         {/if}
                     </button>
@@ -652,16 +696,18 @@
 
     <div
         class="surface"
-        class:covered={sheetOpen}
+        class:covered={sheetOpen && !sheetLeaving}
         role="timer"
         aria-live="off"
         aria-label={preparing && !busy ? "計時器：打亂準備中，還不能開始" : inspects ? "計時器：按一下空白鍵或螢幕開始觀察，再按住，放開開始，再按一下停止" : "計時器：按住空白鍵或螢幕，放開開始，再按一下停止"}
         onpointerdown={surfaceDown}
     >
-        <span class="digits"><BigTime text={display} /></span>
+        {#key timeMove.turn}
+            <span class="digits" in:fly={timeArrives()} out:fly={timeLeaves()}><BigTime text={display} /></span>
+        {/key}
     </div>
 
-    <p class="record" class:covered={sheetOpen} aria-live="polite">{record}</p>
+    <p class="record" class:covered={sheetOpen && !sheetLeaving} aria-live="polite">{record}</p>
 
     <div class="actions" class:undo={undoId && !shown} class:below={record !== ""} inert={busy}>
         {#if undoId && !shown}
@@ -681,7 +727,7 @@
         <span class="muted"><ChevronUp class="size-4" aria-hidden="true" /></span>
     </button>
 
-    <dialog class="sheet" tabindex="-1" aria-label="成績" bind:this={sheet} use:closeOnOutsideClick onclose={sheetClosed}>
+    <dialog class="sheet" tabindex="-1" aria-label="成績" bind:this={sheet} style:translate={sheetDrop ? `0 ${sheetDrop}px` : null} use:closeOnOutsideClick oncancel={sheetCancelled} onclose={sheetClosed}>
         <div class="sheet-body">
             <div class="sheet-top" role="presentation" onpointerdown={(e) => slideDown(e, "sheet")}>
                 {#if sheetStats?.count}
@@ -966,11 +1012,6 @@
         animation: note-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    .copy-note path {
-        stroke-dasharray: 1;
-        animation: draw 0.25s 0.08s ease-out backwards;
-    }
-
     .scramble-tools {
         position: relative;
         display: flex;
@@ -1022,9 +1063,9 @@
         inset: 0;
         z-index: 0;
         padding-top: calc(var(--drop) * 2);
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        display: grid;
+        place-content: center;
+        justify-items: center;
         cursor: pointer;
         touch-action: none;
         user-select: none;
@@ -1074,6 +1115,7 @@
     }
 
     .digits {
+        grid-area: 1 / 1;
         transition: opacity 0.15s;
         font: 500 var(--digits) / 1 var(--mono);
         font-variant-numeric: tabular-nums;
@@ -1436,12 +1478,6 @@
         }
     }
 
-    @keyframes draw {
-        from {
-            stroke-dashoffset: 1;
-        }
-    }
-
     @keyframes appear {
         from {
             opacity: 0;
@@ -1471,7 +1507,6 @@
     @media (prefers-reduced-motion: reduce) {
         .loader :global(svg),
         .copy-note,
-        .copy-note path,
         .undo-button,
         .golden::before,
         .golden .digits,

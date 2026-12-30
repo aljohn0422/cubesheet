@@ -1,5 +1,7 @@
 <script lang="ts">
+    import { cubicIn } from "svelte/easing";
     import { onMount, tick, untrack } from "svelte";
+    import { prefersReducedMotion } from "svelte/motion";
     import { MediaQuery } from "svelte/reactivity";
     import { ChevronDown } from "lucide-svelte";
     import AverageMade from "$lib/components/timer/average-made.svelte";
@@ -97,6 +99,12 @@
     const form = $derived(currentForm(rows));
     const best = $derived(bestSingle(rows.map((r) => r.result)));
     const long = $derived(rows.some((r) => r.result !== "DNF" && r.result >= 60000));
+
+    const sinks = (_: Element) => ({
+        duration: wide.current || prefersReducedMotion.current ? 0 : 180,
+        easing: cubicIn,
+        css: (_t: number, gone: number) => `translate: 0 ${gone * 100}%`,
+    });
 
     function hold(row: Row | undefined) {
         held = heldOf(row);
@@ -399,7 +407,7 @@
     </section>
 
     {#if average || past !== null || selected}
-        <aside class="detail" class:side={wide.current} class:edge={undoing} aria-label={average ? average.title : past !== null ? "歷次紀錄" : "選到的成績"} bind:offsetHeight={height}>
+        <aside out:sinks class="detail" class:side={wide.current} class:edge={undoing} aria-label={average ? average.title : past !== null ? "歷次紀錄" : "選到的成績"} bind:offsetHeight={height}>
             {#if average}
                 <AverageMade view={average} onpick={(id) => reveal(id, "center")} onclose={closeAverage} onpast={look?.at === "best" ? openPast : undefined} />
             {:else if past !== null}
