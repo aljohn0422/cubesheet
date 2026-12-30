@@ -41,6 +41,11 @@ function eventInName(name: string): EventId[] {
     return [];
 }
 
+export function namedEvent(event: EventId, name: string): EventId {
+    const alike = ALIKE.find(([first]) => first === event) ?? [event];
+    return eventInName(name).find((named) => alike.includes(named)) ?? event;
+}
+
 export function eventsLike(scrambles: readonly string[], name = ""): readonly EventId[] {
     const votes = new Map<EventId, number>();
     for (const scramble of scrambles) {
@@ -50,6 +55,6 @@ export function eventsLike(scrambles: readonly string[], name = ""): readonly Ev
     const [best] = [...votes].sort((a, b) => b[1] - a[1]);
     if (!best) return EVENTS;
     const alike = ALIKE.find(([first]) => first === best[0]) ?? [best[0]];
-    const named = eventInName(name).find((event) => alike.includes(event));
-    return named ? [named] : alike;
+    const named = namedEvent(best[0], name);
+    return named === best[0] ? alike : [named];
 }

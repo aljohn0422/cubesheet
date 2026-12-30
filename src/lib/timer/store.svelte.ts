@@ -8,7 +8,7 @@ import {
     MAX_TIME_MS,
     newSession,
     newSolve,
-    renameSession,
+    editSession,
     restoreRecord,
     sameName,
     type EventId,
@@ -244,9 +244,15 @@ export class TimerStore {
         return this.liveSessions.some((s) => s.id !== exceptId && sameName(s.name, name));
     }
 
-    renameSession(id: string, name: string) {
+    editSession(id: string, edit: Pick<Session, "name" | "event">) {
         const session = this.liveSessions.find((s) => s.id === id);
-        if (session) this.apply({ sessions: [renameSession(session, name, this.now())] });
+        if (!session) return;
+        const now = this.now();
+        const solves = this.solves.filter((s) => s.sessionId === id && s.event !== edit.event);
+        this.apply({
+            sessions: [editSession(session, edit, now)],
+            solves: solves.map((s) => ({ ...s, event: edit.event, updatedAt: Math.max(now, s.updatedAt + 1) })),
+        });
     }
 
     deleteSession(id: string) {
