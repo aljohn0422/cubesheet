@@ -119,12 +119,13 @@
     }
 
     const PROBLEM: Record<TransferProblem, string> = {
-        unreadable: "讀不懂這些內容，請確認是上面列的來源。",
-        newer: "這個備份來自比較新的版本，請重新整理頁面再試一次。",
-        empty: "裡面沒有成績。",
+        unreadable: "這段文字裡沒有成績，請先在 CubeTime 複製成績再貼上。",
+        newer: "這個備份檔是較新的版本，請重新整理頁面再試一次。",
+        empty: "沒有可以匯入的成績。",
     };
+    const WRONG_FILE = "這個檔案無法匯入，請選 CubeTime、csTimer 或本站的備份檔。";
 
-    const NO_PENALTIES = "CSV 沒有記下 +2 和 DNF，這些也會當成一般成績。";
+    const NO_PENALTIES = "CSV 檔沒有標示 +2 和 DNF，全部會當成一般成績匯入。";
 
     let report = $state<{ title: string; notes: string[]; undoable?: boolean }>({ title: "", notes: [] });
     let fileInput = $state<HTMLInputElement>();
@@ -170,7 +171,7 @@
         try {
             await takeText(await file.text(), file.name);
         } catch {
-            fail("讀不到這個檔案，請再試一次。");
+            fail("無法讀取這個檔案，請再試一次。");
         }
     }
 
@@ -215,12 +216,13 @@
             else startSharedSession();
             return;
         }
-        if (times) return fail(times.untimed ? "裡面只有 DNF，CubeTime 沒有附上時間，沒辦法加入。" : PROBLEM.empty);
+        if (times) return fail(times.untimed ? "這些成績都是 DNF，而且沒有時間，無法匯入。" : PROBLEM.empty);
         let incoming: Incoming;
         try {
             incoming = readTransfer(text);
         } catch (error) {
-            return fail(PROBLEM[error instanceof TransferError ? error.problem : "unreadable"]);
+            const problem = error instanceof TransferError ? error.problem : "unreadable";
+            return fail(problem === "unreadable" && fileName ? WRONG_FILE : PROBLEM[problem]);
         }
         const asks = incoming.fromBackup ? [] : incoming.sessions.filter((s) => homesFor(alikeEvents(s.event), s.name, s.id).length);
         if (!asks.length) {
@@ -260,29 +262,29 @@
         if (!store) return;
         importing = true;
         open = true;
-        report = { title: "正在存成績…", notes: [] };
+        report = { title: "正在匯入…", notes: [] };
         try {
             const before = store.current?.id;
             const { added, known, replaced, homes } = await store.importRecords(incoming, (saved, total) => {
-                report = { title: `正在存 ${amount(saved)} / ${amount(total)}`, notes: ["存好之前先不要離開這一頁。"] };
+                report = { title: `正在匯入 ${amount(saved)} / ${amount(total)}`, notes: ["匯入完成前，請不要離開這一頁。"] };
             });
             if (homes.length === 1) store.selectSession(homes[0].id);
             if (store.current?.id !== before) onchange();
             report = {
-                title: added ? `加入 ${amount(added)} 次成績` : "沒有新的成績",
+                title: added ? `已匯入 ${amount(added)} 次成績` : "沒有新的成績",
                 undoable: added > 0,
                 notes: [
                     homes.length === 1 ? `放進「${homes[0].name}」` : homes.length ? `放進 ${homes.length} 個 session` : "",
-                    known ? `${amount(known)} 次原本就有` : "",
-                    incoming.elsewhere ? `其中 ${amount(incoming.elsewhere)} 次在別的 session，沒有搬過來` : "",
-                    replaced ? `其中 ${amount(replaced)} 次取代了原本沒有日期的紀錄` : "",
-                    untimed ? `${amount(untimed)} 次 DNF 沒有附上時間，沒有加入` : "",
-                    incoming.otherEvents ? `${amount(incoming.otherEvents)} 次是這裡沒有的項目，沒有加入` : "",
-                    incoming.broken ? `${amount(incoming.broken)} 次讀不懂，沒有加入` : "",
+                    known ? `${amount(known)} 次之前就有了，沒有重複匯入` : "",
+                    incoming.elsewhere ? `其中 ${amount(incoming.elsewhere)} 次在其他 session，沒有移動` : "",
+                    replaced ? `${amount(replaced)} 次原本沒有日期，已補上` : "",
+                    untimed ? `${amount(untimed)} 次 DNF 沒有時間，沒有匯入` : "",
+                    incoming.otherEvents ? `${amount(incoming.otherEvents)} 次屬於這裡不支援的項目，沒有匯入` : "",
+                    incoming.broken ? `${amount(incoming.broken)} 次格式有誤，沒有匯入` : "",
                 ].filter(Boolean),
             };
         } catch {
-            report = { title: "沒有匯入", notes: ["成績沒有存完。請確認瀏覽器允許儲存資料，再匯入一次。"] };
+            report = { title: "匯入失敗", notes: ["成績沒有全部存好。請確認瀏覽器允許儲存資料，再匯入一次。"] };
         }
         importing = false;
         mode = "report";
@@ -292,7 +294,7 @@
     function undoImport() {
         store?.undoImport();
         onchange();
-        report = { title: "已復原", notes: ["剛才匯入的成績都拿掉了。"] };
+        report = { title: "已復原", notes: ["剛才匯入的成績已經移除。"] };
     }
 
     function deleteSession() {
@@ -356,7 +358,7 @@
                 <div class="step-head"><p class="step-title">匯入成績</p></div>
                 <button type="button" class="menu-item tall" onclick={() => fileInput?.click()} use:focusWithKeyboard>
                     <span class="lead"><FolderOpen class="size-4" aria-hidden="true" /></span>
-                    <span>選檔案<span class="hint">CubeTime、csTimer 或這裡的備份</span></span>
+                    <span>選檔案<span class="hint">CubeTime、csTimer 或本站的備份檔</span></span>
                 </button>
                 {#if typing}
                     <form onsubmit={importPasted}>
@@ -380,7 +382,7 @@
             {:else if view === "choose" && (shared || asked)}
                 {#key asked}
                     <div class="step-head">
-                        <p class="step-title">放進哪個 session？</p>
+                        <p class="step-title">要放進哪個 session？</p>
                         <p class="step-note">{source}</p>
                         {#if shared?.noPenalties}<p class="step-note">{NO_PENALTIES}</p>{/if}
                     </div>
@@ -402,7 +404,7 @@
                     {/if}
                 {/key}
                 <div class="menu-form-actions">
-                    {#if filed && filed.at < filed.asks.length - 1}<button type="button" class="text-button rest" onclick={() => filed && importFiled(filed)}>其餘都照檔案</button>{/if}
+                    {#if filed && filed.at < filed.asks.length - 1}<button type="button" class="text-button rest" onclick={() => filed && importFiled(filed)}>其餘照原檔匯入</button>{/if}
                     <button type="button" class="text-button" onclick={stepBack}>上一步</button>
                 </div>
             {:else if view === "report"}
@@ -432,7 +434,7 @@
                     </div>
                     <input type="text" aria-label="session 名稱" placeholder="{EVENT_NAME[draftEvent]} session" required aria-invalid={taken} bind:value={draft} maxlength={MAX_NAME_LENGTH} autocomplete="off" />
                     <div class="menu-form-actions">
-                        <span class="taken" role="status">{taken ? "這個名稱用過了" : ""}</span>
+                        <span class="taken" role="status">{taken ? "已經有這個名稱了" : ""}</span>
                         <button type="button" class="text-button" onclick={stepBack}>{shared ? "上一步" : "取消"}</button>
                         <button type="submit" class="text-button strong" disabled={!usable}>{shared ? "匯入" : mode === "new" ? "新增" : "儲存"}</button>
                     </div>
