@@ -5,7 +5,7 @@ import { MemoryRepository } from "./repository";
 import { eventsLike, scrambleEvent } from "./scramble-event";
 import { EVENTS, isDated, parseSolve } from "./schema";
 import { TimerStore } from "./store.svelte";
-import { readTransfer } from "./transfer";
+import { readTransfer, rehouse } from "./transfer";
 
 const A = "Fw Rw' Fw2 U2 D' Lw L U2 Uw2 B2 Uw D2 F' U Fw' L' Fw2 U' R D' Uw Fw2 Dw' D2 Bw B' Fw' R' Uw2 Rw Fw2 Rw' Bw' L' B U2 Rw D U' Dw2 Rw2 D' Fw2 Bw2 F B' L2 R2 U2 Lw D B R' B Rw U2 Bw R2 Fw2 F'";
 const B = "Rw' U' R Uw2 Lw U B L2 Dw U2 D2 Rw' Dw2 Lw2 R U Bw R2 Rw2 F' Fw' U Lw Rw2 B' Dw L' Fw' Rw' Uw F2 L' Lw2 U' B L' Dw2 F' R' F' Fw Rw2 B2 Fw2 Uw' U2 R Fw Lw2 U L' Fw' Dw R' Uw2 F2 Lw B2 U' D'";
@@ -113,12 +113,12 @@ describe("CSV file made by CubeTime", () => {
             ],
             untimed: 0,
             broken: 0,
-            events: ["333bf"],
+            events: ["333bf", "333", "333oh"],
             name: "3BLD 記轉",
             noPenalties: true,
         });
         expect(readShared(FILE, "times.csv")).toMatchObject({ events: ["333", "333oh", "333bf"], name: null });
-        expect(readShared(FILE, "CubeTime - OH (1).csv")).toMatchObject({ events: ["333oh"], name: "OH" });
+        expect(readShared(FILE, "CubeTime - OH (1).csv")).toMatchObject({ events: ["333oh", "333", "333bf"], name: "OH" });
         expect(readShared(`\uFEFF${FILE.replaceAll("\n", "\r\n")}`, NAME)?.solves).toHaveLength(2);
     });
 
@@ -169,6 +169,44 @@ describe("csTimer file made by CubeTime", () => {
         await store.importRecords(readTransfer(file(1)));
         expect(store.current).toMatchObject({ name: "盲解", event: "555bf" });
         expect(store.currentSolves.map((s) => s.event)).toEqual(["555bf", "555bf"]);
+    });
+
+    it("goes into a session that is here already, and only once", async () => {
+        const store = await fresh();
+        const mine = store.createSession("五階", "555bf");
+        store.addSolve(A, 59000);
+        const put = () => {
+            const incoming = readTransfer(file(1));
+            return store.importRecords(rehouse(incoming, new Map([[incoming.sessions[0].id, mine]]), store.solves));
+        };
+        expect(await put()).toMatchObject({ added: 2, known: 0 });
+        expect(await put()).toMatchObject({ added: 0, known: 2 });
+        expect(store.liveSessions.some((s) => s.name === "5x5")).toBe(false);
+        expect(store.currentSolves.map((s) => [s.timeMs, s.event])).toEqual([[75890, "555bf"], [59000, "555bf"], [60020, "555bf"]]);
+    });
+
+    it("leaves solves of another session there and counts them", async () => {
+        const store = await fresh();
+        await store.importRecords(readTransfer(file(1)));
+        const mine = store.createSession("五階", "555");
+        const incoming = rehouse(readTransfer(file(1)), new Map([[readTransfer(file(1)).sessions[0].id, mine]]), store.solves);
+        expect(incoming).toMatchObject({ sessions: [], elsewhere: 2 });
+        expect(await store.importRecords(incoming)).toMatchObject({ added: 0, known: 2 });
+        expect(store.currentSolves).toHaveLength(0);
+    });
+
+    it("puts undated solves behind the undated ones already there", async () => {
+        const store = await fresh();
+        const mine = store.createSession("五階", "555");
+        await store.importRecords(placeShared(readShared(TWO)!, mine, store.solves));
+        const text = JSON.stringify({ session1: [[[0, 5000], "A"], [[0, 6000], "B"]] });
+        const put = () => {
+            const incoming = readTransfer(text);
+            return store.importRecords(rehouse(incoming, new Map([[incoming.sessions[0].id, mine]]), store.solves));
+        };
+        await put();
+        expect(await put()).toMatchObject({ added: 0, known: 2 });
+        expect(store.currentSolves.map((s) => s.timeMs)).toEqual([75890, 60020, 5000, 6000]);
     });
 
     it("makes no empty session for solves that are here already", async () => {

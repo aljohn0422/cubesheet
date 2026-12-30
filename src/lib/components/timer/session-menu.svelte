@@ -2,9 +2,10 @@
     import { ChevronDown, Download, FolderOpen, Pencil, Plus, Trash2, Upload } from "lucide-svelte";
     import EventIcon from "$lib/components/timer/event-icon.svelte";
     import { placeShared, readShared, type SharedTimes } from "$lib/timer/cubetime";
-    import { backupName, backupText, readTransfer, TransferError, type Incoming, type TransferProblem } from "$lib/timer/transfer";
+    import { alikeEvents } from "$lib/timer/scramble-event";
+    import { backupName, backupText, readTransfer, rehouse, TransferError, type Incoming, type TransferProblem } from "$lib/timer/transfer";
     import { EVENT_NAME } from "$lib/timer/events";
-    import { EVENTS, MAX_NAME_LENGTH, type EventId, type Session } from "$lib/timer/schema";
+    import { EVENTS, MAX_NAME_LENGTH, sameName, type EventId, type Session } from "$lib/timer/schema";
     import type { TimerStore } from "$lib/timer/store.svelte";
 
     let {
@@ -34,6 +35,7 @@
     function showList() {
         mode = "list";
         shared = null;
+        filed = null;
         pasted = "";
         pasteProblem = "";
     }
@@ -114,10 +116,17 @@
     let pasted = $state("");
     let pasteProblem = $state("");
     let shared = $state.raw<SharedTimes | null>(null);
-    const homes = $derived(store && shared ? store.liveSessions.filter((s) => shared?.events.includes(s.event)) : []);
+    let filed = $state.raw<{ incoming: Incoming; waiting: Session[]; homes: Map<string, Session> } | null>(null);
+    const asked = $derived(filed?.waiting[0]);
+    const homes = $derived(shared ? homesFor(shared.events, shared.name) : asked ? homesFor(alikeEvents(asked.event), asked.name, asked.id) : []);
     const view = $derived(importing ? "report" : mode);
 
     const amount = (n: number) => n.toLocaleString("en-US");
+
+    function homesFor(events: readonly EventId[], name: string | null, id?: string): Session[] {
+        const rank = (s: Session) => (s.id === id ? 0 : name !== null && sameName(s.name, name) ? 1 : 2 + events.indexOf(s.event));
+        return (store?.liveSessions ?? []).filter((s) => s.id === id || events.includes(s.event)).toSorted((a, b) => rank(a) - rank(b));
+    }
 
     function backUp() {
         if (!store) return;
@@ -168,7 +177,35 @@
         } catch (error) {
             return fail(PROBLEM[error instanceof TransferError ? error.problem : "unreadable"]);
         }
-        await importIncoming(incoming);
+        const waiting = incoming.fromBackup ? [] : incoming.sessions.filter((s) => homesFor(alikeEvents(s.event), s.name, s.id).length);
+        if (!waiting.length) {
+            await importIncoming(incoming);
+            return;
+        }
+        filed = { incoming, waiting, homes: new Map() };
+        mode = "choose";
+    }
+
+    function chooseHome(home: Session) {
+        if (shared) importShared(home);
+        else settle(home);
+    }
+
+    function settle(home?: Session) {
+        if (!filed || !asked) return;
+        const next = { ...filed, waiting: filed.waiting.slice(1), homes: new Map(filed.homes) };
+        if (home && home.id !== asked.id) next.homes.set(asked.id, home);
+        if (next.waiting.length) filed = next;
+        else importFiled(next);
+    }
+
+    async function importFiled({ incoming, homes }: { incoming: Incoming; homes: Map<string, Session> }) {
+        if (!store) return;
+        const added = await importIncoming(rehouse(incoming, homes, store.solves));
+        const [home] = homes.values();
+        if (!added || incoming.sessions.length !== 1 || !home || store.current?.id === home.id) return;
+        store.selectSession(home.id);
+        onchange();
     }
 
     async function importShared(target: Session | { name: string; event: EventId }) {
@@ -199,6 +236,7 @@
                 title: added ? `加入 ${amount(added)} 次成績` : "沒有新的成績",
                 notes: [
                     known ? `${amount(known)} 次原本就有` : "",
+                    incoming.elsewhere ? `其中 ${amount(incoming.elsewhere)} 次在別的 session，沒有搬過來` : "",
                     replaced ? `其中 ${amount(replaced)} 次取代了原本沒有日期的紀錄` : "",
                     untimed ? `${amount(untimed)} 次 DNF 沒有附上時間，沒有加入` : "",
                     incoming.otherEvents ? `${amount(incoming.otherEvents)} 次是這裡沒有的項目，沒有加入` : "",
@@ -281,22 +319,33 @@
                         <button type="submit" class="text-button strong" disabled={pasted.trim() === ""}>匯入</button>
                     </div>
                 </form>
-            {:else if view === "choose" && shared}
-                <p class="choose-title">{amount(shared.solves.length)} 次成績要放進</p>
-                {#if shared.noPenalties}<p class="choose-title">{NO_PENALTIES}</p>{/if}
-                <ul>
-                    {#each homes as s, i (s.id)}
-                        <li class="row">
-                            <button type="button" class="menu-item" onclick={() => importShared(s)} use:focusFirst={i === 0}>
-                                <EventIcon event={s.event} />
-                                {#if s.name !== EVENT_NAME[s.event]}<span class="sr-only">{EVENT_NAME[s.event]}</span>{/if}
-                                <span class="truncate">{s.name}</span>
-                            </button>
-                        </li>
-                    {/each}
-                </ul>
-                <button type="button" class="menu-item quiet" onclick={startSharedSession}><span class="lead"><Plus class="size-4" aria-hidden="true" /></span>新增 session</button>
+            {:else if view === "choose" && (shared || asked)}
+                {#key asked}
+                    {#if shared}
+                        <p class="choose-title">{amount(shared.solves.length)} 次成績要放進</p>
+                    {:else if filed && asked}
+                        <p class="choose-title">「{asked.name}」的 {amount(filed.incoming.solves.filter((s) => s.sessionId === asked.id).length)} 次成績要放進</p>
+                    {/if}
+                    {#if shared?.noPenalties}<p class="choose-title">{NO_PENALTIES}</p>{/if}
+                    <ul>
+                        {#each homes as s, i (s.id)}
+                            <li class="row">
+                                <button type="button" class="menu-item" onclick={() => chooseHome(s)} use:focusFirst={i === 0}>
+                                    <EventIcon event={s.event} />
+                                    {#if s.name !== EVENT_NAME[s.event]}<span class="sr-only">{EVENT_NAME[s.event]}</span>{/if}
+                                    <span class="truncate">{s.name}</span>
+                                </button>
+                            </li>
+                        {/each}
+                    </ul>
+                    {#if shared}
+                        <button type="button" class="menu-item quiet" onclick={startSharedSession}><span class="lead"><Plus class="size-4" aria-hidden="true" /></span>新增 session</button>
+                    {:else if asked && !homes.some((s) => s.id === asked.id)}
+                        <button type="button" class="menu-item quiet" onclick={() => settle()}><span class="lead"><Plus class="size-4" aria-hidden="true" /></span><span class="truncate">新增「{asked.name}」</span></button>
+                    {/if}
+                {/key}
                 <div class="menu-form-actions">
+                    {#if filed && filed.waiting.length > 1}<button type="button" class="text-button file-button" onclick={() => filed && importFiled(filed)}>剩下的照檔案分</button>{/if}
                     <button type="button" class="text-button" onclick={showList}>取消</button>
                 </div>
             {:else if view === "report"}
