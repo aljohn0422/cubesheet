@@ -23,39 +23,128 @@ pub fn distances(size: usize, goals: &[usize], limit: u8, neighbours: impl Fn(us
     dist
 }
 
-pub fn product<const T: usize>(rows: &[[u16; T]], columns: &[[u16; T]], goal: usize) -> Vec<u8> {
-    let width = columns.len();
-    let mut dist = vec![UNSEEN; rows.len() * width];
-    dist[goal] = 0;
-    let mut left = dist.len() - 1;
-    for depth in 0.. {
-        let forward = left * 2 > dist.len();
-        let before = left;
-        for (r, row) in rows.iter().enumerate() {
-            for c in 0..width {
-                let here = r * width + c;
-                if forward && dist[here] == depth {
-                    for t in 0..T {
-                        let to = row[t] as usize * width + columns[c][t] as usize;
-                        if dist[to] == UNSEEN {
-                            dist[to] = depth + 1;
-                            left -= 1;
-                        }
+pub struct Folded {
+    class: Vec<(u16, u8)>,
+    twins: Vec<Vec<u16>>,
+    width: usize,
+    dist: Vec<u8>,
+}
+
+impl Folded {
+    pub fn new<const T: usize>(
+        rows: &[[u16; T]],
+        columns: &[[u16; T]],
+        views: usize,
+        row_seen: impl Fn(usize, usize) -> usize,
+        column_seen: impl Fn(usize, usize) -> usize,
+        goal: usize,
+    ) -> Self {
+        let width = columns.len();
+        let mut class = vec![(u16::MAX, 0); rows.len()];
+        let mut first = Vec::new();
+        let mut same: Vec<Vec<usize>> = Vec::new();
+        for row in 0..rows.len() {
+            if class[row].0 != u16::MAX {
+                continue;
+            }
+            let mut fixed = Vec::new();
+            for view in 0..views {
+                let twin = row_seen(row, view);
+                if twin == row {
+                    fixed.push(view);
+                }
+                if class[twin].0 == u16::MAX {
+                    let back = (0..views).find(|&v| row_seen(twin, v) == row).unwrap();
+                    class[twin] = (first.len() as u16, back as u8);
+                }
+            }
+            first.push(row);
+            same.push(fixed);
+        }
+        let twins: Vec<Vec<u16>> =
+            (0..views).map(|v| (0..width).map(|c| column_seen(c, v) as u16).collect()).collect();
+        let mut table = Self { class, twins, width, dist: vec![UNSEEN; first.len() * width] };
+        table.dist[table.class[0].0 as usize * width + goal] = 0;
+        let mut left = table.dist.len() - 1;
+        for depth in 0.. {
+            let forward = left * 2 > table.dist.len();
+            let before = left;
+            for (r, &row) in first.iter().enumerate() {
+                for c in 0..width {
+                    let here = r * width + c;
+                    if table.dist[here] != if forward { depth } else { UNSEEN } {
+                        continue;
                     }
-                } else if !forward && dist[here] == UNSEEN {
                     for t in 0..T {
-                        if dist[row[t] as usize * width + columns[c][t] as usize] == depth {
-                            dist[here] = depth + 1;
+                        let (to_class, view) = table.class[rows[row][t] as usize];
+                        let to = table.twins[view as usize][columns[c][t] as usize];
+                        let at = to_class as usize * width + to as usize;
+                        if forward && table.dist[at] == UNSEEN {
+                            for &v in &same[to_class as usize] {
+                                let at = to_class as usize * width + table.twins[v][to as usize] as usize;
+                                if table.dist[at] == UNSEEN {
+                                    table.dist[at] = depth + 1;
+                                    left -= 1;
+                                }
+                            }
+                        } else if !forward && table.dist[at] == depth {
+                            table.dist[here] = depth + 1;
                             left -= 1;
                             break;
                         }
                     }
                 }
             }
+            if left == 0 || left == before {
+                break;
+            }
         }
-        if left == 0 || left == before {
+        table
+    }
+
+    pub fn distance(&self, row: usize, column: usize) -> usize {
+        let (class, view) = self.class[row];
+        self.dist[class as usize * self.width + self.twins[view as usize][column] as usize] as usize
+    }
+}
+
+pub fn product_with_24<const T: usize>(rows: &[[u16; T]], columns: &[[u16; T]]) -> Vec<u8> {
+    let slide: Vec<[[u32; 256]; 3]> = (0..T)
+        .map(|t| {
+            std::array::from_fn(|part| {
+                std::array::from_fn(|bits| {
+                    (0..8).filter(|i| bits >> i & 1 == 1).map(|i| 1 << columns[8 * part + i][t]).sum()
+                })
+            })
+        })
+        .collect();
+    let mut dist = vec![UNSEEN; rows.len() * 24];
+    let mut seen = vec![0u32; rows.len()];
+    let mut now = vec![0u32; rows.len()];
+    (seen[0], now[0], dist[0]) = (1, 1, 0);
+    for depth in 1.. {
+        let mut next = vec![0u32; rows.len()];
+        for (row, &at) in rows.iter().zip(&now).filter(|(_, at)| **at != 0) {
+            for (s, &to) in slide.iter().zip(row) {
+                next[to as usize] |=
+                    s[0][(at & 255) as usize] | s[1][(at >> 8 & 255) as usize] | s[2][(at >> 16) as usize];
+            }
+        }
+        let mut any = false;
+        for (r, found) in next.iter_mut().enumerate() {
+            *found &= !seen[r];
+            seen[r] |= *found;
+            any |= *found != 0;
+            let mut bits = *found;
+            while bits != 0 {
+                dist[r * 24 + bits.trailing_zeros() as usize] = depth;
+                bits &= bits - 1;
+            }
+        }
+        if !any {
             break;
         }
+        now = next;
     }
     dist
 }

@@ -1,9 +1,10 @@
 use crate::cube::{Cube, FACE_TURNS, Places, Turns, compose, inverse, odd, random_corners, undo, wasteful};
 use crate::random::Random;
-use crate::tables::{order_at, product, rank_order, rank_subset, subsets};
+use crate::tables::{Folded, order_at, product_with_24, rank_order, rank_subset, subsets};
 
 const SQUARE_TURNS: [usize; 10] = [0, 1, 2, 9, 10, 11, 4, 7, 13, 16];
-const LONGEST_FINISH: usize = 10;
+const LONGEST_FINISH: usize = 11;
+const LONGEST: usize = 21;
 
 pub struct Start {
     pub cube: Cube,
@@ -31,8 +32,8 @@ pub struct ThreeSolver {
     corners: Vec<[u16; 10]>,
     edges: Vec<[u16; 10]>,
     middles: Vec<[u16; 10]>,
-    twist_slice: Vec<u8>,
-    flip_slice: Vec<u8>,
+    twist_slice: Folded,
+    flip_slice: Folded,
     corners_left: Vec<u8>,
     edges_left: Vec<u8>,
 }
@@ -106,17 +107,26 @@ impl Search<'_> {
             }
             return;
         }
-        for t in 0..FACE_TURNS {
-            if self.path.last().is_some_and(|&b| wasteful(b as usize, t)) {
+        for face in 0..6 {
+            if self.path.last().is_some_and(|&b| wasteful(b as usize, 3 * face)) {
                 continue;
             }
-            let (a, b, c) = (s.twist[twist][t] as usize, s.flip[flip][t] as usize, s.slice[slice][t] as usize);
-            if s.twist_slice[a * 495 + c] as usize >= left || s.flip_slice[b * 495 + c] as usize >= left {
-                continue;
+            for t in 3 * face..3 * face + 3 {
+                let (a, b, c) = (s.twist[twist][t] as usize, s.flip[flip][t] as usize, s.slice[slice][t] as usize);
+                let mut least = s.twist_slice.distance(a, c);
+                if least <= left {
+                    least = least.max(s.flip_slice.distance(b, c));
+                }
+                if least > left {
+                    break;
+                }
+                if least == left {
+                    continue;
+                }
+                self.path.push(t as u8);
+                self.first(a, b, c, left - 1);
+                self.path.pop();
             }
-            self.path.push(t as u8);
-            self.first(a, b, c, left - 1);
-            self.path.pop();
         }
     }
 
@@ -129,7 +139,7 @@ impl Search<'_> {
         }
         let (c, e, m) = (corner_order(&corners), edge_order(&edges), middle_order(&edges));
         let head = self.path.len();
-        let from = self.solver.square_distance(c, e);
+        let from = self.solver.square_distance(c, e, m);
         while let Some(room) = self.best.checked_sub(self.view.cost + head + 1) {
             let room = room.min(LONGEST_FINISH);
             let solved = (from..=room).any(|left| self.square(c, e, m, left));
@@ -152,7 +162,7 @@ impl Search<'_> {
                 continue;
             }
             let (a, b, d) = (s.corners[c][i] as usize, s.edges[e][i] as usize, s.middles[m][i] as usize);
-            if s.square_distance(a, b) >= left {
+            if s.square_distance(a, b, d) >= left {
                 continue;
             }
             self.path.push(t as u8);
@@ -174,40 +184,28 @@ impl ThreeSolver {
         let home8 = std::array::from_fn(|i| i as u8);
         let home12 = std::array::from_fn(|i| i as u8);
 
-        let twist = moves(
-            2187,
-            face_corners,
-            |c| {
-                let digit = |i: usize| (c / 3usize.pow(6 - i as u32) % 3) as u8;
-                let last = (21 - (0..7).map(digit).sum::<u8>()) % 3;
-                place_corners(home8, |i| if i < 7 { digit(i) } else { last })
-            },
-            twist_of,
-        );
-        let flip = moves(
-            2048,
-            face_edges,
-            |c| {
-                let last = c.count_ones() as u8 % 2;
-                place_edges(home12, |i| if i < 11 { (c >> (10 - i) & 1) as u8 } else { last })
-            },
-            flip_of,
-        );
+        let twisted = |c: usize| {
+            let digit = |i: usize| (c / 3usize.pow(6 - i as u32) % 3) as u8;
+            let last = (21 - (0..7).map(digit).sum::<u8>()) % 3;
+            place_corners(home8, |i| if i < 7 { digit(i) } else { last })
+        };
+        let flipped = |c: usize| {
+            let last = c.count_ones() as u8 % 2;
+            place_edges(home12, |i| if i < 11 { (c >> (10 - i) & 1) as u8 } else { last })
+        };
         let slices = subsets(12, 4);
-        let slice = moves(
-            495,
-            face_edges,
-            |c| {
-                let (mut middle, mut other) = (8, 0);
-                let pieces = std::array::from_fn(|i| {
-                    let next = if slices[c] >> i & 1 == 1 { &mut middle } else { &mut other };
-                    *next += 1;
-                    *next - 1
-                });
-                place_edges(pieces, |_| 0)
-            },
-            slice_of,
-        );
+        let middle_at = |c: usize| {
+            let (mut middle, mut other) = (8, 0);
+            let pieces = std::array::from_fn(|i| {
+                let next = if slices[c] >> i & 1 == 1 { &mut middle } else { &mut other };
+                *next += 1;
+                *next - 1
+            });
+            place_edges(pieces, |_| 0)
+        };
+        let twist = moves(2187, face_corners, twisted, twist_of);
+        let flip = moves(2048, face_edges, flipped, flip_of);
+        let slice = moves(495, face_edges, middle_at, slice_of);
         let corners = moves(40320, square_corners, |c| place_corners(order_at(c), |_| 0), corner_order);
         let edges = moves(
             40320,
@@ -228,11 +226,37 @@ impl ThreeSolver {
             middle_order,
         );
         let solved_slice = slice_of(&Cube::solved().wings);
+        let level: Vec<&Cube> = turns
+            .rotation
+            .iter()
+            .filter(|r| [0, 3].contains(&(r.centers[0] / 4)))
+            .collect();
+        let steady: Vec<&Cube> =
+            level.iter().filter(|r| [2, 5].contains(&(r.centers[8] / 4))).copied().collect();
+        let seen = |all: &[Places], by: &[&Cube], part: fn(&Cube) -> &Places, read: fn(&Places) -> usize| -> Vec<Vec<usize>> {
+            by.iter()
+                .map(|r| {
+                    let back = inverse(part(r));
+                    all.iter().map(|p| read(&compose(&compose(&back, p), part(r)))).collect()
+                })
+                .collect()
+        };
+        let twists: Vec<Places> = (0..2187).map(twisted).collect();
+        let flips: Vec<Places> = (0..2048).map(flipped).collect();
+        let sliced: Vec<Places> = (0..495).map(&middle_at).collect();
+        let twist_seen = seen(&twists, &level, |c| &c.corners, twist_of);
+        let flip_seen = seen(&flips, &steady, |c| &c.wings, flip_of);
+        let slice_level = seen(&sliced, &level, |c| &c.wings, slice_of);
+        let slice_steady = seen(&sliced, &steady, |c| &c.wings, slice_of);
+        let twist_slice =
+            Folded::new(&twist, &slice, 8, |r, v| twist_seen[v][r], |c, v| slice_level[v][c], solved_slice);
+        let flip_slice =
+            Folded::new(&flip, &slice, 4, |r, v| flip_seen[v][r], |c, v| slice_steady[v][c], solved_slice);
         Self {
-            twist_slice: product(&twist, &slice, solved_slice),
-            flip_slice: product(&flip, &slice, solved_slice),
-            corners_left: product(&corners, &[[0; 10]], 0),
-            edges_left: product(&edges, &[[0; 10]], 0),
+            twist_slice,
+            flip_slice,
+            corners_left: product_with_24(&corners, &middles),
+            edges_left: product_with_24(&edges, &middles),
             twist,
             flip,
             slice,
@@ -242,8 +266,8 @@ impl ThreeSolver {
         }
     }
 
-    fn square_distance(&self, c: usize, e: usize) -> usize {
-        self.corners_left[c].max(self.edges_left[e]) as usize
+    fn square_distance(&self, c: usize, e: usize, m: usize) -> usize {
+        self.corners_left[c * 24 + m].max(self.edges_left[e * 24 + m]) as usize
     }
 
     fn views(&self, turns: &Turns, starts: &[Start]) -> Vec<View> {
@@ -265,10 +289,10 @@ impl ThreeSolver {
             .iter()
             .map(|v| {
                 let (a, b, c) = (twist_of(&v.corners), flip_of(&v.edges), slice_of(&v.edges));
-                (a, b, c, self.twist_slice[a * 495 + c].max(self.flip_slice[b * 495 + c]) as usize)
+                (a, b, c, self.twist_slice.distance(a, c).max(self.flip_slice.distance(b, c)))
             })
             .collect();
-        let mut best = usize::MAX;
+        let mut best = starts.iter().map(|s| s.cost).min().unwrap() + LONGEST + 1;
         let mut left = budget;
         let mut answer = None;
         'deeper: for total in 0usize.. {
@@ -294,6 +318,7 @@ impl ThreeSolver {
                 }
             }
             if total + 1 >= best {
+                assert!(answer.is_some());
                 break;
             }
         }

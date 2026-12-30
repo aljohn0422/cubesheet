@@ -3,8 +3,7 @@ use crate::cube4::{Effort, FourSolver};
 use crate::random::Random;
 use crate::three::{Start, ThreeSolver};
 
-const THREE_ENOUGH: usize = 20;
-const THREE_BUDGET: usize = 20_000;
+const THREE_ENOUGH: usize = 21;
 const RW: usize = 21;
 const FW: usize = 24;
 const UW: usize = 18;
@@ -52,7 +51,7 @@ impl Scrambler {
 
     pub fn reach_three(&self, state: &Cube) -> Vec<u8> {
         let start = [Start { cube: *state, cost: 0 }];
-        let path = backwards(&self.three.solve(&self.turns, &start, THREE_ENOUGH, THREE_BUDGET).turns);
+        let path = backwards(&self.three.solve(&self.turns, &start, THREE_ENOUGH, 0).turns);
         let reached = self.turns.play(Cube::solved(), &path);
         assert!(reached.corners == state.corners && reached.wings == state.wings);
         path
