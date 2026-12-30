@@ -370,6 +370,20 @@
         background: var(--panel);
         box-shadow: 0 12px 32px var(--shadow);
         font-size: 0.9375rem;
+        animation: menu-in 0.15s ease-out;
+    }
+
+    @keyframes menu-in {
+        from {
+            opacity: 0;
+            translate: 0 -4px;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .menu {
+            animation: none;
+        }
     }
 
     .menu ul {

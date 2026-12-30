@@ -2,8 +2,9 @@
     import { onMount, untrack } from "svelte";
     import { afterNavigate, goto } from "$app/navigation";
     import { page } from "$app/state";
-    import { Bluetooth, BluetoothConnected, Check, ChevronLeft, ChevronRight, RotateCcw, X } from "lucide-svelte";
+    import { Bluetooth, BluetoothConnected, ChevronLeft, ChevronRight, RotateCcw, X } from "lucide-svelte";
     import FrostedGlass from "$lib/components/cards/frosted-glass.svelte";
+    import DrawnTick from "$lib/components/drawn-tick.svelte";
     import AlgText from "$lib/components/cube/alg-text.svelte";
     import CaseDiagram from "$lib/components/cube/case-diagram.svelte";
     import CubeConnector from "$lib/components/smart-cube/cube-connector.svelte";
@@ -127,8 +128,8 @@
             <div class="relative flex min-h-0 flex-[3] items-center justify-center [&>svg:first-child]:h-full [&>svg:first-child]:max-h-80 [&>svg:first-child]:w-full [&>svg:first-child]:max-w-80">
                 <CaseDiagram setup={card.line.setup} stage={card.stage} arrow={open ? card.arrow : undefined} size={320} />
                 {#if right}
-                    <span class="absolute grid size-20 place-items-center rounded-full bg-fg text-white shadow-float">
-                        <Check class="size-10" strokeWidth={3} aria-hidden="true" />
+                    <span class="absolute grid size-20 place-items-center rounded-full bg-fg text-white shadow-float animate-in fade-in-0 zoom-in-75 duration-150 motion-reduce:animate-none">
+                        <DrawnTick size={40} stroke={3} />
                     </span>
                 {/if}
             </div>
