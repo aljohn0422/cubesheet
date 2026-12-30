@@ -10,6 +10,7 @@ The menu shows the version in `package.json` and the deployed commit. Raise the 
 
 | Version | Date | What changed |
 | --- | --- | --- |
+| 3.20.0 | 2026-12-30 | Timer: while a scramble is still being made, a loader turns in its place, the time is pale and the clock cannot be started. The next scramble of each event is saved on the device, so the timer opens with one ready |
 | 3.19.1 | 2026-12-30 | Timer on phones: a finger that drifts a little while it holds no longer cancels the start, with and without inspection |
 | 3.19.0 | 2026-12-30 | Timer: the pencil beside a session changes its event as well as its name. A 3x3x3 session from CubeTime with BLD or OH in its name comes in as that event |
 | 3.18.0 | 2026-12-30 | Timer: 匯入成績 takes the text CubeTime copies, pasted in, and its CSV files, dates included. It tells the event from the scrambles and asks which session the solves go to. The csTimer file CubeTime exports now keeps its event, where every session came in as 3x3x3 |

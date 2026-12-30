@@ -1,3 +1,5 @@
+import type { EventId } from "./schema";
+
 export function tabText(key: string, storage: () => Storage) {
     return {
         read: (): string | null => {
@@ -17,6 +19,8 @@ export function tabText(key: string, storage: () => Storage) {
         },
     };
 }
+
+export const spareScramble = (event: EventId) => tabText(`cubesheet.timer.spare.${event}`, () => localStorage);
 
 export const tabScramble = tabText("cubesheet.timer.scramble", () => sessionStorage);
 export const tabEvent = tabText("cubesheet.timer.event", () => sessionStorage);
