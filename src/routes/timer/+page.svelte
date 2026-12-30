@@ -12,7 +12,7 @@
     import { tap } from "$lib/timer/haptics";
     import { elapsed, HOLD_MS, inspectingSince, inspectionText, REST, step, type Input, type Phase } from "$lib/timer/machine";
     import { eventOf, hasInspection, scrambleRoom } from "$lib/timer/events";
-    import { tabEvent, tabScramble, tabShown } from "$lib/timer/pending";
+    import { spareScramble, tabEvent, tabScramble, tabShown } from "$lib/timer/pending";
     import { randomScramble, ScrambleQueue } from "$lib/scrambles";
     import type { EventId, Solve } from "$lib/timer/schema";
     import {
@@ -56,7 +56,7 @@
 
     function queue(): ScrambleQueue {
         const wanted = event;
-        const made = queues.get(wanted) ?? new ScrambleQueue(() => randomScramble(wanted));
+        const made = queues.get(wanted) ?? new ScrambleQueue(() => randomScramble(wanted), spareScramble(wanted));
         queues.set(wanted, made);
         return made;
     }
