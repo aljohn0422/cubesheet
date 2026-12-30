@@ -46,9 +46,20 @@
     }
 
     export function back() {
-        if (mode !== "list" && !importing) return showList();
+        if (mode !== "list" && mode !== "report") return stepBack();
         close();
         button?.focus();
+    }
+
+    function stepBack() {
+        if (importing) return;
+        if (mode === "new" && shared && homes.length) mode = "choose";
+        else if (filed && filed.at > 0) filed = { ...filed, at: filed.at - 1 };
+        else if (shared || filed) {
+            shared = null;
+            filed = null;
+            mode = "paste";
+        } else showList();
     }
 
     function closeOutside(e: PointerEvent) {
@@ -93,7 +104,11 @@
     }
 
     function focusFirst(node: HTMLElement, first = true) {
-        if (first) node.focus();
+        if (first) node.focus({ preventScroll: true });
+    }
+
+    function focusWithKeyboard(node: HTMLElement) {
+        if (matchMedia("(hover: hover)").matches) node.focus();
     }
 
     function pickSession(id: string) {
@@ -103,22 +118,28 @@
     }
 
     const PROBLEM: Record<TransferProblem, string> = {
-        unreadable: "讀不懂這些內容。可以匯入 CubeTime 的文字或 CSV、這裡的備份，或 csTimer 格式的檔案。",
+        unreadable: "讀不懂這些內容，請確認是上面列的格式。",
         newer: "這個備份來自比較新的版本，請重新整理頁面再試一次。",
         empty: "裡面沒有成績。",
     };
 
     const NO_PENALTIES = "CSV 沒有記下 +2 和 DNF，這些也會當成一般成績。";
 
-    let report = $state<{ title: string; notes: string[] }>({ title: "", notes: [] });
+    let report = $state<{ title: string; notes: string[]; undoable?: boolean }>({ title: "", notes: [] });
     let fileInput = $state<HTMLInputElement>();
     let importing = $state(false);
     let pasted = $state("");
     let pasteProblem = $state("");
     let shared = $state.raw<SharedTimes | null>(null);
-    let filed = $state.raw<{ incoming: Incoming; waiting: Session[]; homes: Map<string, Session> } | null>(null);
-    const asked = $derived(filed?.waiting[0]);
+    let filed = $state.raw<{ incoming: Incoming; asks: Session[]; at: number; homes: Map<string, Session> } | null>(null);
+    const asked = $derived(filed?.asks[filed.at]);
     const homes = $derived(shared ? homesFor(shared.events, shared.name) : asked ? homesFor(alikeEvents(asked.event), asked.name, asked.id) : []);
+    const source = $derived.by(() => {
+        if (shared) return [shared.name, `${amount(shared.solves.length)} 次成績`].filter(Boolean).join(" · ");
+        if (!filed || !asked) return "";
+        const count = filed.incoming.solves.reduce((n, s) => n + (s.sessionId === asked.id ? 1 : 0), 0);
+        return `${asked.name} · ${amount(count)} 次成績${filed.asks.length > 1 ? `（${filed.at + 1}/${filed.asks.length}）` : ""}`;
+    });
     const view = $derived(importing ? "report" : mode);
 
     const amount = (n: number) => n.toLocaleString("en-US");
@@ -177,12 +198,12 @@
         } catch (error) {
             return fail(PROBLEM[error instanceof TransferError ? error.problem : "unreadable"]);
         }
-        const waiting = incoming.fromBackup ? [] : incoming.sessions.filter((s) => homesFor(alikeEvents(s.event), s.name, s.id).length);
-        if (!waiting.length) {
+        const asks = incoming.fromBackup ? [] : incoming.sessions.filter((s) => homesFor(alikeEvents(s.event), s.name, s.id).length);
+        if (!asks.length) {
             await importIncoming(incoming);
             return;
         }
-        filed = { incoming, waiting, homes: new Map() };
+        filed = { incoming, asks, at: 0, homes: new Map() };
         mode = "choose";
     }
 
@@ -193,48 +214,41 @@
 
     function settle(home?: Session) {
         if (!filed || !asked) return;
-        const next = { ...filed, waiting: filed.waiting.slice(1), homes: new Map(filed.homes) };
+        const next = { ...filed, at: filed.at + 1, homes: new Map(filed.homes) };
         if (home && home.id !== asked.id) next.homes.set(asked.id, home);
-        if (next.waiting.length) filed = next;
+        else next.homes.delete(asked.id);
+        if (next.at < next.asks.length) filed = next;
         else importFiled(next);
     }
 
     async function importFiled({ incoming, homes }: { incoming: Incoming; homes: Map<string, Session> }) {
         if (!store) return;
-        const added = await importIncoming(rehouse(incoming, homes, store.solves));
-        const [home] = homes.values();
-        if (!added || incoming.sessions.length !== 1 || !home || store.current?.id === home.id) return;
-        store.selectSession(home.id);
-        onchange();
+        await importIncoming(rehouse(incoming, homes, store.solves));
     }
 
     async function importShared(target: Session | { name: string; event: EventId }) {
         if (!store || !shared) return;
         const { untimed } = shared;
-        const incoming = placeShared(shared, target, store.solves);
-        const added = await importIncoming(incoming, untimed);
-        const home = "id" in target ? target.id : incoming.sessions[0]?.id;
-        if (!added || !home || store.current?.id === home) return;
-        store.selectSession(home);
-        onchange();
+        await importIncoming(placeShared(shared, target, store.solves), untimed);
     }
 
-    async function importIncoming(incoming: Incoming, untimed = 0): Promise<number> {
-        if (!store) return 0;
+    async function importIncoming(incoming: Incoming, untimed = 0) {
+        if (!store) return;
         importing = true;
         open = true;
         report = { title: "正在存成績…", notes: [] };
-        let count = 0;
         try {
             const before = store.current?.id;
-            const { added, known, replaced } = await store.importRecords(incoming, (saved, total) => {
+            const { added, known, replaced, homes } = await store.importRecords(incoming, (saved, total) => {
                 report = { title: `正在存 ${amount(saved)} / ${amount(total)}`, notes: ["存好之前先不要離開這一頁。"] };
             });
-            count = added;
+            if (homes.length === 1) store.selectSession(homes[0].id);
             if (store.current?.id !== before) onchange();
             report = {
                 title: added ? `加入 ${amount(added)} 次成績` : "沒有新的成績",
+                undoable: added > 0,
                 notes: [
+                    homes.length === 1 ? `放進「${homes[0].name}」` : homes.length ? `放進 ${homes.length} 個 session` : "",
                     known ? `${amount(known)} 次原本就有` : "",
                     incoming.elsewhere ? `其中 ${amount(incoming.elsewhere)} 次在別的 session，沒有搬過來` : "",
                     replaced ? `其中 ${amount(replaced)} 次取代了原本沒有日期的紀錄` : "",
@@ -249,7 +263,12 @@
         importing = false;
         mode = "report";
         open = true;
-        return count;
+    }
+
+    function undoImport() {
+        store?.undoImport();
+        onchange();
+        report = { title: "已復原", notes: ["剛才匯入的成績都拿掉了。"] };
     }
 
     function deleteSession() {
@@ -311,22 +330,23 @@
                 </div>
             {:else if view === "paste"}
                 <form class="menu-form" onsubmit={importPasted}>
-                    <textarea aria-label="要匯入的成績" placeholder="貼上從 CubeTime 複製的成績" rows="6" autocomplete="off" autocapitalize="off" spellcheck="false" aria-invalid={pasteProblem !== ""} bind:value={pasted} oninput={() => (pasteProblem = "")} use:focusFirst></textarea>
+                    <p class="step-title">匯入成績</p>
+                    <button type="button" class="file-button" onclick={() => fileInput?.click()}><FolderOpen class="size-4" aria-hidden="true" />選檔案</button>
+                    <p class="step-note">CubeTime 的 JSON 或 CSV、csTimer 匯出檔、這裡的備份</p>
+                    <textarea aria-label="要匯入的成績" placeholder="或貼上從 CubeTime 複製的成績" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" aria-invalid={pasteProblem !== ""} bind:value={pasted} oninput={() => (pasteProblem = "")} use:focusWithKeyboard></textarea>
                     <p class="problem" role="status">{pasteProblem}</p>
                     <div class="menu-form-actions">
-                        <button type="button" class="text-button file-button" title="CubeTime 的 CSV、這裡的備份，或 csTimer 格式的檔案" onclick={() => fileInput?.click()}><FolderOpen class="size-4" aria-hidden="true" />選檔案</button>
                         <button type="button" class="text-button" onclick={showList}>取消</button>
                         <button type="submit" class="text-button strong" disabled={pasted.trim() === ""}>匯入</button>
                     </div>
                 </form>
             {:else if view === "choose" && (shared || asked)}
                 {#key asked}
-                    {#if shared}
-                        <p class="choose-title">{amount(shared.solves.length)} 次成績要放進</p>
-                    {:else if filed && asked}
-                        <p class="choose-title">「{asked.name}」的 {amount(filed.incoming.solves.filter((s) => s.sessionId === asked.id).length)} 次成績要放進</p>
-                    {/if}
-                    {#if shared?.noPenalties}<p class="choose-title">{NO_PENALTIES}</p>{/if}
+                    <div class="step-head">
+                        <p class="step-title">放進哪個 session？</p>
+                        <p class="step-note">{source}</p>
+                        {#if shared?.noPenalties}<p class="step-note">{NO_PENALTIES}</p>{/if}
+                    </div>
                     <ul>
                         {#each homes as s, i (s.id)}
                             <li class="row">
@@ -345,8 +365,8 @@
                     {/if}
                 {/key}
                 <div class="menu-form-actions">
-                    {#if filed && filed.waiting.length > 1}<button type="button" class="text-button file-button" onclick={() => filed && importFiled(filed)}>剩下的照檔案分</button>{/if}
-                    <button type="button" class="text-button" onclick={showList}>取消</button>
+                    {#if filed && filed.at < filed.asks.length - 1}<button type="button" class="text-button rest" onclick={() => filed && importFiled(filed)}>其餘都照檔案</button>{/if}
+                    <button type="button" class="text-button" onclick={stepBack}>上一步</button>
                 </div>
             {:else if view === "report"}
                 <div class="report" role="status">
@@ -354,13 +374,17 @@
                     {#each report.notes as note (note)}<p class="muted">{note}</p>{/each}
                 </div>
                 <div class="menu-form-actions">
+                    {#if report.undoable}<button type="button" class="text-button" onclick={undoImport}>復原</button>{/if}
                     <button type="button" class="text-button strong" disabled={importing} onclick={close}>好</button>
                 </div>
             {:else}
                 <form class="menu-form" onsubmit={submitDraft}>
-                    {#if shared}<p class="choose-title">{amount(shared.solves.length)} 次成績放進新的 session</p>{/if}
-                    {#if shared?.noPenalties}<p class="choose-title">{NO_PENALTIES}</p>{/if}
-                    <p class="event-name" aria-hidden="true">{EVENT_NAME[draftEvent]}</p>
+                    {#if shared}
+                        <p class="step-title">放進新的 session</p>
+                        <p class="step-note">{source}</p>
+                        {#if shared.noPenalties}<p class="step-note">{NO_PENALTIES}</p>{/if}
+                    {/if}
+                    <p class="event-name" class:strong={!shared} aria-hidden="true">{EVENT_NAME[draftEvent]}</p>
                     <div class="events" role="radiogroup" aria-label="項目">
                         {#each EVENTS as event (event)}
                             <label title={EVENT_NAME[event]}>
@@ -372,7 +396,7 @@
                     <input type="text" aria-label="session 名稱" placeholder="{EVENT_NAME[draftEvent]} session" required aria-invalid={taken} bind:value={draft} maxlength={MAX_NAME_LENGTH} autocomplete="off" />
                     <div class="menu-form-actions">
                         <span class="taken" role="status">{taken ? "這個名稱用過了" : ""}</span>
-                        <button type="button" class="text-button" onclick={showList}>取消</button>
+                        <button type="button" class="text-button" onclick={stepBack}>{shared ? "上一步" : "取消"}</button>
                         <button type="submit" class="text-button strong" disabled={!usable}>{shared ? "匯入" : mode === "new" ? "新增" : "儲存"}</button>
                     </div>
                 </form>
@@ -455,8 +479,10 @@
         outline-offset: -2px;
     }
 
-    .menu-item:hover {
-        background: var(--hover);
+    @media (hover: hover) {
+        .menu-item:hover {
+            background: var(--hover);
+        }
     }
 
     .row {
@@ -477,8 +503,10 @@
         font-weight: 600;
     }
 
-    .current .menu-item:hover {
-        background: none;
+    @media (hover: hover) {
+        .current .menu-item:hover {
+            background: none;
+        }
     }
 
     .row-button {
@@ -491,12 +519,16 @@
         color: var(--muted);
     }
 
-    .row-button:hover {
-        color: var(--ink);
+    @media (hover: hover) {
+        .row-button:hover {
+            color: var(--ink);
+        }
     }
 
-    .row-button.danger:hover {
-        color: var(--danger);
+    @media (hover: hover) {
+        .row-button.danger:hover {
+            color: var(--danger);
+        }
     }
 
     .row-button:focus-visible {
@@ -547,6 +579,9 @@
 
     .event-name {
         padding: 2px 6px 0;
+    }
+
+    .event-name.strong {
         font-weight: 600;
     }
 
@@ -571,8 +606,10 @@
         height: 1.625rem;
     }
 
-    .events label:hover {
-        color: var(--ink);
+    @media (hover: hover) {
+        .events label:hover {
+            color: var(--ink);
+        }
     }
 
     .events label:has(:checked) {
@@ -631,21 +668,40 @@
         display: none;
     }
 
-    .choose-title {
-        padding: 6px 10px;
-        color: var(--muted);
-        font-size: 0.875rem;
+    .step-head {
+        display: grid;
+        gap: 6px;
+        padding: 6px 4px;
+    }
+
+    .step-title,
+    .step-note {
+        padding: 0 6px;
         line-height: 1.25rem;
     }
 
-    .menu-form .choose-title {
-        padding: 2px 6px 0;
+    .step-title {
+        padding-top: 2px;
+        font-weight: 600;
+    }
+
+    .step-note {
+        color: var(--muted);
+        font-size: 0.8125rem;
     }
 
     .file-button {
-        display: inline-flex;
+        display: flex;
+        min-height: 44px;
         align-items: center;
-        gap: 6px;
+        justify-content: center;
+        gap: 8px;
+        border-radius: 8px;
+        background: var(--hover);
+        font-weight: 600;
+    }
+
+    .rest {
         margin-right: auto;
     }
 

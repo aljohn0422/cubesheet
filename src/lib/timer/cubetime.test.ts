@@ -154,11 +154,11 @@ describe("csTimer file made by CubeTime", () => {
         const store = await fresh();
         await store.importRecords(placeShared(readShared(TWO)!, { name: "貼上", event: "555" }, store.solves));
         store.toggleFavorite(store.currentSolves[1].id);
-        expect(await store.importRecords(readTransfer(file(1)))).toEqual({ added: 2, known: 0, replaced: 2 });
+        expect(await store.importRecords(readTransfer(file(1)))).toMatchObject({ added: 2, known: 0, replaced: 2 });
         expect(store.liveCount).toBe(2);
         expect(store.current?.name).toBe("5x5");
         expect(store.currentSolves).toMatchObject([{ penalty: "+2" }, { favorite: true, createdAt: 1700000100000 }]);
-        expect(await store.importRecords(placeShared(readShared(TWO)!, store.current!, store.solves))).toEqual({ added: 0, known: 2, replaced: 0 });
+        expect(await store.importRecords(placeShared(readShared(TWO)!, store.current!, store.solves))).toMatchObject({ added: 0, known: 2, replaced: 0 });
     });
 
     it("gives a session and its solves another event, which a second import keeps", async () => {
@@ -207,6 +207,27 @@ describe("csTimer file made by CubeTime", () => {
         await put();
         expect(await put()).toMatchObject({ added: 0, known: 2 });
         expect(store.currentSolves.map((s) => s.timeMs)).toEqual([75890, 60020, 5000, 6000]);
+    });
+
+    it("can be undone, which brings back what it took the place of", async () => {
+        const store = await fresh();
+        await store.importRecords(placeShared(readShared(TWO)!, { name: "貼上", event: "555" }, store.solves));
+        const pasted = store.current!.id;
+        const { homes } = await store.importRecords(readTransfer(file(1)));
+        expect(homes.map((s) => s.name)).toEqual(["5x5"]);
+        store.undoImport();
+        expect(store.current?.id).toBe(pasted);
+        expect(store.liveSessions.map((s) => s.name)).toEqual(["貼上"]);
+        expect(store.currentSolves.map((s) => [s.timeMs, isDated(s.createdAt)])).toEqual([[75890, false], [60020, false]]);
+        store.undoImport();
+        expect(store.liveCount).toBe(2);
+        expect(await store.importRecords(readTransfer(file(1)))).toMatchObject({ added: 2 });
+
+        const other = await fresh();
+        await other.importRecords(readTransfer(file(1)));
+        other.undoImport();
+        expect(other.liveSessions.map((s) => s.name)).toEqual(["練習"]);
+        expect(other.liveCount).toBe(0);
     });
 
     it("makes no empty session for solves that are here already", async () => {
