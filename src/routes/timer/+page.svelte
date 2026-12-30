@@ -1,14 +1,14 @@
 <script lang="ts">
     import { beforeNavigate } from "$app/navigation";
     import { onMount, untrack } from "svelte";
-    import { ChartLine, Check, ChevronDown, ChevronUp, House, LoaderCircle, Moon, RotateCw, Settings, Sun, Undo2 } from "lucide-svelte";
+    import { ChartLine, Check, ChevronDown, ChevronUp, House, LoaderCircle, Moon, Settings, Sun, Undo2 } from "lucide-svelte";
     import BigTime from "$lib/components/timer/big-time.svelte";
     import SessionMenu from "$lib/components/timer/session-menu.svelte";
     import SolveButtons from "$lib/components/timer/solve-buttons.svelte";
     import StatGrid from "$lib/components/timer/stat-grid.svelte";
     import BarColour from "$lib/components/timer/bar-colour.svelte";
     import TimerFonts from "$lib/components/timer/timer-fonts.svelte";
-    import { solveKey } from "$lib/timer/keys";
+    import { isNextScrambleKey, solveKey } from "$lib/timer/keys";
     import { tap } from "$lib/timer/haptics";
     import { elapsed, HOLD_MS, inspectingSince, inspectionText, REST, step, type Input, type Phase } from "$lib/timer/machine";
     import { eventOf, hasInspection, scrambleRoom } from "$lib/timer/events";
@@ -64,19 +64,19 @@
     let menu = $state<SessionMenu>();
     let menuOpen = $state(false);
 
-    let copied = $state(false);
+    let copyNote = $state<"" | "已複製" | "無法複製">("");
     let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 
     async function copyScramble() {
         if (!scramble) return;
         try {
             await navigator.clipboard.writeText(scramble);
+            copyNote = "已複製";
         } catch {
-            return;
+            copyNote = "無法複製";
         }
-        copied = true;
         clearTimeout(copiedTimer);
-        copiedTimer = setTimeout(() => (copied = false), 1500);
+        copiedTimer = setTimeout(() => (copyNote = ""), 1500);
     }
 
     let scrambleTurn = 0;
@@ -120,6 +120,7 @@
     function skipScramble() {
         if (!scramble) return;
         skipped = { scramble, done: lastDone, displaced };
+        copyNote = "";
         lastDone = null;
         displaced = null;
         nextScramble();
@@ -286,6 +287,7 @@
         if (isTyping(e)) return;
         if (e.key === "Escape") return feed({ type: "abandon" });
         if (useSolveKey(e)) return;
+        if (isNextScrambleKey(e) && phase.name === "rest" && e.timeStamp >= keysFrom) return skipScramble();
         if (!isSpace(e) || e.ctrlKey || e.metaKey || e.altKey) return;
         e.preventDefault();
         if (e.repeat) return;
@@ -310,13 +312,13 @@
 
     let touchHold = false;
 
-    type Slide = { id: number; from: "surface" | "button" | "sheet"; x: number; y: number; at: number; moved: boolean };
+    type Slide = { id: number; from: "surface" | "button" | "sheet"; onScramble: boolean; x: number; y: number; at: number; moved: boolean };
     let slide: Slide | null = null;
     let narrow = $state(false);
 
     function slideDown(e: PointerEvent, from: Slide["from"]) {
         const free = !slide && e.pointerType === "touch" && (phase.name === "rest" || phase.name === "inspecting") && !menuOpen && e.timeStamp >= keysFrom;
-        slide = free ? { id: e.pointerId, from, x: e.clientX, y: e.clientY, at: e.timeStamp, moved: false } : null;
+        slide = free ? { id: e.pointerId, from, onScramble: from !== "sheet" && e.clientY < scrambleEnd, x: e.clientX, y: e.clientY, at: e.timeStamp, moved: false } : null;
     }
 
     function slideMove(e: PointerEvent) {
@@ -333,13 +335,15 @@
 
     function slideUp(e: PointerEvent) {
         if (!slide || e.pointerId !== slide.id) return;
-        const { from, moved, x, y } = slide;
+        const { from, onScramble, moved, x, y } = slide;
         const swipe = moved ? swipeOf(e.clientX - x, e.clientY - y) : null;
         slide = null;
         if (swipe && phase.name === "inspecting") return feed({ type: "abandon" });
         if (!swipe || !store || phase.name !== "rest") return;
         if (from === "sheet") {
             if (swipe === "down") closeSheet();
+        } else if (onScramble && swipe === "left") {
+            skipScramble();
         } else {
             act(store.prefs.swipes[swipe]);
         }
@@ -579,18 +583,16 @@
             <div class="scramble-box">
                 <p class="scramble-text invisible" aria-hidden="true">{scrambleRoom(event)}</p>
                 {#if scramble}
-                    <button type="button" class="scramble-text copy" onpointerdown={(e) => slideDown(e, "button")} aria-label="複製打亂 {scramble}" onclick={copyScramble}>{scramble}</button>
+                    <button type="button" class="scramble-text copy" title="點一下複製，按 N 換下一個" onpointerdown={(e) => slideDown(e, "button")} aria-label="複製打亂 {scramble}" onclick={copyScramble}>{scramble}</button>
                 {:else}
                     <p class="loader"><LoaderCircle class="size-8" aria-hidden="true" /><span class="sr-only">打亂準備中</span></p>
                 {/if}
             </div>
         {/if}
         <div class="scramble-tools">
-            <button type="button" class="tool-button small refresh" aria-label="下一個打亂" onclick={skipScramble} disabled={!scramble}>
-                <RotateCw class="size-4" aria-hidden="true" />
-            </button>
-            <span class="copied muted" aria-live="polite">{#if copied}<Check class="size-4" aria-hidden="true" /><span class="sr-only">已複製</span>{/if}</span>
-            {#if skipped && !copied}
+            <button type="button" class="sr-only" tabindex="-1" aria-keyshortcuts="N" onclick={skipScramble} disabled={!scramble}>下一個打亂</button>
+            <span class="copied" aria-live="polite">{#if copyNote === "已複製"}<Check class="size-4" aria-hidden="true" />{/if}{copyNote}</span>
+            {#if skipped && !copyNote}
                 <button type="button" class="tool-button small undo-button unskip" aria-label="復原上一個打亂" onclick={undoSkip}>
                     <Undo2 class="size-4" aria-hidden="true" />
                 </button>
@@ -826,11 +828,6 @@
         animation: spin 1s linear infinite;
     }
 
-    .scramble-tools .refresh:disabled {
-        visibility: hidden;
-        transition: visibility 0s 0.3s;
-    }
-
     .preparing:not(.busy) .surface {
         cursor: progress;
     }
@@ -890,20 +887,20 @@
 
     .scramble-tools {
         position: relative;
+        display: flex;
+        flex: none;
+        width: 88px;
+        height: 44px;
+        align-items: center;
+        justify-content: center;
     }
 
     .copied {
-        position: absolute;
-        top: 50%;
-        left: 100%;
-        padding-left: 14px;
-        transform: translateY(-50%);
-    }
-
-    .unskip {
-        position: absolute;
-        top: 0;
-        left: 100%;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font: 600 0.9375rem/1.5 var(--ui);
+        white-space: nowrap;
     }
 
     .undo-button {
@@ -1305,6 +1302,10 @@
             flex-direction: row;
             justify-content: center;
             margin-top: 8px;
+        }
+
+        .scramble-tools {
+            width: 44px;
         }
 
         .scramble-text {
