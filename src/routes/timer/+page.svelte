@@ -45,6 +45,7 @@
 
     let scramble = $state<string | null>(null);
     let scrambleFailed = $state(false);
+    const preparing = $derived(!scramble && !scrambleFailed);
     let scrambleSection = $state<HTMLElement>();
     let scrambleHeight = $state(0);
     const scrambleEnd = $derived(scrambleHeight + (scrambleSection?.offsetTop ?? 0));
@@ -80,10 +81,15 @@
 
     let scrambleTurn = 0;
 
+    const SCRAMBLE_LATE_MS = 20_000;
+
     async function nextScramble() {
         const turn = ++scrambleTurn;
         scramble = null;
         tabScramble.write(null);
+        const late = setTimeout(() => {
+            if (turn === scrambleTurn) scrambleFailed = true;
+        }, SCRAMBLE_LATE_MS);
         try {
             const next = await queue().take();
             if (turn !== scrambleTurn) return;
@@ -92,6 +98,8 @@
             scrambleFailed = false;
         } catch {
             if (turn === scrambleTurn) scrambleFailed = true;
+        } finally {
+            clearTimeout(late);
         }
     }
 
@@ -129,6 +137,7 @@
         if (next === event) return;
         event = next;
         skipped = lastDone = displaced = null;
+        scrambleFailed = false;
         nextScramble();
         tabEvent.write(next);
     }
@@ -286,6 +295,7 @@
     }
 
     function pressSurface(at: number) {
+        if (preparing && phase.name === "rest") return;
         const inspect = inspects && phase.name === "rest";
         if (inspect && at < keysFrom) return;
         feed({ type: "press", at, inspect });
@@ -530,6 +540,7 @@
     class="timer-page timer-theme"
     class:busy
     class:alone
+    class:preparing
     class:holding={phase.name === "holding"}
     class:ready={phase.name === "ready"}
     class:golden={golden && !alone}
@@ -570,7 +581,7 @@
                 {#if scramble}
                     <button type="button" class="scramble-text copy" onpointerdown={(e) => slideDown(e, "button")} aria-label="複製打亂 {scramble}" onclick={copyScramble}>{scramble}</button>
                 {:else}
-                    <p class="scramble-text muted waiting" aria-busy="true">…</p>
+                    <p class="sr-only">打亂準備中</p>
                 {/if}
             </div>
         {/if}
@@ -592,7 +603,7 @@
         class:covered={sheetOpen}
         role="timer"
         aria-live="off"
-        aria-label={inspects ? "計時器：按一下空白鍵或螢幕開始觀察，再按住，放開開始，再按一下停止" : "計時器：按住空白鍵或螢幕，放開開始，再按一下停止"}
+        aria-label={preparing && !busy ? "計時器：打亂準備中，還不能開始" : inspects ? "計時器：按一下空白鍵或螢幕開始觀察，再按住，放開開始，再按一下停止" : "計時器：按住空白鍵或螢幕，放開開始，再按一下停止"}
         onpointerdown={surfaceDown}
     >
         <span class="digits"><BigTime text={display} /></span>
@@ -805,8 +816,13 @@
         grid-area: 1 / 1;
     }
 
-    .waiting {
-        animation: waiting 0.3s 0.6s backwards;
+    .preparing .scramble-tools :global(.tool-button:disabled svg) {
+        color: var(--ink);
+        animation: spin 1s 0.3s linear infinite;
+    }
+
+    .preparing:not(.busy) .surface {
+        cursor: progress;
     }
 
     [data-event="sq1"],
@@ -927,6 +943,11 @@
 
     .golden .digits {
         animation: win 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .preparing:not(.busy) .digits {
+        opacity: 0.25;
+        transition-delay: 0.3s;
     }
 
     .covered .digits,
@@ -1296,9 +1317,9 @@
         }
     }
 
-    @keyframes waiting {
-        from {
-            opacity: 0;
+    @keyframes spin {
+        to {
+            transform: rotate(1turn);
         }
     }
 
@@ -1323,6 +1344,7 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
+        .preparing .scramble-tools :global(.tool-button:disabled svg),
         .golden::before,
         .golden .digits,
         .sheet[open] {

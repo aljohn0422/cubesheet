@@ -81,7 +81,7 @@ The 計時器 page records solves. Today they stay on one device, but the record
 - Event icons are the SVG files of `cubing/icons` (MIT, licence beside them in `$lib/timer/event-icons`), copied in because we need 16 of them and the package ships them all as one font. A new event needs its file there too.
 - Event names and their order come from the WCA website (`config/locales/en.yml` and `lib/static_data/events.json` in `thewca/worldcubeassociation.org`).
 - The event of the scramble on screen is kept in sessionStorage beside it (`tabEvent`), so a session chosen on the results page gets a scramble of its own event. A change between two sessions of one event keeps the scramble.
-- The first 4×4 scramble takes 3 to 5 s on a computer while its tables are built; the ones after it are ready ahead of time.
+- The first 4×4 scramble takes 3 to 5 s on a computer while its tables are built; the ones after it are ready ahead of time. Until a scramble is there the clock cannot be started; before 3.20.0 such a solve was saved with an empty scramble.
 - Square-1 scrambles are rewritten from `(0, 5) / ` to the WCA form `(0,5)/ `, which breaks only between turns. A Megaminx scramble keeps its line breaks in the record; where it wraps, `unbroken` keeps `D--` from being split at its hyphens.
 - Inspection is skipped for blindfolded events, where memorising is part of the time.
 - Scrambles are WCA random-state (random-move for 5×5 and up and Megaminx, as in the WCA) from `cubing/scramble` ([0008](0008-browser-only-dependencies.md)). `ScrambleQueue` (`$lib/scrambles.ts`) keeps the next one ready while you solve.
