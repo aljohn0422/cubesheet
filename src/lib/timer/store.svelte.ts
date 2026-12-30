@@ -15,6 +15,7 @@ import {
     type Session,
     type Solve,
     type SolveEdit,
+    type SyncFields,
     type Penalty,
 } from "./schema";
 import { sessionStats, type SessionStats } from "./stats";
@@ -29,6 +30,7 @@ export interface ImportResult {
     added: number;
     known: number;
     replaced: number;
+    homes: Session[];
 }
 
 const IMPORT_BATCH = 1000;
@@ -189,6 +191,7 @@ export class TimerStore {
 
     async importRecords(incoming: Pick<Incoming, "sessions" | "solves">, onprogress: (saved: number, total: number) => void = () => {}): Promise<ImportResult> {
         const now = this.now();
+        const before = { sessions: this.sessions, solves: this.solves, sessionId: this.current?.id };
         const sessions = takeIncoming(this.sessions, incoming.sessions, now);
         const events = new Map([...this.sessions, ...sessions.taken].map((s) => [s.id, s.event]));
         const matched = incoming.solves.map((s) => ({ ...s, event: events.get(s.sessionId) ?? s.event }));
@@ -226,7 +229,29 @@ export class TimerStore {
             this.selectSession(newest.sessionId);
             this.apply({ sessions: [deleteRecord(spare, now)] });
         }
-        return { added: solves.added, known: new Set(incoming.solves.map((s) => s.id)).size - solves.added, replaced: old.length };
+        this.lastImport = { ...before, touched: new Set([...sessions.taken, ...solves.taken, ...old, ...(spare ? [spare] : [])].map((r) => r.id)) };
+        const homes = this.liveSessions.filter((s) => filled.has(s.id));
+        return { added: solves.added, known: new Set(incoming.solves.map((s) => s.id)).size - solves.added, replaced: old.length, homes };
+    }
+
+    private lastImport: { sessions: Session[]; solves: Solve[]; sessionId: string | undefined; touched: Set<string> } | null = null;
+
+    undoImport() {
+        const last = this.lastImport;
+        if (!last) return;
+        this.lastImport = null;
+        const now = this.now();
+        const undone = <T extends SyncFields>(then: readonly T[], current: readonly T[]): T[] => {
+            const byId = new Map(then.map((r) => [r.id, r]));
+            return current
+                .filter((r) => last.touched.has(r.id) && byId.get(r.id) !== r)
+                .map((r) => {
+                    const own = byId.get(r.id);
+                    return own ? { ...own, updatedAt: Math.max(now, r.updatedAt + 1) } : deleteRecord(r, now);
+                });
+        };
+        this.apply({ sessions: undone(last.sessions, this.sessions), solves: undone(last.solves, this.solves) });
+        if (last.sessionId) this.selectSession(last.sessionId);
     }
 
     selectSession(id: string) {

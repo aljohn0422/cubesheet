@@ -10,7 +10,8 @@ The menu shows the version in `package.json` and the deployed commit. Raise the 
 
 | Version | Date | What changed |
 | --- | --- | --- |
-| 3.23.2 | 2026-12-30 | ZBLL Pi 71 uses the second listed formula and Pi 72 the third, in the Pi 6 note and first on their cards; the previous ones stay below them |
+| 3.24.1 | 2026-12-30 | ZBLL Pi 71 uses the second listed formula and Pi 72 the third, in the Pi 6 note and first on their cards; the previous ones stay below them |
+| 3.24.0 | 2026-12-30 | Timer: a csTimer file, also one from CubeTime, can go into a session that is here already. The import asks for each session in the file, reads copied text from the clipboard with one tap, has a step back everywhere, opens the session the solves went to, and can be undone. The focus ring is grey instead of gold |
 | 3.23.1 | 2026-12-30 | Timer: a Square-1 scramble no longer takes seconds now and then, about 1 in 7,000 did, and Face Turning Octahedron scrambles are made a third faster |
 | 3.23.0 | 2026-12-30 | The timer can be installed as an app, T Perm, and works without a network once it has been opened: scrambles of every event, results and settings. Its fonts now come from this site |
 | 3.22.0 | 2026-12-30 | Small animations where things used to jump: the results sheet slides out and follows the finger, a deleted time leaves to the left and undo brings it back, dialogs and the session menu fade in, and the tick on a solved memory card draws itself |

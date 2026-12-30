@@ -3,6 +3,7 @@ import { EVENTS, type EventId } from "./schema";
 const ALIKE: readonly (readonly EventId[])[] = [
     ["333", "333oh", "333bf"],
     ["333bf", "333", "333oh"],
+    ["333oh", "333", "333bf"],
     ["444", "444bf"],
     ["444bf", "444"],
     ["555", "555bf"],
@@ -12,6 +13,10 @@ const ALIKE: readonly (readonly EventId[])[] = [
     ["pyram", "skewb"],
     ["skewb", "pyram"],
 ];
+
+export function alikeEvents(event: EventId): readonly EventId[] {
+    return ALIKE.find(([first]) => first === event) ?? [event];
+}
 
 export function scrambleEvent(scramble: string): EventId | null {
     const moves = scramble.replaceAll("’", "'").trim().split(/\s+/).filter(Boolean);
@@ -42,7 +47,7 @@ function eventInName(name: string): EventId[] {
 }
 
 export function namedEvent(event: EventId, name: string): EventId {
-    const alike = ALIKE.find(([first]) => first === event) ?? [event];
+    const alike = alikeEvents(event);
     return eventInName(name).find((named) => alike.includes(named)) ?? event;
 }
 
@@ -54,7 +59,5 @@ export function eventsLike(scrambles: readonly string[], name = ""): readonly Ev
     }
     const [best] = [...votes].sort((a, b) => b[1] - a[1]);
     if (!best) return EVENTS;
-    const alike = ALIKE.find(([first]) => first === best[0]) ?? [best[0]];
-    const named = namedEvent(best[0], name);
-    return named === best[0] ? alike : [named];
+    return alikeEvents(namedEvent(best[0], name));
 }
