@@ -191,7 +191,7 @@
         let count = 0;
         try {
             const before = store.current?.id;
-            const { added, known } = await store.importRecords(incoming, (saved, total) => {
+            const { added, known, replaced } = await store.importRecords(incoming, (saved, total) => {
                 report = { title: `正在存 ${amount(saved)} / ${amount(total)}`, notes: ["存好之前先不要離開這一頁。"] };
             });
             count = added;
@@ -200,6 +200,7 @@
                 title: added ? `加入 ${amount(added)} 次成績` : "沒有新的成績",
                 notes: [
                     known ? `${amount(known)} 次原本就有` : "",
+                    replaced ? `其中 ${amount(replaced)} 次取代了原本沒有日期的紀錄` : "",
                     untimed ? `${amount(untimed)} 次 DNF 沒有附上時間，沒有加入` : "",
                     incoming.otherEvents ? `${amount(incoming.otherEvents)} 次是這裡沒有的項目，沒有加入` : "",
                     incoming.broken ? `${amount(incoming.broken)} 次讀不懂，沒有加入` : "",

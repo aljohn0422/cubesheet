@@ -162,11 +162,13 @@ function readCsTimer(file: Json, now: number): Incoming {
             };
         });
         const createdAt = firstDated < 0 ? now : solves.reduce((first, s) => Math.min(first, s.createdAt), Infinity);
-        incoming.sessions.push({ ...newSession(csTimerSessionName(info, number), event, createdAt), id: sessionId });
+        incoming.sessions.push({ ...newSession(fromCubeTime ? cleanName(String(info.name)) : csTimerSessionName(info, number), event, createdAt), id: sessionId });
         for (const solve of solves) incoming.solves.push(solve);
     }
     return incoming;
 }
+
+export const sameSolve = (s: Pick<Solve, "scramble" | "timeMs">) => `${Math.floor(s.timeMs / 10)} ${s.scramble}`;
 
 export function takeIncoming<T extends SyncFields>(mine: readonly T[], theirs: readonly T[], now: number): { taken: T[]; added: number } {
     const byId = new Map(mine.map((r) => [r.id, r]));

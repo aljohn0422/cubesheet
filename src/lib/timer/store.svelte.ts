@@ -3,6 +3,7 @@ import type { Swipe, SwipeAction } from "./swipe";
 import { MemoryRepository, type Changes, type TimerRepository } from "./repository";
 import {
     deleteRecord,
+    isDated,
     editSolve,
     MAX_TIME_MS,
     newSession,
@@ -17,7 +18,7 @@ import {
     type Penalty,
 } from "./schema";
 import { sessionStats, type SessionStats } from "./stats";
-import { settleIncoming, takeIncoming, type Incoming } from "./transfer";
+import { sameSolve, settleIncoming, takeIncoming, type Incoming } from "./transfer";
 
 export const DEFAULT_SESSION_NAME = "練習";
 
@@ -27,6 +28,7 @@ const byCreated = (a: { createdAt: number; id: string }, b: { createdAt: number;
 export interface ImportResult {
     added: number;
     known: number;
+    replaced: number;
 }
 
 const IMPORT_BATCH = 1000;
@@ -191,6 +193,18 @@ export class TimerStore {
         const events = new Map([...this.sessions, ...sessions.taken].map((s) => [s.id, s.event]));
         const matched = incoming.solves.map((s) => ({ ...s, event: events.get(s.sessionId) ?? s.event }));
         const solves = takeIncoming(this.solves, matched, now);
+        const undated = new Map(this.solves.filter((s) => s.deletedAt === null && s.scramble && !isDated(s.createdAt)).map((s) => [sameSolve(s), s]));
+        const replaced = new Set<string>();
+        solves.taken = solves.taken.map((s) => {
+            const old = isDated(s.createdAt) ? undated.get(sameSolve(s)) : undefined;
+            if (!old || replaced.has(old.id)) return s;
+            replaced.add(old.id);
+            return { ...s, penalty: s.penalty === "OK" ? old.penalty : s.penalty, favorite: s.favorite || old.favorite };
+        });
+        const here = new Set(this.liveSessions.map((s) => s.id));
+        const filled = new Set(solves.taken.map((s) => s.sessionId));
+        const housed = new Set(incoming.solves.map((s) => s.sessionId));
+        sessions.taken = sessions.taken.filter((s) => here.has(s.id) || filled.has(s.id) || !housed.has(s.id));
         await this.repo.save({ sessions: sessions.taken });
         for (let from = 0; from < solves.taken.length; from += IMPORT_BATCH) {
             onprogress(from, solves.taken.length);
@@ -201,12 +215,18 @@ export class TimerStore {
         const spare = this.liveSessions.find((s) => s.name === DEFAULT_SESSION_NAME && s.id === this.current?.id && this.currentSolves.length === 0);
         this.show({ sessions: settledSessions.fresh, solves: settledSolves.fresh });
         if (settledSessions.edited.length + settledSolves.edited.length) this.persist({ sessions: settledSessions.edited, solves: settledSolves.edited });
+        const old = this.solves.filter((s) => replaced.has(s.id) && s.deletedAt === null);
+        if (old.length) {
+            const emptied = this.current?.id === old[0].sessionId;
+            this.apply({ solves: old.map((s) => deleteRecord(s, now)) });
+            if (emptied && this.currentSolves.length === 0) this.selectSession(solves.taken.find((s) => isDated(s.createdAt))!.sessionId);
+        }
         if (spare && solves.added && this.currentSolves.length === 0) {
             const newest = incoming.solves.reduce((a, b) => (b.createdAt > a.createdAt ? b : a));
             this.selectSession(newest.sessionId);
             this.apply({ sessions: [deleteRecord(spare, now)] });
         }
-        return { added: solves.added, known: new Set(incoming.solves.map((s) => s.id)).size - solves.added };
+        return { added: solves.added, known: new Set(incoming.solves.map((s) => s.id)).size - solves.added, replaced: old.length };
     }
 
     selectSession(id: string) {

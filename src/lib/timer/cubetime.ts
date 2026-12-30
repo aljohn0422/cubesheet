@@ -1,6 +1,6 @@
 import { eventsLike } from "./scramble-event";
 import { isDated, newSession, newSolve, type EventId, type Penalty, type Session, type Solve } from "./schema";
-import { csTimerMark, hashedId, isTime, type Incoming } from "./transfer";
+import { csTimerMark, hashedId, isTime, sameSolve, type Incoming } from "./transfer";
 
 export interface SharedSolve {
     timeMs: number;
@@ -88,7 +88,6 @@ export function placeShared(shared: SharedTimes, target: Session | { name: strin
     const isNew = !("id" in target);
     const session = isNew ? newSession(target.name, target.event, now) : target;
     const byId = new Map(mine.map((s) => [s.id, s]));
-    const sameSolve = (s: Pick<Solve, "scramble" | "timeMs">) => `${Math.floor(s.timeMs / 10)} ${s.scramble}`;
     const byScramble = new Map(mine.filter((s) => s.deletedAt === null && s.scramble).map((s) => [sameSolve(s), s]));
     const seen = new Map<string, number>();
     let at = mine.reduce((last, s) => (s.sessionId === session.id && !isDated(s.createdAt) ? Math.max(last, s.createdAt) : last), 0);
@@ -100,7 +99,7 @@ export function placeShared(shared: SharedTimes, target: Session | { name: strin
         const id = hashedId(`${mark} ${copy}`);
         const twin = byId.get(id);
         const own = twin?.deletedAt === null ? twin : byScramble.get(sameSolve(s));
-        if (own) return own;
+        if (own && (own === twin || s.date === null || isDated(own.createdAt))) return own;
         fresh++;
         return { ...newSolve({ sessionId: session.id, event: session.event, scramble: s.scramble, timeMs: s.timeMs }, s.date ?? ++at), id, penalty: s.penalty };
     });

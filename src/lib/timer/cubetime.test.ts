@@ -69,12 +69,12 @@ describe("text shared from CubeTime", () => {
         const shared = readShared(TWO)!;
         const incoming = placeShared(shared, { name: "五階", event: "555" }, store.solves);
         for (const s of incoming.solves) expect(parseSolve(s)).toEqual(s);
-        expect(await store.importRecords(incoming)).toEqual({ added: 2, known: 0 });
+        expect(await store.importRecords(incoming)).toMatchObject({ added: 2, known: 0 });
         expect(store.liveSessions.map((s) => [s.name, s.event])).toEqual([["五階", "555"]]);
         expect(store.currentSolves.map((s) => [s.timeMs, isDated(s.createdAt)])).toEqual([[75890, false], [60020, false]]);
         const again = placeShared(shared, { name: "又一個", event: "555" }, store.solves);
         expect(again.sessions).toEqual([]);
-        expect(await store.importRecords(again)).toEqual({ added: 0, known: 2 });
+        expect(await store.importRecords(again)).toMatchObject({ added: 0, known: 2 });
     });
 
     it("puts later solves behind the ones already there, and leaves edits alone", async () => {
@@ -83,7 +83,7 @@ describe("text shared from CubeTime", () => {
         await store.importRecords(placeShared(readShared(TWO)!, session, store.solves));
         store.togglePenalty(store.currentSolves[0].id, "+2");
         const longer = readShared(share(`59.00:\t${A}`, `1:00.02:\t${A}`, `1:15.89:\t${B}`))!;
-        expect(await store.importRecords(placeShared(longer, session, store.solves))).toEqual({ added: 1, known: 2 });
+        expect(await store.importRecords(placeShared(longer, session, store.solves))).toMatchObject({ added: 1, known: 2 });
         expect(store.currentSolves.map((s) => [s.timeMs, s.penalty])).toEqual([[75890, "+2"], [60020, "OK"], [59000, "OK"]]);
     });
 
@@ -133,13 +133,13 @@ describe("CSV file made by CubeTime", () => {
         const store = await fresh();
         const session = store.createSession("3BLD", "333bf");
         const put = (text: string) => store.importRecords(placeShared(readShared(text, NAME)!, session, store.solves));
-        expect(await put(FILE)).toEqual({ added: 2, known: 0 });
+        expect(await put(FILE)).toMatchObject({ added: 2, known: 0 });
         expect(store.currentSolves[0].createdAt).toBe(Date.UTC(2026, 7, 17, 15, 57, 59));
-        expect(await put(FILE)).toEqual({ added: 0, known: 2 });
-        expect(await put(share(`1:33.64:\t${Y}`, `1:53.86:\t${X}`))).toEqual({ added: 0, known: 2 });
+        expect(await put(FILE)).toMatchObject({ added: 0, known: 2 });
+        expect(await put(share(`1:33.64:\t${Y}`, `1:53.86:\t${X}`))).toMatchObject({ added: 0, known: 2 });
         const at = Date.UTC(2026, 7, 17, 15, 57, 59) / 1000;
         const json = JSON.stringify({ session1: [[[-1, 113860], X, "", at]], properties: { sessionData: { 1: { name: "CubeTime Export - 3BLD", scrType: "333ni" } } } });
-        expect(await store.importRecords(readTransfer(json))).toEqual({ added: 0, known: 1 });
+        expect(await store.importRecords(readTransfer(json))).toMatchObject({ added: 0, known: 1 });
     });
 });
 
@@ -150,11 +150,33 @@ describe("csTimer file made by CubeTime", () => {
             properties: { sessionData: JSON.stringify({ [number]: { name: "CubeTime Export - 5x5", scrType: "555wca" } }) },
         });
 
+    it("takes the place of undated solves pasted before, with their marks", async () => {
+        const store = await fresh();
+        await store.importRecords(placeShared(readShared(TWO)!, { name: "貼上", event: "555" }, store.solves));
+        store.toggleFavorite(store.currentSolves[1].id);
+        expect(await store.importRecords(readTransfer(file(1)))).toEqual({ added: 2, known: 0, replaced: 2 });
+        expect(store.liveCount).toBe(2);
+        expect(store.current?.name).toBe("5x5");
+        expect(store.currentSolves).toMatchObject([{ penalty: "+2" }, { favorite: true, createdAt: 1700000100000 }]);
+        expect(await store.importRecords(placeShared(readShared(TWO)!, store.current!, store.solves))).toEqual({ added: 0, known: 2, replaced: 0 });
+    });
+
+    it("makes no empty session for solves that are here already", async () => {
+        const store = await fresh();
+        const mine = store.createSession("五階", "555");
+        const { solves } = readTransfer(file(1));
+        await store.importRecords({ sessions: [], solves: solves.map((s) => ({ ...s, sessionId: mine.id })) });
+        const before = store.liveSessions.length;
+        expect(await store.importRecords(readTransfer(file(1)))).toMatchObject({ added: 0, known: 2 });
+        expect(store.liveSessions).toHaveLength(before);
+    });
+
     it("keeps the event and name of the session, whatever its number", () => {
         const { sessions, solves } = readTransfer(file(1));
         expect(sessions).toMatchObject([{ name: "5x5", event: "555", createdAt: 1700000000000 }]);
         expect(solves).toMatchObject([{ event: "555", createdAt: 1700000100000 }, { penalty: "+2" }]);
         expect(readTransfer(file(2)).sessions[0].id).toBe(sessions[0].id);
+        expect(readTransfer(file(1).replace("5x5", "555")).sessions[0].name).toBe("555");
     });
 });
 
