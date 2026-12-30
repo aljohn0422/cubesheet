@@ -10,7 +10,7 @@ The menu shows the version in `package.json` and the deployed commit. Raise the 
 
 | Version | Date | What changed |
 | --- | --- | --- |
-| 3.22.0 | 2026-12-30 | The timer can be installed as an app, 計時器, and works without a network once it has been opened: scrambles of every event, results and settings. Its fonts now come from this site |
+| 3.22.0 | 2026-12-30 | The timer can be installed as an app, T Perm, and works without a network once it has been opened: scrambles of every event, results and settings. Its fonts now come from this site |
 | 3.21.0 | 2026-12-30 | Timer: swipe left on the scramble for the next one; the refresh button stays only on computers, where N does the same. A tap still copies the scramble, and now says 已複製 on top of it |
 | 3.20.1 | 2026-12-30 | Scrambles of every event come from our own scrambler. The first 4x4x4 scramble appears in about half a second instead of 3, and Square-1 and Face Turning Octahedron no longer make you wait between solves |
 | 3.20.0 | 2026-12-30 | Timer: while a scramble is still being made, a loader turns in its place, the time is pale and the clock cannot be started. The next scramble of each event is saved on the device, so the timer opens with one ready |
