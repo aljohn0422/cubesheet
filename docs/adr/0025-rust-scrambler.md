@@ -32,7 +32,7 @@ The first 4x4x4 scramble took about 3 seconds in the browser, because cubing.js 
 
 ## Consequences
 
-- In Chromium on a cloud computer, with nothing cached, the first 4x4x4 scramble appears about 0.4 s after opening the timer, from 2.9 s, and the first 3x3x3 one after 0.29 s, as before. Measure this inside the page: `waitForSelector` in Playwright looks only every 500 ms after a while.
+- In Chromium on a cloud computer, with nothing cached, the first 4x4x4 scramble appears about 0.5 s after opening the timer, from 2.9 s, and the first 3x3x3 one after 0.29 s, as before. Measure this inside the page: `waitForSelector` in Playwright looks only every 500 ms after a while.
 - 3x3x3 scrambles average 19.8 turns. TNoodle searches at least 200 ms for each and averages 18.8; the Regulations set no length.
 - 4x4x4 scrambles average 45.5 turns. The solver TNoodle uses averages 44. Twice the starts saves about 0.1 turn and takes about a fifth longer. A beam search with learned costs, used before, gave 47 turns in the same time.
 - Node, same computer, median of cold starts for the first scramble and an average for the next ones (180 for our 4x4x4). The computer is shared, so read differences under a fifth as equal:
