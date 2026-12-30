@@ -16,7 +16,7 @@ The first 4x4x4 scramble took about 3 seconds in the browser, because cubing.js 
 - **Only the near part of the big tables is kept.** The full table of how far wings are from joined has 31 million entries: 8 MB, about 1.5 s to build in csTimer, or a large download. The search spends its time on the last turns, so `near.rs` stores only positions within a few turns and treats the rest as further away. It folds 16 symmetries and adds the parity of the wide turns, which halves the search. The first scramble uses 8 turns (1 MB, about 20 ms); the table for 9 turns (4 MB, about 0.3 s) is built while the second scramble is made. Both phases of 3x3x3 use the same store (`Slots` in `tables.rs`): 6 turns for the first scramble (0.5 MB each), then 7 turns (4 MB each, about 70 ms together), instead of full tables of tens of MB. A clash between two entries can only make the search look a little longer or skip a solution, never make a wrong scramble.
 - **A solved 4x4x4 has no fixed way to be held.** When the solution ends with the cube turned over, the scramble is rewritten for that hold (`Turns::hold`). Reading the solution backwards without this gives the drawn state with its colours swapped, which is another state.
 - **2x2x2, Pyraminx and Skewb** (`small.rs`) are small enough for exact tables of two halves of the puzzle, built in a few milliseconds. Every scramble has exactly 11 turns, plus the tips of Pyraminx, so its length says nothing about the state. TNoodle does the same.
-- **Square-1** (`square1.rs`) goes to the square shape first, with the parity put right on the way, and then sorts the pieces. The second phase uses a near table like the ones above. A solution with a turn of (0,0) between two cuts is thrown away, since TNoodle would merge the cuts.
+- **Square-1** (`square1.rs`) goes to the square shape first, with the parity put right on the way, and then sorts the pieces. The second phase uses a near table like the ones above. A solution with a turn of (0,0) between two cuts is thrown away, since TNoodle would merge the cuts. The search for the square shape is cut off after a number of steps and tries the next length: without that limit about 1 state in 7,000 took over a second, and one took 19 s.
 - **FTO** (`octahedron.rs`) is solved in three phases, each inside a smaller group of turns; the second one joins the split colours with a near table and the last has an exact table.
 - **5x5x5, 6x6x6, 7x7x7, Megaminx and Clock** (`walk.rs`) are drawn turn by turn in the form TNoodle writes: 60, 80 and 100 turns, 7 lines of Megaminx, 14 dials of Clock. 5x5x5 blindfolded adds the orientation as `3Rw`, `3Fw` and `3Uw`.
 - **Tables are built for an event when it is first asked for,** so opening a 3x3x3 session costs nothing for the others.
@@ -58,8 +58,8 @@ The first 4x4x4 scramble took about 3 seconds in the browser, because cubing.js 
 | 2x2x2 | 7 / 0.3 | 147 / 7 | 20 / 0.5 |
 | Pyraminx | 6 / 0.2 | 110 / 2.3 | 15 / 0.7 |
 | Skewb | 6 / 0.2 | 108 / 2.8 | 21 / 0.5 |
-| Square-1 | 128 / 1.3 | 596 / 234 | 72 / 11 |
-| FTO | 129 / 13 | 1203 / 527 | 671 / 278 |
+| Square-1 | 128 / 1.0 | 596 / 234 | 72 / 11 |
+| FTO | 129 / 10 | 1203 / 527 | 671 / 278 |
 | 5x5x5 to 7x7x7, Megaminx, Clock | under 1 / 0.3 | 20 to 119 / 2.5 | under 1 / 0.1 |
 
 - Square-1 averages 12.0 cuts (TNoodle 11.7) and FTO 28.0 turns (TNoodle 28.1).
