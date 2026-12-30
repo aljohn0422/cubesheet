@@ -1,4 +1,4 @@
-# 0023. Our own scrambler in Rust for 3x3x3 and 4x4x4
+# 0025. Our own scrambler in Rust for 3x3x3 and 4x4x4
 
 - Status: Accepted
 - Date: 2026-12-30

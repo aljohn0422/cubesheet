@@ -1,4 +1,4 @@
-export const SLIDE_PX = 16;
+export const SLIDE_PX = 32;
 export const SWIPE_PX = 48;
 const STRAIGHT = 1.5;
 
