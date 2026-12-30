@@ -70,7 +70,13 @@ impl Scrambler {
 
     pub fn reach_four(&mut self, state: &Cube) -> Vec<u8> {
         let Self { turns, three, four } = self;
-        let four = four.get_or_insert_with(|| FourSolver::new(turns, Effort::default()));
+        let four = match four {
+            None => four.insert(FourSolver::new(turns, Effort::QUICK)),
+            Some(four) => {
+                four.improve(turns, Effort::FULL);
+                four
+            }
+        };
         let solution = four.solve(turns, three, state);
         let end = turns.play(*state, &solution);
         let frame = turns.rotation.iter().find(|r| r.looks_like(&end)).unwrap();

@@ -1,5 +1,8 @@
-use scrambler::cube::{Cube, Turns, axis, compose, odd};
-use scrambler::cube4::FourSolver;
+use std::collections::HashMap;
+
+use scrambler::cube::{Cube, Turns, axis, odd};
+use scrambler::cube4::{FIRST_WIDE, FourSolver, PAIRING_TURNS};
+use scrambler::near::{MATCHED, Near};
 use scrambler::random::{Random, Seeded};
 use scrambler::scramble::{Orientation, Scrambler, same_puzzle, write};
 use scrambler::three::ThreeSolver;
@@ -61,6 +64,29 @@ fn only_a_cube_held_another_way_is_the_same_puzzle() {
         assert!(same_puzzle(&turns, &state.then(r), &state));
         assert_eq!(same_puzzle(&turns, &state.relabelled(r), &state), *r == Cube::solved());
     }
+}
+
+#[test]
+fn the_table_knows_how_far_pairs_are_from_matched() {
+    let turns = Turns::new();
+    let near = Near::new(&turns, &PAIRING_TURNS, FIRST_WIDE, 4, 14);
+    let mut far = HashMap::from([((MATCHED, false), 0)]);
+    let mut edge = vec![(MATCHED, false)];
+    for depth in 1..=5 {
+        let mut next = Vec::new();
+        for (from, odd) in edge {
+            for i in 0..PAIRING_TURNS.len() {
+                let to = (near.turned(&from, i), odd ^ (i >= FIRST_WIDE));
+                far.entry(to).or_insert_with(|| {
+                    next.push(to);
+                    depth
+                });
+            }
+        }
+        edge = next;
+    }
+    assert!(far.len() > 1000);
+    assert!(far.iter().all(|((m, odd), &d)| near.left(m, *odd) == d));
 }
 
 #[test]

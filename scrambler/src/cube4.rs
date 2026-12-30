@@ -1,6 +1,7 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 use crate::cube::{Cube, FACE_TURNS, Places, TURNS, Turns, inverse, odd, random_corners, wasteful};
+use crate::near::{MATCHED, Match, Near, matching};
 use crate::random::Random;
 use crate::tables::{UNSEEN, distances, rank_subset, subsets};
 use crate::three::{Start, ThreeSolver};
@@ -9,30 +10,27 @@ const SIDE: usize = 1;
 const SIDE_DEPTH: u8 = 5;
 const SPLIT_TURNS: [usize; 23] =
     [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 21, 22, 23, 25];
-const PAIRING_TURNS: [usize; 17] = [0, 1, 2, 3, 4, 5, 7, 9, 10, 11, 12, 13, 14, 16, 19, 22, 25];
-const FIRST_WIDE: usize = 14;
+pub const PAIRING_TURNS: [usize; 17] = [0, 1, 2, 3, 4, 5, 7, 9, 10, 11, 12, 13, 14, 16, 19, 22, 25];
+pub const FIRST_WIDE: usize = 14;
 const PAIRS: usize = 276;
-const SCORES: usize = 1 << 13;
 const SIDES: usize = 70;
 const CENTERS: usize = 2 * SIDES * SIDES * SIDES;
 
-const CENTER_COST: [u32; 14] = [0, 90, 160, 217, 255, 270, 277, 285, 295, 325, 350, 360, 365, 370];
-const PAIR_COST: &[u8] = include_bytes!("pair_cost.bin");
+const ALL_TURNS: usize = PAIRING_TURNS.len();
 
 #[derive(Clone)]
 pub struct Effort {
-    pub ball: u8,
-    pub width: usize,
+    pub near: u8,
+    pub slot_bits: u32,
     pub first: usize,
     pub roots: usize,
     pub candidates: usize,
     pub budget: usize,
 }
 
-impl Default for Effort {
-    fn default() -> Self {
-        Self { ball: 5, width: 4000, first: 60, roots: 40, candidates: 10, budget: 60_000 }
-    }
+impl Effort {
+    pub const QUICK: Self = Self { near: 8, slot_bits: 19, first: 60, roots: 100, candidates: 1, budget: 10_000 };
+    pub const FULL: Self = Self { near: 9, slot_bits: 21, budget: 60_000, ..Self::QUICK };
 }
 
 pub struct FourSolver {
@@ -46,74 +44,22 @@ pub struct FourSolver {
     split_index: Vec<u16>,
     side_turns: [[[u8; 17]; SIDES]; 3],
     centers: Vec<u8>,
-    pair_turns: [[u16; PAIRS]; 17],
     split_pairs: Vec<[u16; 23]>,
     apart: Vec<u8>,
     apart_turns: Vec<u32>,
     split_after: Vec<u32>,
-    pairs: Vec<u8>,
-    names: Vec<u64>,
-    ball: HashMap<u64, u8, Same>,
     ways: Vec<Cube>,
+    near: Near,
     pub effort: Effort,
-}
-
-#[derive(Default, Clone)]
-struct Same;
-struct SameHasher(u64);
-impl std::hash::BuildHasher for Same {
-    type Hasher = SameHasher;
-    fn build_hasher(&self) -> SameHasher {
-        SameHasher(0)
-    }
-}
-impl std::hash::Hasher for SameHasher {
-    fn finish(&self) -> u64 {
-        self.0
-    }
-    fn write(&mut self, _: &[u8]) {
-        unreachable!()
-    }
-    fn write_u64(&mut self, n: u64) {
-        self.0 = n;
-    }
 }
 
 type Pairs = [u16; 12];
 
-#[derive(Clone, Copy)]
-struct Node {
-    pairs: Pairs,
-    centers: u32,
-    parent: u32,
-    turn: u8,
-}
-
-const BALL_SCORE: u32 = 3700;
-
-struct Best {
-    tally: Vec<usize>,
-    kept: usize,
-    room: usize,
-    limit: u32,
-}
-
-impl Best {
-    fn new(room: usize) -> Self {
-        Self { tally: vec![0; SCORES], kept: 0, room, limit: SCORES as u32 - 1 }
-    }
-
-    fn keeps(&mut self, score: u32) -> bool {
-        if score > self.limit {
-            return false;
-        }
-        self.tally[score as usize] += 1;
-        self.kept += 1;
-        while self.kept - self.tally[self.limit as usize] >= self.room {
-            self.kept -= self.tally[self.limit as usize];
-            self.limit -= 1;
-        }
-        true
+fn spare(left: u8) -> u8 {
+    match left {
+        0..8 => 0,
+        8 => 1,
+        _ => 2,
     }
 }
 
@@ -121,6 +67,9 @@ struct Root {
     cube: Cube,
     path: Vec<u8>,
     spin: usize,
+    at: Match,
+    centers: usize,
+    least: usize,
 }
 
 pub struct Reduction {
@@ -145,13 +94,6 @@ struct Split<'a> {
 fn pair_id(a: u8, b: u8) -> usize {
     let (a, b) = (a.min(b) as usize, a.max(b) as usize);
     b * (b - 1) / 2 + a
-}
-
-fn mix(n: u64) -> u64 {
-    let mut z = (n + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15);
-    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-    z ^ (z >> 31)
 }
 
 fn mask(centers: &Places, wanted: impl Fn(usize) -> bool) -> u32 {
@@ -183,36 +125,6 @@ fn pair_moves<const T: usize>(turns: &Turns, list: [usize; T]) -> Vec<[u16; T]> 
         }
     }
     out
-}
-
-pub fn pair_classes(turns: &Turns) -> (Vec<u16>, usize) {
-    let views: Vec<Places> = turns
-        .rotation
-        .iter()
-        .filter(|r| r.wings.iter().step_by(2).all(|w| w % 2 == 0))
-        .map(|r| r.wings)
-        .collect();
-    let mut classes = vec![u16::MAX; PAIRS * PAIRS];
-    let mut count = 0;
-    for ids in 0..12u32.pow(4) {
-        let slot = |i: u32| (ids / 12u32.pow(i) % 12 * 2 + i % 2) as u8;
-        let four = [slot(0), slot(1), slot(2), slot(3)];
-        if four[0] == four[2] || four[1] == four[3] {
-            continue;
-        }
-        let [a, b, c, d] = four;
-        if classes[pair_id(a, b) * PAIRS + pair_id(c, d)] != u16::MAX {
-            continue;
-        }
-        for view in &views {
-            let [a, b, c, d] = four.map(|p| view[p as usize]);
-            let (p, q) = (pair_id(a, b), pair_id(c, d));
-            classes[p * PAIRS + q] = count;
-            classes[q * PAIRS + p] = count;
-        }
-        count += 1;
-    }
-    (classes, count as usize)
 }
 
 fn pairs_of(wings: &Places) -> Pairs {
@@ -321,8 +233,6 @@ impl FourSolver {
             }
         });
 
-        let by_pair = pair_moves(turns, PAIRING_TURNS);
-        let pair_turns = std::array::from_fn(|i| std::array::from_fn(|p| by_pair[p][i]));
         let split_pairs = pair_moves(turns, SPLIT_TURNS);
         let mut apart = vec![0; PAIRS];
         for (k, spin) in turns.spin.iter().enumerate() {
@@ -333,9 +243,6 @@ impl FourSolver {
                 }
             }
         }
-        let (classes, count) = pair_classes(turns);
-        assert_eq!(count, PAIR_COST.len());
-        let pairs = classes.iter().map(|&c| PAIR_COST.get(c as usize).copied().unwrap_or(0)).collect();
         let axes = |r: &Cube| -> [u8; 3] { std::array::from_fn(|a| r.centers[4 * a] / 4 % 3) };
         let mut ways: Vec<Cube> = Vec::new();
         for r in &turns.rotation {
@@ -354,7 +261,6 @@ impl FourSolver {
             split_index: Vec::new(),
             side_turns,
             centers,
-            pair_turns,
             apart_turns: split_pairs
                 .iter()
                 .map(|to| (0..23).filter(|&i| apart[to[i] as usize] != 0).map(|i| 1 << i).sum())
@@ -364,16 +270,20 @@ impl FourSolver {
                 .collect(),
             split_pairs,
             apart,
-            pairs,
-            names: (0..PAIRS as u64).map(mix).collect(),
-            ball: HashMap::with_hasher(Same),
             ways,
+            near: Near::new(turns, &PAIRING_TURNS, FIRST_WIDE, effort.near, effort.slot_bits),
             effort,
         };
         solver.fill_side(&home);
         solver.fill_split(&home);
-        solver.fill_ball(&goals);
         solver
+    }
+
+    pub fn improve(&mut self, turns: &Turns, effort: Effort) {
+        if effort.near > self.effort.near {
+            self.near = Near::new(turns, &PAIRING_TURNS, FIRST_WIDE, effort.near, effort.slot_bits);
+            self.effort = effort;
+        }
     }
 
     fn slid(&self, mask: u32, turn: usize) -> u32 {
@@ -450,45 +360,9 @@ impl FourSolver {
             .collect();
     }
 
-    fn key(&self, pairs: &Pairs, centers: usize) -> u64 {
-        pairs.iter().fold(mix(1000 + centers as u64), |k, &p| k.wrapping_add(self.names[p as usize]))
-    }
-
-    fn turned(&self, pairs: &Pairs, turn: usize) -> Pairs {
-        let to = &self.pair_turns[turn];
-        pairs.map(|p| to[p as usize])
-    }
-
     fn turned_centers(&self, centers: usize, turn: usize) -> usize {
         let s = center_sides(centers);
         center_id(std::array::from_fn(|a| self.side_turns[a][s[a]][turn] as usize), centers & 1 ^ (turn >= FIRST_WIDE) as usize)
-    }
-
-    fn fill_ball(&mut self, goals: &[usize]) {
-        let pairs = pairs_of(&Cube::solved().wings);
-        let mut edge: Vec<(Pairs, usize)> = goals.iter().map(|&c| (pairs, c)).collect();
-        let mut ball = HashMap::with_hasher(Same);
-        for (p, c) in &edge {
-            ball.insert(self.key(p, *c), 0);
-        }
-        for depth in 1..=self.effort.ball {
-            let mut next = Vec::new();
-            for (p, c) in &edge {
-                for i in 0..17 {
-                    let to = (self.turned(p, i), self.turned_centers(*c, i));
-                    if let std::collections::hash_map::Entry::Vacant(e) = ball.entry(self.key(&to.0, to.1)) {
-                        e.insert(depth);
-                        next.push(to);
-                    }
-                }
-            }
-            edge = next;
-        }
-        self.ball = ball;
-    }
-
-    pub fn ball_size(&self) -> usize {
-        self.ball.len()
     }
 
     fn sides(&self, centers: u32, wide_odd: bool, left: usize, path: &mut Vec<u8>, out: &mut Vec<Vec<u8>>, most: usize) {
@@ -542,9 +416,10 @@ impl FourSolver {
                     let cube = turns.spin(&turns.play(*seen, &path), spin);
                     let half = |k| -> [u8; 12] { std::array::from_fn(|e| cube.wings[2 * e + k] / 2) };
                     if odd(&half(0)) == odd(&half(1)) {
-                        let node = self.node(&cube);
-                        if self.centers[node.centers as usize] != UNSEEN && known.insert(self.key(&node.pairs, node.centers as usize)) {
-                            out.push(Root { cube, path, spin });
+                        let (at, centers) = (matching(&cube.wings), self.centers_of(&cube));
+                        if self.centers[centers] != UNSEEN && known.insert((at, centers)) {
+                            let least = path.len() + self.near.left(&at, centers & 1 == 1).max(self.centers[centers]) as usize;
+                            out.push(Root { cube, path, spin, at, centers, least });
                         }
                     }
                 }
@@ -559,170 +434,87 @@ impl FourSolver {
         out
     }
 
-    fn node(&self, cube: &Cube) -> Node {
-        let sides = std::array::from_fn(|a| side_rank(side_mask(&cube.centers, a)));
+    fn centers_of(&self, cube: &Cube) -> usize {
         let first: [u8; 12] = std::array::from_fn(|e| cube.wings[2 * e] / 2);
-        let bit = odd(&first) ^ odd(&cube.corner_pieces());
-        Node { pairs: pairs_of(&cube.wings), centers: center_id(sides, bit as usize) as u32, parent: 0, turn: 0 }
+        center_id(
+            std::array::from_fn(|a| side_rank(side_mask(&cube.centers, a))),
+            (odd(&first) ^ odd(&cube.corner_pieces())) as usize,
+        )
     }
 
-    pub fn lesson(&self, rng: &mut impl Random, steps: usize) -> ([u16; 12], usize) {
-        let mut pairs = pairs_of(&Cube::solved().wings);
-        let (near, far) = (side_rank(0x0F), side_rank(0xF0));
-        let goals = [[near, near, near], [near, far, far], [far, near, far], [far, far, near]];
-        let mut centers = center_id(goals[rng.below(4) as usize], 0);
-        let mut last = None;
-        for step in 0..steps {
-            let i = loop {
-                let i = if step == 0 { 14 + rng.below(3) as usize } else { rng.below(17) as usize };
-                if last.is_none_or(|b| !wasteful(b, PAIRING_TURNS[i])) {
-                    break i;
-                }
-            };
-            last = Some(PAIRING_TURNS[i]);
-            pairs = self.turned(&pairs, i);
-            centers = self.turned_centers(centers, i);
-        }
-        (pairs, self.centers[centers] as usize)
-    }
-
-    fn score(&self, pairs: &Pairs, centers: usize, limit: u32) -> u32 {
-        let mut sum = CENTER_COST[self.centers[centers] as usize];
-        for i in 1..12 {
-            if sum > limit {
-                break;
-            }
-            let row = &self.pairs[pairs[i] as usize * PAIRS..][..PAIRS];
-            for &p in &pairs[..i] {
-                sum += row[p as usize] as u32;
-            }
-        }
-        sum
-    }
-
-    fn endings(&self, node: &Node, last: usize, left: u8, path: &mut Vec<u8>, out: &mut Vec<Vec<u8>>) {
+    fn tails(&self, at: &Match, centers: usize, last: usize, left: u8, path: &mut Vec<u8>, out: &mut Vec<Vec<u8>>, most: usize) {
         if left == 0 {
-            out.push(path.clone());
+            if *at == MATCHED {
+                out.push(path.clone());
+            }
             return;
         }
-        for i in 0..17 {
-            if wasteful(last, PAIRING_TURNS[i]) {
+        let left = left - 1;
+        let mut names = [0; ALL_TURNS];
+        let mut nexts = [0; ALL_TURNS];
+        let mut open = 0u32;
+        let probing = left <= self.near.depth;
+        for i in 0..ALL_TURNS {
+            if last < TURNS && wasteful(last, PAIRING_TURNS[i]) {
                 continue;
             }
-            let to = Node {
-                pairs: self.turned(&node.pairs, i),
-                centers: self.turned_centers(node.centers as usize, i) as u32,
-                ..*node
-            };
-            if self.ball.get(&self.key(&to.pairs, to.centers as usize)) == Some(&(left - 1)) {
-                path.push(PAIRING_TURNS[i] as u8);
-                self.endings(&to, PAIRING_TURNS[i], left - 1, path, out);
-                path.pop();
+            let next = self.turned_centers(centers, i);
+            if self.centers[next] > left - spare(left) {
+                continue;
+            }
+            nexts[i] = next;
+            open |= 1 << i;
+        }
+        if probing {
+            let mut all = open;
+            while all != 0 {
+                let i = all.trailing_zeros() as usize;
+                all &= all - 1;
+                names[i] = self.near.name(&self.near.turned(at, i), nexts[i] & 1 == 1);
+            }
+            let mut all = open;
+            let mut some = 0;
+            while all != 0 {
+                let i = all.trailing_zeros() as usize;
+                all &= all - 1;
+                some |= ((self.near.first(names[i]) != 0) as u32) << i;
+            }
+            open = some;
+        }
+        while open != 0 {
+            let i = open.trailing_zeros() as usize;
+            open &= open - 1;
+            if probing && self.near.find(names[i]).is_none_or(|d| d > left) {
+                continue;
+            }
+            let turn = PAIRING_TURNS[i];
+            path.push(turn as u8);
+            self.tails(&self.near.turned(at, i), nexts[i], turn, left, path, out, most);
+            path.pop();
+            if out.len() >= most {
+                return;
             }
         }
     }
 
     pub fn reductions(&self, turns: &Turns, cube: &Cube) -> Vec<Reduction> {
-        let roots = self.roots(turns, cube);
-        let start = roots.iter().map(|r| r.path.len()).min().unwrap();
-        let mut layers: Vec<Vec<Node>> = Vec::new();
+        let mut roots = self.roots(turns, cube);
+        roots.sort_by_key(|r| std::cmp::Reverse(r.path.len()));
         let mut found: Vec<Reduction> = Vec::new();
         let mut known: HashSet<(Places, Places)> = HashSet::new();
-        let mut seen: HashSet<u64, Same> = HashSet::with_hasher(Same);
-        let mut hits: Vec<(usize, u32, Node)> = Vec::new();
-        for length in start..start + 40 {
-            let mut now = Vec::new();
-            let mut options: Vec<(u32, u32, u8)> = Vec::new();
-            let mut best = Best::new(2 * self.effort.width);
-            if let Some(before) = layers.last() {
-                for (parent, node) in before.iter().enumerate() {
-                    let before_sides = center_sides(node.centers as usize);
-                    for i in 0..17 {
-                        if node.turn != u8::MAX && wasteful(node.turn as usize, PAIRING_TURNS[i]) {
-                            continue;
-                        }
-                        let sides: [usize; 3] = std::array::from_fn(|a| self.side_turns[a][before_sides[a]][i] as usize);
-                        let centers = center_id(sides, node.centers as usize & 1 ^ (i >= FIRST_WIDE) as usize);
-                        if CENTER_COST[self.centers[centers] as usize] > best.limit.max(BALL_SCORE) {
-                            continue;
-                        }
-                        let pairs = self.turned(&node.pairs, i);
-                        let score = self.score(&pairs, centers, best.limit.max(BALL_SCORE));
-                        let near = score <= BALL_SCORE && self.centers[centers] <= self.effort.ball;
-                        if let Some(left) = near.then(|| self.ball.get(&self.key(&pairs, centers)).copied()).flatten() {
-                            let turn = PAIRING_TURNS[i] as u8;
-                            hits.push((
-                                length + left as usize,
-                                layers.len() as u32 - 1,
-                                Node { pairs, centers: centers as u32, parent: parent as u32, turn },
-                            ));
-                            continue;
-                        }
-                        if best.keeps(score) {
-                            options.push((score, parent as u32, i as u8));
-                        }
-                    }
-                }
-            }
-            for (r, root) in roots.iter().enumerate().filter(|(_, r)| r.path.len() == length) {
-                let node = self.node(&root.cube);
-                let score = self.score(&node.pairs, node.centers as usize, best.limit);
-                if best.keeps(score) {
-                    options.push((score, r as u32, u8::MAX));
-                }
-            }
-            let width = self.effort.width;
-            options.retain(|o| o.0 <= best.limit);
-            options.sort_unstable();
-            for (_, parent, i) in options {
-                if now.len() >= width {
-                    break;
-                }
-                let node = if i == u8::MAX {
-                    let node = self.node(&roots[parent as usize].cube);
-                    Node { parent: parent | 1 << 31, turn: u8::MAX, ..node }
-                } else {
-                    let before = &layers.last().unwrap()[parent as usize];
-                    Node {
-                        pairs: self.turned(&before.pairs, i as usize),
-                        centers: self.turned_centers(before.centers as usize, i as usize) as u32,
-                        parent,
-                        turn: PAIRING_TURNS[i as usize] as u8,
-                    }
-                };
-                if seen.insert(self.key(&node.pairs, node.centers as usize)) {
-                    now.push(node);
-                }
-            }
-            layers.push(now);
-            hits.sort_by_key(|h| h.0);
-            let ready = hits.partition_point(|h| h.0 <= length + 1);
-            for (_, layer, node) in hits.drain(..ready) {
-                let mut path = vec![node.turn];
-                let mut at = layer as usize;
-                let mut parent = node.parent;
-                let root = loop {
-                    let up = &layers[at][parent as usize];
-                    if up.parent >> 31 == 1 {
-                        break &roots[(up.parent & !(1 << 31)) as usize];
-                    }
-                    path.push(up.turn);
-                    parent = up.parent;
-                    at -= 1;
-                };
-                path.reverse();
-                let left = self.ball[&self.key(&node.pairs, node.centers as usize)];
-                let mut ends = Vec::new();
-                self.endings(&node, node.turn as usize, left, &mut path, &mut ends);
-                for tail in ends {
+        for total in roots.iter().map(|r| r.least).min().unwrap().. {
+            for root in roots.iter().filter(|r| r.least <= total) {
+                let mut out: Vec<Vec<u8>> = Vec::new();
+                self.tails(&root.at, root.centers, TURNS, (total - root.path.len()) as u8, &mut Vec::new(), &mut out, self.effort.candidates);
+                for tail in out {
                     let done = turns.play(root.cube, &tail);
                     if known.insert((done.corners, done.wings)) {
                         found.push(Reduction { cube: done, head: root.path.clone(), spin: root.spin, tail });
                     }
                 }
-            }
-            if found.len() >= self.effort.candidates {
-                break;
+                if found.len() >= self.effort.candidates {
+                    return found;
+                }
             }
         }
         found

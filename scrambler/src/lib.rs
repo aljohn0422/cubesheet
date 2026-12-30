@@ -1,5 +1,6 @@
 pub mod cube;
 pub mod cube4;
+pub mod near;
 pub mod random;
 pub mod scramble;
 pub mod tables;
