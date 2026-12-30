@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 pub const UNSEEN: u8 = 255;
 
 pub fn distances(size: usize, goals: &[usize], limit: u8, neighbours: impl Fn(usize, &mut dyn FnMut(usize))) -> Vec<u8> {
@@ -274,4 +276,50 @@ pub fn pack(names: impl Fn(usize) -> u32) -> Names {
 #[inline]
 pub fn least(names: Names) -> u32 {
     names.iter().map(|&n| (n as u32).min((n >> 32) as u32)).min().unwrap()
+}
+
+pub fn follow<const N: usize>(a: &[u8; N], turn: &[u8; N]) -> [u8; N] {
+    std::array::from_fn(|i| a[turn[i] as usize])
+}
+
+pub struct Walk<const N: usize> {
+    pub ids: HashMap<[u8; N], u16>,
+    pub to: Vec<Vec<u16>>,
+    pub left: Vec<u8>,
+}
+
+impl<const N: usize> Walk<N> {
+    pub fn new(solved: [u8; N], turns: &[[u8; N]], seen_as: impl Fn([u8; N]) -> [u8; N]) -> Self {
+        let solved = seen_as(solved);
+        let mut ids = HashMap::from([(solved, 0)]);
+        let mut all = vec![solved];
+        let mut left = vec![0];
+        let mut to = Vec::new();
+        while to.len() < all.len() {
+            let from = to.len();
+            let one = |turn| {
+                let next = seen_as(follow(&all[from], turn));
+                *ids.entry(next).or_insert_with(|| {
+                    all.push(next);
+                    left.push(left[from] + 1);
+                    all.len() as u16 - 1
+                })
+            };
+            to.push(turns.iter().map(one).collect());
+        }
+        Self { ids, to, left }
+    }
+
+    pub fn size(&self) -> usize {
+        self.to.len()
+    }
+
+    pub fn with(&self, other: &Self) -> Vec<u8> {
+        let wide = other.size();
+        distances(self.size() * wide, &[0], UNSEEN, |n, see| {
+            for (a, b) in self.to[n / wide].iter().zip(&other.to[n % wide]) {
+                see(*a as usize * wide + *b as usize);
+            }
+        })
+    }
 }

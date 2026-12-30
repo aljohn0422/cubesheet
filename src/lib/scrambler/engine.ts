@@ -1,9 +1,4 @@
-import type { EventId } from "$lib/timer/schema";
-
-const OWN_EVENTS = ["333", "333oh", "333bf", "444", "444bf"] as const satisfies readonly EventId[];
-export type OwnEvent = (typeof OWN_EVENTS)[number];
-
-export const isOwnEvent = (event: EventId): event is OwnEvent => (OWN_EVENTS as readonly EventId[]).includes(event);
+import { EVENTS, type EventId } from "$lib/timer/schema";
 
 interface Exports extends Record<string, WebAssembly.ExportValue> {
     memory: WebAssembly.Memory;
@@ -22,11 +17,11 @@ function random(): number {
     return drawn[--left];
 }
 
-export async function startEngine(program: WebAssembly.Module): Promise<(event: OwnEvent) => string> {
+export async function startEngine(program: WebAssembly.Module): Promise<(event: EventId) => string> {
     const { exports } = await WebAssembly.instantiate(program, { browser: { random } });
     const { memory, scramble, text } = exports as Exports;
     return (event) => {
-        const length = scramble(OWN_EVENTS.indexOf(event));
+        const length = scramble(EVENTS.indexOf(event));
         return new TextDecoder().decode(new Uint8Array(memory.buffer, text(), length));
     };
 }

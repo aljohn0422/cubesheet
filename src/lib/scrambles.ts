@@ -1,5 +1,4 @@
 import { ownScramble } from "./scrambler/client";
-import { isOwnEvent } from "./scrambler/engine";
 import type { EventId } from "./timer/schema";
 
 export type Generate = () => Promise<string>;
@@ -11,7 +10,6 @@ async function cubingScramble(event: EventId): Promise<string> {
 }
 
 export function randomScramble(event: EventId): Promise<string> {
-    if (!isOwnEvent(event)) return cubingScramble(event);
     return ownScramble(event).catch((error) => {
         console.error(error);
         return cubingScramble(event);

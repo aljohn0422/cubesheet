@@ -1,4 +1,4 @@
-import type { OwnEvent } from "./engine";
+import type { EventId } from "$lib/timer/schema";
 import type { Reply, Request } from "./worker";
 
 type Waiting = { resolve: (scramble: string) => void; reject: (error: Error) => void };
@@ -29,7 +29,7 @@ function start(): Worker {
     return made;
 }
 
-export function ownScramble(event: OwnEvent): Promise<string> {
+export function ownScramble(event: EventId): Promise<string> {
     return new Promise((resolve, reject) => {
         const id = ++lastId;
         waiting.set(id, { resolve, reject });

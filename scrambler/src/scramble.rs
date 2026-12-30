@@ -1,7 +1,11 @@
 use crate::cube::{Cube, Turns, axis, name, undo};
 use crate::cube4::{Effort, FourSolver};
+use crate::octahedron::Octahedron;
 use crate::random::Random;
+use crate::small::Small;
+use crate::square1::Square1;
 use crate::three::{Start, ThreeSolver};
+use crate::walk::{big_cube, clock, megaminx};
 
 const RW: usize = 21;
 const FW: usize = 24;
@@ -9,9 +13,13 @@ const UW: usize = 18;
 
 pub struct Scrambler {
     pub turns: Turns,
-    pub three: ThreeSolver,
+    three: Option<ThreeSolver>,
     four: Option<FourSolver>,
-    warm: bool,
+    two: Option<Small>,
+    pyraminx: Option<Small>,
+    skewb: Option<Small>,
+    square1: Option<Square1>,
+    octahedron: Option<Octahedron>,
 }
 
 pub fn write(path: &[u8]) -> String {
@@ -56,20 +64,31 @@ impl Orientation {
 
 impl Scrambler {
     pub fn new() -> Self {
-        let turns = Turns::new();
-        Self { three: ThreeSolver::new(&turns), turns, four: None, warm: false }
+        Self {
+            turns: Turns::new(),
+            three: None,
+            four: None,
+            two: None,
+            pyraminx: None,
+            skewb: None,
+            square1: None,
+            octahedron: None,
+        }
     }
 
-    pub fn reach_three(&self, state: &Cube, before: &Orientation) -> Vec<u8> {
+    pub fn reach_three(&mut self, state: &Cube, before: &Orientation) -> Vec<u8> {
+        let Self { turns, three, .. } = self;
+        let three = readied(three, turns);
         let start = [Start { cube: *state, cost: 0 }];
-        let path = backwards(&self.three.solve(&self.turns, &start, 0, before.first_axis()).turns);
-        let reached = self.turns.play(Cube::solved(), &path);
+        let path = backwards(&three.solve(turns, &start, 0, before.first_axis()).turns);
+        let reached = turns.play(Cube::solved(), &path);
         assert!(reached.corners == state.corners && reached.wings == state.wings);
         path
     }
 
     pub fn reach_four(&mut self, state: &Cube) -> Vec<u8> {
         let Self { turns, three, four, .. } = self;
+        let three = readied(three, turns);
         let four = match four {
             None => four.insert(FourSolver::new(turns, Effort::QUICK)),
             Some(four) => {
@@ -85,18 +104,7 @@ impl Scrambler {
         path
     }
 
-    pub fn scramble(&mut self, event: &str, rng: &mut impl Random) -> String {
-        let (four, blind) = match event {
-            "333" | "333oh" => (false, false),
-            "333bf" => (false, true),
-            "444" => (true, false),
-            "444bf" => (true, true),
-            _ => panic!("{event}"),
-        };
-        if self.warm {
-            self.three.improve();
-        }
-        self.warm = true;
+    fn cube(&mut self, four: bool, blind: bool, rng: &mut impl Random) -> String {
         loop {
             let orientation = if blind { Orientation::random(rng) } else { Orientation::NONE };
             let state = if four { FourSolver::random_state(rng) } else { ThreeSolver::random_state(rng) };
@@ -107,4 +115,32 @@ impl Scrambler {
             return write(&path) + &orientation.write(four);
         }
     }
+
+    pub fn scramble(&mut self, event: &str, rng: &mut impl Random) -> String {
+        match event {
+            "222" => self.two.get_or_insert_with(|| Small::two(&self.turns)).scramble(rng),
+            "333" | "333oh" => self.cube(false, false, rng),
+            "333bf" => self.cube(false, true, rng),
+            "444" => self.cube(true, false, rng),
+            "444bf" => self.cube(true, true, rng),
+            "555" => big_cube(5, 60, &Orientation::NONE, rng),
+            "555bf" => big_cube(5, 60, &Orientation::random(rng), rng),
+            "666" => big_cube(6, 80, &Orientation::NONE, rng),
+            "777" => big_cube(7, 100, &Orientation::NONE, rng),
+            "clock" => clock(rng),
+            "minx" => megaminx(rng),
+            "pyram" => self.pyraminx.get_or_insert_with(Small::pyraminx).scramble_with_tips(rng),
+            "skewb" => self.skewb.get_or_insert_with(Small::skewb).scramble(rng),
+            "sq1" => self.square1.get_or_insert_with(Square1::new).scramble(rng),
+            "fto" => self.octahedron.get_or_insert_with(Octahedron::new).scramble(rng),
+            _ => panic!("{event}"),
+        }
+    }
+}
+
+fn readied<'a>(three: &'a mut Option<ThreeSolver>, turns: &Turns) -> &'a ThreeSolver {
+    if let Some(three) = three {
+        three.improve();
+    }
+    three.get_or_insert_with(|| ThreeSolver::new(turns))
 }

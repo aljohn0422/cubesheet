@@ -1,7 +1,8 @@
-import { startEngine, type OwnEvent } from "./engine";
+import type { EventId } from "$lib/timer/schema";
+import { startEngine } from "./engine";
 import programUrl from "./scrambler.wasm?url";
 
-export type Request = { id: number; event: OwnEvent };
+export type Request = { id: number; event: EventId };
 export type Reply = { id: number; scramble: string } | { id: number; error: string };
 
 const engine = fetch(programUrl)

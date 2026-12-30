@@ -1,10 +1,13 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use scrambler::cube::{Cube, Turns, axis, odd};
 use scrambler::cube4::{FIRST_WIDE, FourSolver, PAIRING_TURNS};
 use scrambler::near::{MATCHED, Near};
+use scrambler::octahedron::Octahedron;
 use scrambler::random::{Random, Seeded};
 use scrambler::scramble::{Orientation, Scrambler, same_puzzle, write};
+use scrambler::small::Small;
+use scrambler::square1::{self, Square1, Turn};
 use scrambler::three::ThreeSolver;
 
 fn chi_square(seen: &[usize], expected: f64) -> f64 {
@@ -208,4 +211,79 @@ fn no_state_is_called_farther_from_the_square_group_than_it_is() {
         assert!(solver.turns_to_square(&cube.inverse()) <= length);
         assert!(solver.turns_to_square(&cube) <= length);
     }
+}
+
+#[test]
+fn small_puzzles_have_every_state_and_eleven_turns() {
+    let mut rng = Seeded(21);
+    let puzzles = [(Small::two(&Turns::new()), 3_674_160, 4), (Small::pyraminx(), 933_120, 6), (Small::skewb(), 3_149_280, 7)];
+    for (puzzle, states, nearest) in puzzles {
+        assert_eq!(puzzle.parts[0].size() * puzzle.parts[1].size(), states);
+        for _ in 0..200 {
+            assert_eq!(puzzle.scramble(&mut rng).split(' ').count(), 11);
+            let turns: Vec<usize> = (0..nearest - 1).map(|_| rng.below(puzzle.names.len() as u32) as usize).collect();
+            assert!(puzzle.near_solved(puzzle.play(turns), 0));
+        }
+        let far = (0..500).filter(|_| !puzzle.near_solved(puzzle.random_state(&mut rng), 0)).count();
+        assert!(far > 450);
+    }
+}
+
+#[test]
+fn square_1_scrambles_reach_the_state_that_was_drawn() {
+    let mut rng = Seeded(22);
+    let puzzle = Square1::new();
+    assert_eq!(puzzle.shapes.len(), 3678);
+    for _ in 0..500 {
+        let state = puzzle.random_state(&mut rng);
+        let path = puzzle.reach(&state, &mut rng);
+        assert!(square1::play(&path) == state);
+        assert!(!square1::write(&path).contains("/ /"));
+        assert!(path.len() <= 16);
+    }
+    let three = Turn { top: 3, bottom: 0 };
+    assert!(puzzle.near_solved(&square1::play(&[three, three, three, three, three])));
+}
+
+#[test]
+fn octahedron_scrambles_reach_the_state_that_was_drawn() {
+    let mut rng = Seeded(23);
+    let puzzle = Octahedron::new();
+    for _ in 0..60 {
+        let path = puzzle.reach(&Octahedron::random_state(&mut rng));
+        assert!(path.len() <= 40);
+        assert!(path.windows(2).all(|two| two[0] / 2 != two[1] / 2));
+    }
+    assert!(puzzle.near_solved(&puzzle.play(&[4])));
+    assert!(!puzzle.near_solved(&puzzle.play(&[4, 0])));
+}
+
+#[test]
+fn random_turns_are_written_like_the_official_ones() {
+    let mut rng = Seeded(24);
+    let mut scrambler = Scrambler::new();
+    for (event, length, kinds) in [("555", 60, 12), ("666", 80, 15), ("777", 100, 18)] {
+        let mut seen = HashMap::new();
+        for _ in 0..300 {
+            let text = scrambler.scramble(event, &mut rng);
+            let turns: Vec<&str> = text.split(' ').map(|t| t.trim_end_matches(['2', '\''])).collect();
+            assert_eq!(turns.len(), length);
+            assert!(turns.windows(2).all(|two| two[0] != two[1]));
+            turns.iter().for_each(|&t| *seen.entry(t.to_string()).or_insert(0) += 1);
+        }
+        assert_eq!(seen.len(), kinds);
+        let expected = (300 * length / kinds) as f64;
+        assert!(chi_square(&seen.into_values().collect::<Vec<_>>(), expected) < 45.0);
+    }
+    let endings: Vec<String> = (0..600)
+        .map(|_| scrambler.scramble("555bf", &mut rng))
+        .map(|text| text.split(' ').filter(|t| t.starts_with('3')).collect::<Vec<_>>().join(" "))
+        .collect();
+    assert_eq!(endings.iter().collect::<HashSet<_>>().len(), 24);
+    let clock = scrambler.scramble("clock", &mut rng);
+    assert_eq!(clock.split(' ').position(|t| t == "y2"), Some(9));
+    assert_eq!(clock.split(' ').count(), 15);
+    let megaminx = scrambler.scramble("minx", &mut rng);
+    assert_eq!(megaminx.lines().count(), 7);
+    assert!(megaminx.lines().all(|line| line.ends_with(if line.contains("-- U'") { "-- U'" } else { "++ U" })));
 }

@@ -1,15 +1,25 @@
 pub mod cube;
 pub mod cube4;
 pub mod near;
+pub mod octahedron;
 pub mod random;
 pub mod scramble;
+pub mod small;
+pub mod square1;
 pub mod tables;
 pub mod three;
+pub mod walk;
+
+pub const EVENTS: [&str; 16] = [
+    "333", "222", "444", "555", "666", "777", "333bf", "333oh", "clock", "minx", "pyram", "skewb", "sq1", "444bf", "555bf",
+    "fto",
+];
 
 #[cfg(target_arch = "wasm32")]
 mod browser {
     use std::cell::RefCell;
 
+    use crate::EVENTS;
     use crate::random::Random;
     use crate::scramble::Scrambler;
 
@@ -25,8 +35,6 @@ mod browser {
             unsafe { random() }
         }
     }
-
-    const EVENTS: [&str; 5] = ["333", "333oh", "333bf", "444", "444bf"];
 
     thread_local! {
         static SCRAMBLER: RefCell<Option<Scrambler>> = const { RefCell::new(None) };
