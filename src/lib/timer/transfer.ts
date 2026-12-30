@@ -1,4 +1,5 @@
 import { csTimerEvent } from "./events";
+import { namedEvent } from "./scramble-event";
 import { snapshotOf } from "./repository";
 import { cleanName, MAX_TIME_MS, newSession, newSolve, uuidFromBytes, type Penalty, type Session, type Solve, type SyncFields } from "./schema";
 
@@ -136,17 +137,18 @@ function readCsTimer(file: Json, now: number): Incoming {
         const fromCubeTime = typeof info.name === "string" && info.name.startsWith(CUBETIME);
         if (fromCubeTime) info.name = String(info.name).slice(CUBETIME.length).trim() || "CubeTime";
         const type = (isObject(info.opt) ? info.opt.scrType : undefined) ?? info.scrType ?? info.scr ?? "333";
-        const event = csTimerEvent(String(type));
-        if (!event) {
+        const listed = csTimerEvent(String(type));
+        if (!listed) {
             incoming.otherEvents += list.length;
             continue;
         }
+        const event = fromCubeTime ? namedEvent(listed, String(info.name)) : listed;
         const read = list.map(csTimerSolve);
         const good = read.filter((s) => s !== null);
         incoming.broken += read.length - good.length;
         if (good.length === 0) continue;
 
-        const sessionId = hashedId(fromCubeTime ? `cubetime session ${event} ${info.name}` : `cstimer session ${number}`);
+        const sessionId = hashedId(fromCubeTime ? `cubetime session ${listed} ${info.name}` : `cstimer session ${number}`);
         const firstDated = good.findIndex((s) => s.date !== null);
         let at = firstDated < 0 ? 0 : Math.max(0, good[firstDated].date! - firstDated - 1);
         const solves = good.map((s): Solve => {

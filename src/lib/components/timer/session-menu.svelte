@@ -1,7 +1,6 @@
 <script lang="ts">
     import { ChevronDown, Download, FolderOpen, Pencil, Plus, Trash2, Upload } from "lucide-svelte";
     import EventIcon from "$lib/components/timer/event-icon.svelte";
-    import { focusAndSelect } from "$lib/focus";
     import { placeShared, readShared, type SharedTimes } from "$lib/timer/cubetime";
     import { backupName, backupText, readTransfer, TransferError, type Incoming, type TransferProblem } from "$lib/timer/transfer";
     import { EVENT_NAME } from "$lib/timer/events";
@@ -19,10 +18,10 @@
     } = $props();
 
 
-    let mode = $state<"list" | "new" | "rename" | "paste" | "choose" | "report">("list");
+    let mode = $state<"list" | "new" | "edit" | "paste" | "choose" | "report">("list");
     let draft = $state("");
     let draftEvent = $state<EventId>("333");
-    const taken = $derived(store?.nameTaken(draft, mode === "rename" ? store.current?.id : undefined) ?? false);
+    const taken = $derived(store?.nameTaken(draft, mode === "edit" ? store.current?.id : undefined) ?? false);
     const usable = $derived(draft.trim() !== "" && !taken);
     let box = $state<HTMLElement>();
     let button = $state<HTMLButtonElement>();
@@ -59,9 +58,9 @@
         if (open && next && !box?.contains(next)) close();
     }
 
-    function startDraft(next: "new" | "rename") {
+    function startDraft(next: "new" | "edit") {
         mode = next;
-        draft = next === "rename" ? (store?.current?.name ?? "") : "";
+        draft = next === "edit" ? (store?.current?.name ?? "") : "";
         draftEvent = store?.current?.event ?? "333";
     }
 
@@ -83,7 +82,7 @@
         if (mode === "new") {
             store.createSession(draft, draftEvent);
             onchange();
-        } else if (store.current) store.renameSession(store.current.id, draft);
+        } else if (store.current) store.editSession(store.current.id, { name: draft, event: draftEvent });
         close();
     }
 
@@ -261,7 +260,7 @@
                                 <span class="truncate">{s.name}</span>
                             </button>
                             {#if current}
-                                <button type="button" class="row-button" aria-label="重新命名" title="重新命名" onclick={() => startDraft("rename")}><Pencil class="size-4" aria-hidden="true" /></button>
+                                <button type="button" class="row-button" aria-label="編輯" title="編輯" onclick={() => startDraft("edit")}><Pencil class="size-4" aria-hidden="true" /></button>
                                 <button type="button" class="row-button danger" aria-label="刪除" title="刪除" onclick={deleteSession}><Trash2 class="size-4" aria-hidden="true" /></button>
                             {/if}
                         </li>
@@ -310,22 +309,18 @@
                 </div>
             {:else}
                 <form class="menu-form" onsubmit={submitDraft}>
-                    {#if mode === "new"}
-                        {#if shared}<p class="choose-title">{amount(shared.solves.length)} 次成績放進新的 session</p>{/if}
-                        {#if shared?.noPenalties}<p class="choose-title">{NO_PENALTIES}</p>{/if}
-                        <p class="event-name" aria-hidden="true">{EVENT_NAME[draftEvent]}</p>
-                        <div class="events" role="radiogroup" aria-label="項目">
-                            {#each EVENTS as event (event)}
-                                <label title={EVENT_NAME[event]}>
-                                    <input type="radio" name="event" value={event} aria-label={EVENT_NAME[event]} bind:group={draftEvent} use:focusChosen={event} />
-                                    <EventIcon {event} />
-                                </label>
-                            {/each}
-                        </div>
-                        <input type="text" aria-label="session 名稱" placeholder="{EVENT_NAME[draftEvent]} session" required aria-invalid={taken} bind:value={draft} maxlength={MAX_NAME_LENGTH} autocomplete="off" />
-                    {:else}
-                        <input type="text" aria-label="session 名稱" required aria-invalid={taken} bind:value={draft} maxlength={MAX_NAME_LENGTH} autocomplete="off" use:focusAndSelect />
-                    {/if}
+                    {#if shared}<p class="choose-title">{amount(shared.solves.length)} 次成績放進新的 session</p>{/if}
+                    {#if shared?.noPenalties}<p class="choose-title">{NO_PENALTIES}</p>{/if}
+                    <p class="event-name" aria-hidden="true">{EVENT_NAME[draftEvent]}</p>
+                    <div class="events" role="radiogroup" aria-label="項目">
+                        {#each EVENTS as event (event)}
+                            <label title={EVENT_NAME[event]}>
+                                <input type="radio" name="event" value={event} aria-label={EVENT_NAME[event]} bind:group={draftEvent} use:focusChosen={event} />
+                                <EventIcon {event} />
+                            </label>
+                        {/each}
+                    </div>
+                    <input type="text" aria-label="session 名稱" placeholder="{EVENT_NAME[draftEvent]} session" required aria-invalid={taken} bind:value={draft} maxlength={MAX_NAME_LENGTH} autocomplete="off" />
                     <div class="menu-form-actions">
                         <span class="taken" role="status">{taken ? "這個名稱用過了" : ""}</span>
                         <button type="button" class="text-button" onclick={showList}>取消</button>

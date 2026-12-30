@@ -103,8 +103,8 @@ export function restoreRecord<T extends SyncFields>(record: T, now = Date.now())
     return { ...record, deletedAt: null, updatedAt: Math.max(now, record.updatedAt + 1) };
 }
 
-export function renameSession(session: Session, name: string, now = Date.now()): Session {
-    return { ...session, name: cleanName(name), updatedAt: Math.max(now, session.updatedAt + 1) };
+export function editSession(session: Session, edit: Pick<Session, "name" | "event">, now = Date.now()): Session {
+    return { ...session, name: cleanName(edit.name), event: edit.event, updatedAt: Math.max(now, session.updatedAt + 1) };
 }
 
 export function cleanName(name: string): string {

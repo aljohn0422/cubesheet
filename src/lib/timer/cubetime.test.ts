@@ -161,6 +161,16 @@ describe("csTimer file made by CubeTime", () => {
         expect(await store.importRecords(placeShared(readShared(TWO)!, store.current!, store.solves))).toEqual({ added: 0, known: 2, replaced: 0 });
     });
 
+    it("gives a session and its solves another event, which a second import keeps", async () => {
+        const store = await fresh();
+        await store.importRecords(readTransfer(file(1)));
+        store.editSession(store.current!.id, { name: "盲解", event: "555bf" });
+        expect(store.current).toMatchObject({ name: "盲解", event: "555bf" });
+        await store.importRecords(readTransfer(file(1)));
+        expect(store.current).toMatchObject({ name: "盲解", event: "555bf" });
+        expect(store.currentSolves.map((s) => s.event)).toEqual(["555bf", "555bf"]);
+    });
+
     it("makes no empty session for solves that are here already", async () => {
         const store = await fresh();
         const mine = store.createSession("五階", "555");
@@ -177,6 +187,8 @@ describe("csTimer file made by CubeTime", () => {
         expect(solves).toMatchObject([{ event: "555", createdAt: 1700000100000 }, { penalty: "+2" }]);
         expect(readTransfer(file(2)).sessions[0].id).toBe(sessions[0].id);
         expect(readTransfer(file(1).replace("5x5", "555")).sessions[0].name).toBe("555");
+        const blind = readTransfer(file(1).replace("5x5", "3BLD 記轉").replace("555wca", "333"));
+        expect([blind.sessions[0].event, blind.solves[0].event]).toEqual(["333bf", "333bf"]);
     });
 });
 

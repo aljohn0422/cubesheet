@@ -7,7 +7,7 @@ import {
     newSolve,
     parseSession,
     parseSolve,
-    renameSession,
+    editSession,
     MAX_TIME_MS,
     SchemaError,
     SCHEMA_VERSION,
@@ -38,7 +38,7 @@ describe("records", () => {
         const deleted = deleteRecord(edited, 900);
         expect(deleted.deletedAt).toBe(1002);
         expect(deleted.updatedAt).toBe(1002);
-        expect(renameSession(newSession("a", "333", 50), "b", 10).updatedAt).toBe(51);
+        expect(editSession(newSession("a", "333", 50), { name: "b", event: "333" }, 10).updatedAt).toBe(51);
     });
 
     it("refuses to make a solve it could not read back", () => {
