@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { ChevronDown, Download, FolderOpen, Pencil, Plus, Trash2, Upload } from "lucide-svelte";
+    import { ChevronDown, ClipboardPaste, Download, FolderOpen, Pencil, Plus, Trash2, Upload } from "lucide-svelte";
     import EventIcon from "$lib/components/timer/event-icon.svelte";
     import { placeShared, readShared, type SharedTimes } from "$lib/timer/cubetime";
     import { alikeEvents } from "$lib/timer/scramble-event";
@@ -38,6 +38,7 @@
         filed = null;
         pasted = "";
         pasteProblem = "";
+        typing = false;
     }
 
     function close() {
@@ -118,7 +119,7 @@
     }
 
     const PROBLEM: Record<TransferProblem, string> = {
-        unreadable: "讀不懂這些內容，請確認是上面列的格式。",
+        unreadable: "讀不懂這些內容，請確認是上面列的來源。",
         newer: "這個備份來自比較新的版本，請重新整理頁面再試一次。",
         empty: "裡面沒有成績。",
     };
@@ -130,6 +131,7 @@
     let importing = $state(false);
     let pasted = $state("");
     let pasteProblem = $state("");
+    let typing = $state(false);
     let shared = $state.raw<SharedTimes | null>(null);
     let filed = $state.raw<{ incoming: Incoming; asks: Session[]; at: number; homes: Map<string, Session> } | null>(null);
     const asked = $derived(filed?.asks[filed.at]);
@@ -175,6 +177,28 @@
     function importPasted(e: SubmitEvent) {
         e.preventDefault();
         takeText(pasted);
+    }
+
+    async function importClipboard() {
+        pasteProblem = "";
+        let text: string;
+        try {
+            text = await navigator.clipboard.readText();
+        } catch {
+            typing = true;
+            return;
+        }
+        if (mode !== "paste") return;
+        if (text.trim() === "") fail("剪貼簿裡沒有文字。");
+        else takeText(text);
+    }
+
+    function pasteAnywhere(e: ClipboardEvent) {
+        if (!open || view !== "paste" || typing) return;
+        const text = e.clipboardData?.getData("text/plain") ?? "";
+        if (text.trim() === "") return;
+        e.preventDefault();
+        takeText(text);
     }
 
     function fail(problem: string) {
@@ -282,7 +306,7 @@
     }
 </script>
 
-<svelte:window onpointerdown={closeOutside} onbeforeunload={(e) => importing && e.preventDefault()} />
+<svelte:window onpaste={pasteAnywhere} onpointerdown={closeOutside} onbeforeunload={(e) => importing && e.preventDefault()} />
 
 <div class="session" bind:this={box} onfocusout={leaveMenu}>
     <button
@@ -329,17 +353,30 @@
                     <button type="button" class="menu-item quiet" onclick={() => (mode = "paste")}><span class="lead"><Upload class="size-4" aria-hidden="true" /></span>匯入成績</button>
                 </div>
             {:else if view === "paste"}
-                <form class="menu-form" onsubmit={importPasted}>
-                    <p class="step-title">匯入成績</p>
-                    <button type="button" class="file-button" onclick={() => fileInput?.click()}><FolderOpen class="size-4" aria-hidden="true" />選檔案</button>
-                    <p class="step-note">CubeTime 的 JSON 或 CSV、csTimer 匯出檔、這裡的備份</p>
-                    <textarea aria-label="要匯入的成績" placeholder="或貼上從 CubeTime 複製的成績" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" aria-invalid={pasteProblem !== ""} bind:value={pasted} oninput={() => (pasteProblem = "")} use:focusWithKeyboard></textarea>
+                <div class="step-head"><p class="step-title">匯入成績</p></div>
+                <button type="button" class="menu-item tall" onclick={() => fileInput?.click()} use:focusWithKeyboard>
+                    <span class="lead"><FolderOpen class="size-4" aria-hidden="true" /></span>
+                    <span>選檔案<span class="hint">CubeTime、csTimer 或這裡的備份</span></span>
+                </button>
+                {#if typing}
+                    <form onsubmit={importPasted}>
+                        <textarea aria-label="要匯入的成績" placeholder="在這裡貼上從 CubeTime 複製的成績" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false" aria-invalid={pasteProblem !== ""} bind:value={pasted} oninput={() => (pasteProblem = "")} use:focusFirst></textarea>
+                        <p class="problem" role="status">{pasteProblem}</p>
+                        <div class="menu-form-actions">
+                            <button type="button" class="text-button" onclick={showList}>取消</button>
+                            <button type="submit" class="text-button strong" disabled={pasted.trim() === ""}>匯入</button>
+                        </div>
+                    </form>
+                {:else}
+                    <button type="button" class="menu-item tall" onclick={importClipboard}>
+                        <span class="lead"><ClipboardPaste class="size-4" aria-hidden="true" /></span>
+                        <span>貼上<span class="hint">從 CubeTime 複製的成績</span></span>
+                    </button>
                     <p class="problem" role="status">{pasteProblem}</p>
                     <div class="menu-form-actions">
                         <button type="button" class="text-button" onclick={showList}>取消</button>
-                        <button type="submit" class="text-button strong" disabled={pasted.trim() === ""}>匯入</button>
                     </div>
-                </form>
+                {/if}
             {:else if view === "choose" && (shared || asked)}
                 {#key asked}
                     <div class="step-head">
@@ -459,6 +496,11 @@
         }
     }
 
+    .menu button:focus-visible {
+        outline-width: 1px;
+        outline-offset: -1px;
+    }
+
     .menu ul {
         max-height: 50dvh;
         overflow-y: auto;
@@ -473,10 +515,6 @@
         padding: 0 10px;
         border-radius: 8px;
         text-align: left;
-    }
-
-    .menu-item:focus-visible {
-        outline-offset: -2px;
     }
 
     @media (hover: hover) {
@@ -529,10 +567,6 @@
         .row-button.danger:hover {
             color: var(--danger);
         }
-    }
-
-    .row-button:focus-visible {
-        outline-offset: -2px;
     }
 
     .quiet {
@@ -618,8 +652,8 @@
     }
 
     .events label:has(:focus-visible) {
-        outline: 2px solid var(--focus);
-        outline-offset: -2px;
+        outline: 1px solid var(--focus);
+        outline-offset: -1px;
     }
 
     .events input {
@@ -630,11 +664,11 @@
         cursor: pointer;
     }
 
-    .menu-form :is([type="text"], textarea)::placeholder {
+    .menu :is(input, textarea)::placeholder {
         color: var(--muted);
     }
 
-    .menu-form :is([type="text"], textarea) {
+    .menu :is(input, textarea) {
         user-select: text;
         -webkit-user-select: text;
         -webkit-touch-callout: default;
@@ -650,20 +684,28 @@
         font-size: 1rem;
     }
 
-    .menu-form :is([type="text"], textarea):focus-visible {
+    .menu :is(input, textarea):focus-visible {
         outline: none;
         border-color: var(--focus);
     }
 
-    .menu-form textarea {
+    .menu textarea {
         display: block;
+        margin-top: 4px;
         padding: 8px 10px;
+        border-width: 1px 0 0;
+        border-radius: 0;
+        background: none;
         line-height: 1.5rem;
         resize: none;
     }
 
+    .menu textarea:focus-visible {
+        border-color: var(--line);
+    }
+
     .problem {
-        padding: 0 6px;
+        padding: 4px 10px;
         font-size: 0.8125rem;
         line-height: 1.25rem;
         color: var(--danger);
@@ -695,15 +737,15 @@
         font-size: 0.8125rem;
     }
 
-    .file-button {
-        display: flex;
-        min-height: 44px;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        border-radius: 8px;
-        background: var(--hover);
-        font-weight: 600;
+    .menu-item.tall {
+        min-height: 52px;
+        line-height: 1.25rem;
+    }
+
+    .hint {
+        display: block;
+        color: var(--muted);
+        font-size: 0.8125rem;
     }
 
     .rest {
