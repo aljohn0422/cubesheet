@@ -1,4 +1,4 @@
-use crate::cube::{Cube, FACE_TURNS, Places, Turns, compose, inverse, odd, random_corners, undo, wasteful};
+use crate::cube::{Cube, FACE_TURNS, Places, Turns, axis, compose, inverse, odd, random_corners, undo, wasteful};
 use crate::random::Random;
 use crate::tables::{Folded, order_at, product_with_24, rank_order, rank_subset, subsets};
 
@@ -18,6 +18,7 @@ struct View {
     axis: usize,
     backwards: bool,
     cost: usize,
+    barred: Option<usize>,
 }
 
 pub struct Solution {
@@ -95,6 +96,17 @@ struct Search<'a> {
 }
 
 impl Search<'_> {
+    fn pointless(&self, turn: usize) -> bool {
+        match self.path.last() {
+            Some(&before) => wasteful(before as usize, turn),
+            None => !self.view.backwards && self.view.barred == Some(axis(turn)),
+        }
+    }
+
+    fn ends_well(&self) -> bool {
+        !self.view.backwards || self.view.barred.is_none_or(|b| self.path.last().is_none_or(|&t| axis(t as usize) != b))
+    }
+
     fn first(&mut self, twist: usize, flip: usize, slice: usize, left: usize) {
         let s = self.solver;
         if self.budget == 0 {
@@ -108,7 +120,7 @@ impl Search<'_> {
             return;
         }
         for face in 0..6 {
-            if self.path.last().is_some_and(|&b| wasteful(b as usize, 3 * face)) {
+            if self.pointless(3 * face) {
                 continue;
             }
             for t in 3 * face..3 * face + 3 {
@@ -155,10 +167,10 @@ impl Search<'_> {
     fn square(&mut self, c: usize, e: usize, m: usize, left: usize) -> bool {
         let s = self.solver;
         if left == 0 {
-            return c == 0 && e == 0 && m == 0;
+            return c == 0 && e == 0 && m == 0 && self.ends_well();
         }
         for (i, &t) in SQUARE_TURNS.iter().enumerate() {
-            if self.path.last().is_some_and(|&b| wasteful(b as usize, t)) {
+            if self.pointless(t) {
                 continue;
             }
             let (a, b, d) = (s.corners[c][i] as usize, s.edges[e][i] as usize, s.middles[m][i] as usize);
@@ -270,21 +282,22 @@ impl ThreeSolver {
         self.corners_left[c * 24 + m].max(self.edges_left[e * 24 + m]) as usize
     }
 
-    fn views(&self, turns: &Turns, starts: &[Start]) -> Vec<View> {
+    fn views(&self, turns: &Turns, starts: &[Start], barred: Option<usize>) -> Vec<View> {
         let mut out = Vec::new();
         for (start, Start { cube, cost }) in starts.iter().enumerate() {
             for axis in 0..3 {
                 let Cube { corners, wings: edges, .. } = turns.spin(cube, axis);
-                out.push(View { corners, edges, start, axis, backwards: false, cost: *cost });
+                let barred = barred.map(|b| turns.axis_after_spin(b, axis));
+                out.push(View { corners, edges, start, axis, backwards: false, cost: *cost, barred });
                 let (corners, edges) = (inverse(&corners), inverse(&edges));
-                out.push(View { corners, edges, start, axis, backwards: true, cost: *cost });
+                out.push(View { corners, edges, start, axis, backwards: true, cost: *cost, barred });
             }
         }
         out
     }
 
-    pub fn solve(&self, turns: &Turns, starts: &[Start], enough: usize, budget: usize) -> Solution {
-        let views = self.views(turns, starts);
+    pub fn solve(&self, turns: &Turns, starts: &[Start], enough: usize, budget: usize, barred: Option<usize>) -> Solution {
+        let views = self.views(turns, starts, barred);
         let seeds: Vec<_> = views
             .iter()
             .map(|v| {

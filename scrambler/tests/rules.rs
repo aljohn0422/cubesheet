@@ -1,7 +1,7 @@
-use scrambler::cube::{Cube, Turns, compose, odd};
+use scrambler::cube::{Cube, Turns, axis, compose, odd};
 use scrambler::cube4::FourSolver;
 use scrambler::random::{Random, Seeded};
-use scrambler::scramble::{Scrambler, same_puzzle, turn_whole_cube, write};
+use scrambler::scramble::{Orientation, Scrambler, same_puzzle, write};
 use scrambler::three::ThreeSolver;
 
 fn chi_square(seen: &[usize], expected: f64) -> f64 {
@@ -40,16 +40,26 @@ fn scrambles_reach_the_state_that_was_drawn() {
     let mut scrambler = Scrambler::new();
     for _ in 0..40 {
         let state = ThreeSolver::random_state(&mut rng);
-        let path = scrambler.reach_three(&state);
+        let path = scrambler.reach_three(&state, &Orientation::NONE);
         let reached = play_on_three(&scrambler.turns, &path);
         assert_eq!((reached.corners, reached.wings), (state.corners, state.wings));
-        assert!(path.len() <= 24);
+        assert!(path.len() <= 21);
     }
     for _ in 0..10 {
         let state = FourSolver::random_state(&mut rng);
         let path = scrambler.reach_four(&state);
         assert!(same_puzzle(&scrambler.turns, &scrambler.turns.play(Cube::solved(), &path), &state));
         assert!(path.len() <= 56, "{}", write(&path));
+    }
+}
+
+#[test]
+fn only_a_cube_held_another_way_is_the_same_puzzle() {
+    let turns = Turns::new();
+    let state = FourSolver::random_state(&mut Seeded(8));
+    for r in &turns.rotation {
+        assert!(same_puzzle(&turns, &state.then(r), &state));
+        assert_eq!(same_puzzle(&turns, &state.relabelled(r), &state), *r == Cube::solved());
     }
 }
 
@@ -116,26 +126,37 @@ fn blindfolded_scrambles_turn_the_cube_every_way() {
     let turns = Turns::new();
     let mut rng = Seeded(3);
     let mut seen = [0; 24];
-    let base = play_on_three(&turns, &[3, 1, 8]);
     for _ in 0..24_000 {
-        let mut path = vec![3, 1, 8];
-        turn_whole_cube(&mut path, &mut rng);
-        assert!(path.windows(2).all(|w| w[0] / 3 != w[1] / 3));
-        let core = |c: &Cube| compose(&c.centers, &Cube::solved().centers).map(|x| x / 4);
-        let spun = play_on_three(&turns, &path);
-        let up = turns.rotation.iter().position(|r| core(&base.then(r)) == core(&spun));
-        seen[up.unwrap()] += 1;
+        let path: Vec<u8> = Orientation::random(&mut rng).turns().map(|t| t as u8).collect();
+        let core = |c: &Cube| c.centers.map(|x| x / 4);
+        let spun = core(&play_on_three(&turns, &path));
+        seen[turns.rotation.iter().position(|r| core(r) == spun).unwrap()] += 1;
     }
     assert!(chi_square(&seen, 1000.0) < 60.0, "{seen:?}");
+}
 
-    let mut merged = Vec::new();
-    for _ in 0..200 {
-        let mut path = vec![0, 21];
-        turn_whole_cube(&mut path, &mut rng);
-        assert!(path.windows(2).all(|w| w[0] / 3 != w[1] / 3), "{path:?}");
-        merged.push(path);
+#[test]
+fn blindfolded_scrambles_are_written_like_the_official_ones() {
+    let mut rng = Seeded(4);
+    let mut scrambler = Scrambler::new();
+    for _ in 0..60 {
+        let state = ThreeSolver::random_state(&mut rng);
+        let orientation = Orientation::random(&mut rng);
+        let path = scrambler.reach_three(&state, &orientation);
+        let reached = play_on_three(&scrambler.turns, &path);
+        assert_eq!((reached.corners, reached.wings), (state.corners, state.wings));
+        assert!(orientation.turns().next().is_none_or(|t| axis(t) != axis(*path.last().unwrap() as usize)));
+        assert!(path.len() <= 21);
     }
-    assert!(merged.contains(&vec![0]));
+    let endings: Vec<String> = (0..12)
+        .map(|_| {
+            let text = scrambler.scramble("444bf", &mut rng);
+            let turns: Vec<_> = text.split(' ').skip_while(|t| !t.starts_with(['x', 'y', 'z'])).collect();
+            assert!(turns.len() <= 2 && turns.iter().all(|t| t.starts_with(['x', 'y', 'z'])));
+            turns.join(" ")
+        })
+        .collect();
+    assert!(endings.iter().any(|e| !e.is_empty()));
 }
 
 #[test]

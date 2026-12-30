@@ -11,27 +11,35 @@ The first 4x4x4 scramble took about 3 seconds in the browser, because cubing.js 
 
 - **`scrambler/` is a Rust crate** that is compiled to WebAssembly. It makes the scrambles for 333, 333oh, 333bf, 444 and 444bf. The other events stay with cubing.js, and so does any of these five if our scrambler fails to load.
 - **State first.** The pieces are shuffled with `crypto.getRandomValues`, the state is solved, and the scramble is the solution backwards. Every scramble is played on the model and must reach the state it was made for.
-- **3x3x3** is solved by the well-known two-phase method. It stops at the first solution of 21 turns or fewer. Tables folded by the symmetries of the cube keep them small enough to build on opening. The second phase may take 11 turns: a cap of 10 made the search several times longer.
+- **3x3x3** is solved by the well-known two-phase method. It looks for a solution of 21 turns or fewer and then spends 100,000 more positions on a shorter one. Tables folded by the symmetries of the cube keep them small enough to build on opening. The second phase may take 11 turns: a cap of 10 made the search several times longer.
 - **4x4x4** is reduced to a 3x3x3 first: one pair of opposite centres goes to its axis, then the other centres are sorted and each pair of wings is split over two kinds of places, and then a beam search joins the wings and finishes the centres. Keeping the 4,000 most promising positions per step replaces the large table that makes other solvers slow to start. The end is found by meeting a set of all positions within 5 turns of the goal.
 - **The beam's judgement is learned.** `src/pair_cost.bin` holds a cost for each way two pairs of wings can lie, fitted on random walks from the goal by `cargo run --release --example learn_pair_cost`. It only affects speed and length: a wrong cost cannot make a wrong scramble.
-- **Method, not code, from others.** TNoodle is AGPL. Its 4x4x4 method, reduction and then a two-phase finish, was read in the description of Chen Shuang's solver. No code was taken.
+- **A solved 4x4x4 has no fixed way to be held.** When the solution ends with the cube turned over, the scramble is rewritten for that hold (`Turns::hold`). Reading the solution backwards without this gives the drawn state with its colours swapped, which is another state.
+- **Blindfolded orientation is written as TNoodle writes it:** wide turns for 3x3x3, with the scramble never ending on the axis of the first one, and `x`, `y`, `z` for 4x4x4.
+- **Method, not code, from others.** TNoodle's scramble library is GPL. It was read for the rules it applies and run as a judge, and no code was taken.
 - **The `.wasm` file is committed**, because Vercel builds without Rust. `npm run build:scrambler` rebuilds it, `rust-toolchain.toml` pins the compiler, and CI fails if the file does not match the source.
-- **It runs in one worker** (`src/lib/scrambler`), which loads 64 KB compressed.
+- **It runs in one worker** (`src/lib/scrambler`), which loads 72 KB compressed.
 
 ## Checks
 
 - `npm run test:scrambler` covers the turns, the reached states, the 2-move rule, the spread of drawn states and the 24 orientations.
-- Before release, 1,600 3x3x3 and 1,000 4x4x4 scrambles were played on the cube models of cubing.js. Every one reached the drawn state, and the pieces were spread evenly.
+- The judge is the official Java library, `org.worldcubeassociation.tnoodle:lib-scrambles` 0.20.2 from Maven Central, run by hand outside this repository. Repeat this after a change to the turns or the solvers:
+    - 200 3x3x3 and 300 4x4x4 scrambles made by TNoodle: our scramble for the same state gives an equal cube in TNoodle's own model, every time.
+    - 1,000 states per puzzle drawn by us: TNoodle's model shows the drawn state after our scramble, every time.
+    - 40,000 draws per puzzle from each side: the colours of pairs of stickers and the number of stickers at home are spread alike (chi-square).
+    - TNoodle's own code finds nothing to merge in our scrambles, none within 1 turn of solved, and only its own 24 endings for blindfolded.
+- An earlier check against cubing.js accepted swapped colours as the same state and missed a real fault. Compare states only up to how the cube is held (`same_puzzle`).
 
 ## Consequences
 
-- In Chromium on a cloud computer, with nothing cached, the first 4x4x4 scramble appears about 0.4 s after opening the timer, from 2.9 s, and the first 3x3x3 one after 0.24 s, from 0.29 s. Measure this inside the page: `waitForSelector` in Playwright looks only every 500 ms after a while.
+- In Chromium on a cloud computer, with nothing cached, the first 4x4x4 scramble appears about 0.4 s after opening the timer, from 2.9 s, and the first 3x3x3 one after 0.29 s, as before. Measure this inside the page: `waitForSelector` in Playwright looks only every 500 ms after a while.
+- 3x3x3 scrambles average 19.8 turns. TNoodle searches at least 200 ms for each and averages 18.8; the Regulations set no length.
 - 4x4x4 scrambles average 47 turns. The solver TNoodle uses averages 44 to 45. A wider beam gives shorter scrambles and takes longer: 8,000 positions save half a turn and take about twice the time.
 - Node, same computer, median of 5 cold starts for the first scramble and an average for the next ones:
 
 | Library | 3x3x3 first / next | 4x4x4 first / next | Download |
 | --- | --- | --- | --- |
-| Ours | 92 / 11 ms | 221 / 76 ms | 64 KB |
+| Ours | 110 / 27 ms | 232 / 83 ms | 72 KB |
 | @cubingcenter/scrambler | 85 / 3 ms | 364 / 72 ms | 33 MB |
 | csTimer | 111 / 11 ms | 1411 / 229 ms | 94 KB |
 | cube-kit | 317 / 9 ms | 801 / 212 ms | 58 KB |

@@ -743,7 +743,7 @@ impl FourSolver {
                 Start { cube: flat, cost: r.length() }
             })
             .collect();
-        let end = three.solve(turns, &starts, 0, self.effort.budget);
+        let end = three.solve(turns, &starts, 0, self.effort.budget, None);
         let Reduction { head, spin, tail, .. } = &reduced[end.start];
         let mut path = head.clone();
         path.extend(turns.unspin(tail, *spin));

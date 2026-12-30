@@ -262,8 +262,34 @@ impl Turns {
         self.spin[by].inverse().then(cube).then(&self.spin[by])
     }
 
+    pub fn axis_after_spin(&self, wanted: usize, by: usize) -> usize {
+        (0..3).find(|&a| axis(self.spun[by][3 * a] as usize) == wanted).unwrap()
+    }
+
     pub fn unspin(&self, turns: &[u8], by: usize) -> Vec<u8> {
         turns.iter().map(|&t| self.spun[by][t as usize]).collect()
+    }
+
+    fn held(&self, frame: &Cube, turn: usize) -> (usize, Cube) {
+        let seen = frame.then(&self.turn[turn]);
+        (0..TURNS)
+            .find_map(|t| {
+                let left = self.turn[t].inverse().then(&seen);
+                self.rotation.contains(&left).then_some((t, left))
+            })
+            .unwrap()
+    }
+
+    pub fn hold(&self, frame: &Cube, turns: &[u8]) -> Vec<u8> {
+        let mut frame = *frame;
+        turns
+            .iter()
+            .map(|&t| {
+                let (turn, left) = self.held(&frame, t as usize);
+                frame = left;
+                turn as u8
+            })
+            .collect()
     }
 
     pub fn play(&self, from: Cube, turns: &[u8]) -> Cube {
