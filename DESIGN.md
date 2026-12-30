@@ -347,13 +347,14 @@ Two rows of white tiles that fill the column: as many columns as there are sets 
 | Muted labels | #5E666D | #9AA3AB |
 | Hairline | #DFE2E4 | #3A4147 |
 | Menu panel | #FFFFFF | #1B1F23 |
-| Gold text (best, record), focus ring | #8A5C00 | #F4BE48 |
+| Gold text (best, record) | #8A5C00 | #F4BE48 |
+| Focus ring | #5E666D | #9AA3AB |
 | Favourite star, best mark in charts | #B37A00 | #F4BE48 |
 | Delete / warning text | #CA1243 | #E88A92 |
 | Digits while holding | #D3202F | #FF6B6B |
 | Digits when ready | #0B7F3A | #45D483 |
 
-Gold means only the best, a favourite or the focus ring. The start red and green appear only on the digits, between the press and the release.
+Gold means only the best or a favourite. The focus ring was gold too until the user asked for one without colour; a text field shows focus by a darker border alone. The start red and green appear only on the digits, between the press and the release.
 
 At rest the page shows the session name, the scramble, the digits and three columns (單次, ao5, ao12: the current one, the best under it), or on phones one line with ao5 and ao12; there is no help text. That holds for every timer page: no sentence explains a chart, counts down to a feature or comments on progress (再 6 次就有 ao12, 比一開始快 7.40 秒, 上面平均，下面次數 were all removed). A value without data is —. Only errors, imports and deletes use sentences. The recent solves, the eyes and the count that used to sit there made the bottom too busy.
 - **Hold and start:** the digits sit at the exact centre, and the whole screen is the press target. The digits work like the lights of a Stackmat timer, which the user asked for: red while holding, green when ready, back to ink once the clock runs. Holding changes nothing else, so a stray tap only blinks the digits and the scramble can still be read. After 300ms they read 0.00 in green, everything else fades out in 200ms, a touch-started hold gives a short vibration, and the release starts the clock. No state rests on hue alone: 0.00 and the empty screen also say ready. After the stop the rest fades back in 320ms.

@@ -650,6 +650,11 @@
         font-size: 1rem;
     }
 
+    .menu-form :is([type="text"], textarea):focus-visible {
+        outline: none;
+        border-color: var(--focus);
+    }
+
     .menu-form textarea {
         display: block;
         padding: 8px 10px;
