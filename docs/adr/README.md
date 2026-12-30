@@ -27,6 +27,7 @@ These record non-obvious decisions. Code comments are banned ([0001](0001-no-cod
 | [0021](0021-zbls-library.md) | ZBLS and VHLS: one library for the last F2L pair with the yellow cross |
 | [0022](0022-library-layout-and-formula-font.md) | Layout of ZBLS and ZBLL, the tabs in the top bar, and the formula font |
 | [0025](0025-rust-scrambler.md) | Our own scrambler in Rust, compiled to WebAssembly |
+| [0026](0026-timer-app.md) | The timer as an installable app that works offline |
 
 ## Adding one
 
