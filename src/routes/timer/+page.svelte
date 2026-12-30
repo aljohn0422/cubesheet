@@ -1,7 +1,7 @@
 <script lang="ts">
     import { beforeNavigate } from "$app/navigation";
     import { onMount, untrack } from "svelte";
-    import { ChartLine, Check, ChevronDown, ChevronUp, House, Moon, RotateCw, Settings, Sun, Undo2 } from "lucide-svelte";
+    import { ChartLine, Check, ChevronDown, ChevronUp, House, LoaderCircle, Moon, RotateCw, Settings, Sun, Undo2 } from "lucide-svelte";
     import BigTime from "$lib/components/timer/big-time.svelte";
     import SessionMenu from "$lib/components/timer/session-menu.svelte";
     import SolveButtons from "$lib/components/timer/solve-buttons.svelte";
@@ -581,7 +581,7 @@
                 {#if scramble}
                     <button type="button" class="scramble-text copy" onpointerdown={(e) => slideDown(e, "button")} aria-label="複製打亂 {scramble}" onclick={copyScramble}>{scramble}</button>
                 {:else}
-                    <p class="sr-only">打亂準備中</p>
+                    <p class="loader"><LoaderCircle class="size-8" aria-hidden="true" /><span class="sr-only">打亂準備中</span></p>
                 {/if}
             </div>
         {/if}
@@ -816,9 +816,14 @@
         grid-area: 1 / 1;
     }
 
-    .preparing .scramble-tools :global(.tool-button:disabled svg) {
+    .loader {
+        align-self: center;
         color: var(--ink);
-        animation: spin 1s 0.3s linear infinite;
+        animation: appear 0.2s 0.3s backwards;
+    }
+
+    .loader :global(svg) {
+        animation: spin 1s linear infinite;
     }
 
     .preparing:not(.busy) .surface {
@@ -1323,6 +1328,12 @@
         }
     }
 
+    @keyframes appear {
+        from {
+            opacity: 0;
+        }
+    }
+
     @keyframes sheet-up {
         from {
             transform: translateY(100%);
@@ -1344,7 +1355,7 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .preparing .scramble-tools :global(.tool-button:disabled svg),
+        .loader :global(svg),
         .golden::before,
         .golden .digits,
         .sheet[open] {
