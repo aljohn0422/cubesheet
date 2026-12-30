@@ -303,3 +303,17 @@ impl Turns {
         })
     }
 }
+
+pub fn mirror() -> (Places, Places) {
+    let flip = |f: usize| NORMAL.iter().position(|n| *n == [-NORMAL[f][0], NORMAL[f][1], NORMAL[f][2]]).unwrap();
+    let corners = std::array::from_fn(|p| {
+        let want = CORNER[p / 3].map(flip);
+        (0..24).find(|&q| CORNER[q / 3][q % 3] == want[p % 3] && want.iter().all(|f| CORNER[q / 3].contains(f))).unwrap()
+            as u8
+    });
+    let edges = std::array::from_fn(|p| {
+        let [on, other] = [EDGE[p / 2][p % 2], EDGE[p / 2][1 - p % 2]].map(flip);
+        (0..24).find(|&q| [EDGE[q / 2][q % 2], EDGE[q / 2][1 - q % 2]] == [on, other]).unwrap() as u8
+    });
+    (corners, edges)
+}

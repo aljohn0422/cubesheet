@@ -194,3 +194,18 @@ fn numbers_are_drawn_evenly() {
     }
     assert!(chi_square(&seen, 10_000.0) < 25.0);
 }
+
+#[test]
+fn no_state_is_called_farther_from_the_square_group_than_it_is() {
+    let turns = Turns::new();
+    let mut solver = ThreeSolver::new(&turns);
+    solver.improve();
+    let mut rng = Seeded(12);
+    assert_eq!(solver.turns_to_square(&Cube::solved()), 0);
+    for _ in 0..20_000 {
+        let length = rng.below(8) as usize;
+        let cube = (0..length).fold(Cube::solved(), |c, _| c.then(&turns.turn[rng.below(18) as usize]));
+        assert!(solver.turns_to_square(&cube.inverse()) <= length);
+        assert!(solver.turns_to_square(&cube) <= length);
+    }
+}

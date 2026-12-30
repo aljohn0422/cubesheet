@@ -187,3 +187,90 @@ pub fn order_at<const N: usize>(mut rank: usize) -> [u8; N] {
     }
     out
 }
+
+pub struct Slots {
+    slots: Vec<u16>,
+    shift: u32,
+    pub depth: u8,
+}
+
+impl Slots {
+    pub fn new(depth: u8, bits: u32) -> Self {
+        Self { slots: vec![0; 1 << bits], shift: 32 - bits, depth }
+    }
+
+    #[inline]
+    pub fn find(&self, name: u32) -> Option<u8> {
+        let mut at = (name >> self.shift) as usize;
+        let tag = (name << 4) as u16;
+        let slots = &self.slots[..];
+        loop {
+            let slot = slots[at & (slots.len() - 1)];
+            if slot == 0 {
+                return None;
+            }
+            if slot & 0xFFF0 == tag {
+                return Some((slot & 15) as u8 - 1);
+            }
+            at += 1;
+        }
+    }
+
+    #[inline]
+    pub fn left(&self, name: u32) -> u8 {
+        self.find(name).unwrap_or(self.depth + 1)
+    }
+
+    #[inline]
+    pub fn first(&self, name: u32) -> u16 {
+        self.slots[(name >> self.shift) as usize]
+    }
+
+    fn put(&mut self, name: u32, depth: u8) {
+        let mut at = (name >> self.shift) as usize;
+        while self.slots[at] != 0 {
+            at = (at + 1) & (self.slots.len() - 1);
+        }
+        self.slots[at] = (name << 4) as u16 | (depth + 1) as u16;
+    }
+
+    pub fn fill<S: Copy>(&mut self, start: S, turns: usize, name: impl Fn(S) -> u32, turned: impl Fn(S, usize) -> S) {
+        let mut edge = vec![start];
+        self.put(name(start), 0);
+        for depth in 1..=self.depth {
+            let mut next = Vec::new();
+            for &from in &edge {
+                for i in 0..turns {
+                    let to = turned(from, i);
+                    let named = name(to);
+                    if self.find(named).is_none() {
+                        self.put(named, depth);
+                        if depth < self.depth {
+                            next.push(to);
+                        }
+                    }
+                }
+            }
+            edge = next;
+        }
+    }
+}
+
+pub fn mix(n: u64) -> u64 {
+    let mut z = (n + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^ (z >> 31)
+}
+
+pub const HALF: usize = 8;
+pub type Names = [u64; HALF];
+
+pub fn pack(names: impl Fn(usize) -> u32) -> Names {
+    std::array::from_fn(|i| names(2 * i) as u64 | (names(2 * i + 1) as u64) << 32)
+}
+
+#[inline]
+pub fn least(names: Names) -> u32 {
+    names.iter().map(|&n| (n as u32).min((n >> 32) as u32)).min().unwrap()
+}

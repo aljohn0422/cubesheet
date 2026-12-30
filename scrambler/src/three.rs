@@ -1,10 +1,12 @@
-use crate::cube::{Cube, FACE_TURNS, Places, Turns, axis, compose, inverse, odd, random_corners, undo, wasteful};
+use crate::cube::{Cube, FACE_TURNS, Places, Turns, axis, compose, inverse, mirror, odd, random_corners, undo, wasteful};
 use crate::random::Random;
-use crate::tables::{Folded, order_at, product_with_24, rank_order, rank_subset, subsets};
+use crate::tables::{Folded, Names, Slots, least, mix, order_at, pack, product_with_24, rank_order, rank_subset, subsets};
 
 const SQUARE_TURNS: [usize; 10] = [0, 1, 2, 9, 10, 11, 4, 7, 13, 16];
-const LONGEST_FINISH: usize = 11;
+const LONGEST_FINISH: usize = 10;
 const LONGEST: usize = 21;
+const FIRST_NEAR: (u8, u32) = (6, 18);
+const FULL_NEAR: (u8, u32) = (7, 21);
 
 pub struct Start {
     pub cube: Cube,
@@ -35,6 +37,11 @@ pub struct ThreeSolver {
     middles: Vec<[u16; 10]>,
     twist_slice: Folded,
     flip_slice: Folded,
+    twist_names: Vec<Names>,
+    flip_names: Vec<Names>,
+    slice_names: Vec<Names>,
+    solved_slice: usize,
+    near: Slots,
     corners_left: Vec<u8>,
     edges_left: Vec<u8>,
 }
@@ -125,9 +132,13 @@ impl Search<'_> {
             }
             for t in 3 * face..3 * face + 3 {
                 let (a, b, c) = (s.twist[twist][t] as usize, s.flip[flip][t] as usize, s.slice[slice][t] as usize);
+               
                 let mut least = s.twist_slice.distance(a, c);
                 if least <= left {
                     least = least.max(s.flip_slice.distance(b, c));
+                }
+                if least < left && left <= s.near.depth as usize + 1 {
+                    least = least.max(s.near.left(s.name(a, b, c)) as usize);
                 }
                 if least > left {
                     break;
@@ -260,11 +271,37 @@ impl ThreeSolver {
         let flip_seen = seen(&flips, &steady, |c| &c.wings, flip_of);
         let slice_level = seen(&sliced, &level, |c| &c.wings, slice_of);
         let slice_steady = seen(&sliced, &steady, |c| &c.wings, slice_of);
+        let flat = mirror();
+        let views: Vec<(Places, Places)> = level
+            .iter()
+            .flat_map(|r| [(r.corners, r.wings), (compose(&flat.0, &r.corners), compose(&flat.1, &r.wings))])
+            .collect();
+        let look = |p: &Places, by: &Places| compose(&compose(&inverse(by), p), by);
+        let bits = |flip: usize| {
+            (0..11).filter(|b| flip >> b & 1 == 1).fold(0, |n, b| n ^ (mix(5000 + b) >> 32) as u32)
+        };
+        let twist_names: Vec<Names> =
+            twists.iter().map(|p| pack(|v| (mix(twist_of(&look(p, &views[v].0)) as u64) >> 32) as u32)).collect();
+        let flip_names: Vec<Names> = flips.iter().map(|p| pack(|v| bits(flip_of(&look(p, &views[v].1))))).collect();
+        let slice_names: Vec<Names> = sliced
+            .iter()
+            .map(|p| {
+                pack(|v| {
+                    let seen = look(p, &views[v].1);
+                    bits(flip_of(&seen)) ^ (mix(9000 + slice_of(&seen) as u64) >> 32) as u32
+                })
+            })
+            .collect();
         let twist_slice =
             Folded::new(&twist, &slice, 8, |r, v| twist_seen[v][r], |c, v| slice_level[v][c], solved_slice);
         let flip_slice =
             Folded::new(&flip, &slice, 4, |r, v| flip_seen[v][r], |c, v| slice_steady[v][c], solved_slice);
-        Self {
+        let mut solver = Self {
+            twist_names,
+            flip_names,
+            slice_names,
+            solved_slice,
+            near: Slots::new(0, 1),
             twist_slice,
             flip_slice,
             corners_left: product_with_24(&corners, &middles),
@@ -275,7 +312,37 @@ impl ThreeSolver {
             corners,
             edges,
             middles,
+        };
+        solver.reach(FIRST_NEAR);
+        solver
+    }
+
+    pub fn improve(&mut self) {
+        if self.near.depth < FULL_NEAR.0 {
+            self.reach(FULL_NEAR);
         }
+    }
+
+    pub fn turns_to_square(&self, cube: &Cube) -> usize {
+        let (a, b, c) = (twist_of(&cube.corners), flip_of(&cube.wings), slice_of(&cube.wings));
+        self.near.left(self.name(a, b, c)) as usize
+    }
+
+    fn reach(&mut self, (depth, bits): (u8, u32)) {
+        let mut near = Slots::new(depth, bits);
+        near.fill(
+            (0, 0, self.solved_slice),
+            FACE_TURNS,
+            |(a, b, c)| self.name(a, b, c),
+            |(a, b, c), t| (self.twist[a][t] as usize, self.flip[b][t] as usize, self.slice[c][t] as usize),
+        );
+        self.near = near;
+    }
+
+    #[inline]
+    fn name(&self, twist: usize, flip: usize, slice: usize) -> u32 {
+        let (a, b, c) = (&self.twist_names[twist], &self.flip_names[flip], &self.slice_names[slice]);
+        least(std::array::from_fn(|i| a[i] ^ b[i] ^ c[i])).wrapping_mul(0x9E37_79B1)
     }
 
     fn square_distance(&self, c: usize, e: usize, m: usize) -> usize {

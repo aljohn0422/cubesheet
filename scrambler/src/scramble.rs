@@ -3,7 +3,7 @@ use crate::cube4::{Effort, FourSolver};
 use crate::random::Random;
 use crate::three::{Start, ThreeSolver};
 
-const THREE_BUDGET: usize = 100_000;
+const THREE_BUDGET: usize = 3_000;
 const RW: usize = 21;
 const FW: usize = 24;
 const UW: usize = 18;
@@ -12,6 +12,7 @@ pub struct Scrambler {
     pub turns: Turns,
     pub three: ThreeSolver,
     four: Option<FourSolver>,
+    warm: bool,
 }
 
 pub fn write(path: &[u8]) -> String {
@@ -57,7 +58,7 @@ impl Orientation {
 impl Scrambler {
     pub fn new() -> Self {
         let turns = Turns::new();
-        Self { three: ThreeSolver::new(&turns), turns, four: None }
+        Self { three: ThreeSolver::new(&turns), turns, four: None, warm: false }
     }
 
     pub fn reach_three(&self, state: &Cube, before: &Orientation) -> Vec<u8> {
@@ -69,7 +70,7 @@ impl Scrambler {
     }
 
     pub fn reach_four(&mut self, state: &Cube) -> Vec<u8> {
-        let Self { turns, three, four } = self;
+        let Self { turns, three, four, .. } = self;
         let four = match four {
             None => four.insert(FourSolver::new(turns, Effort::QUICK)),
             Some(four) => {
@@ -93,6 +94,10 @@ impl Scrambler {
             "444bf" => (true, true),
             _ => panic!("{event}"),
         };
+        if self.warm {
+            self.three.improve();
+        }
+        self.warm = true;
         loop {
             let orientation = if blind { Orientation::random(rng) } else { Orientation::NONE };
             let state = if four { FourSolver::random_state(rng) } else { ThreeSolver::random_state(rng) };

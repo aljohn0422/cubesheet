@@ -29,8 +29,8 @@ pub struct Effort {
 }
 
 impl Effort {
-    pub const QUICK: Self = Self { near: 8, slot_bits: 19, first: 60, roots: 100, candidates: 1, budget: 10_000 };
-    pub const FULL: Self = Self { near: 9, slot_bits: 21, budget: 60_000, ..Self::QUICK };
+    pub const QUICK: Self = Self { near: 8, slot_bits: 19, first: 60, roots: 100, candidates: 1, budget: 3_000 };
+    pub const FULL: Self = Self { near: 9, slot_bits: 21, budget: 8_000, ..Self::QUICK };
 }
 
 pub struct FourSolver {
@@ -453,7 +453,7 @@ impl FourSolver {
         let mut names = [0; ALL_TURNS];
         let mut nexts = [0; ALL_TURNS];
         let mut open = 0u32;
-        let probing = left <= self.near.depth;
+        let probing = left <= self.near.slots.depth;
         for i in 0..ALL_TURNS {
             if last < TURNS && wasteful(last, PAIRING_TURNS[i]) {
                 continue;
@@ -477,14 +477,14 @@ impl FourSolver {
             while all != 0 {
                 let i = all.trailing_zeros() as usize;
                 all &= all - 1;
-                some |= ((self.near.first(names[i]) != 0) as u32) << i;
+                some |= ((self.near.slots.first(names[i]) != 0) as u32) << i;
             }
             open = some;
         }
         while open != 0 {
             let i = open.trailing_zeros() as usize;
             open &= open - 1;
-            if probing && self.near.find(names[i]).is_none_or(|d| d > left) {
+            if probing && self.near.slots.find(names[i]).is_none_or(|d| d > left) {
                 continue;
             }
             let turn = PAIRING_TURNS[i];
