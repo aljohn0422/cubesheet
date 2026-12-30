@@ -1,7 +1,7 @@
 <script lang="ts">
     import { beforeNavigate } from "$app/navigation";
     import { onMount, untrack } from "svelte";
-    import { ChartLine, Check, ChevronDown, ChevronUp, House, LoaderCircle, Moon, Settings, Sun, Undo2 } from "lucide-svelte";
+    import { ChartLine, Check, ChevronDown, ChevronUp, House, LoaderCircle, Moon, RotateCw, Settings, Sun, Undo2 } from "lucide-svelte";
     import BigTime from "$lib/components/timer/big-time.svelte";
     import SessionMenu from "$lib/components/timer/session-menu.svelte";
     import SolveButtons from "$lib/components/timer/solve-buttons.svelte";
@@ -583,14 +583,16 @@
             <div class="scramble-box">
                 <p class="scramble-text invisible" aria-hidden="true">{scrambleRoom(event)}</p>
                 {#if scramble}
-                    <button type="button" class="scramble-text copy" title="點一下複製，按 N 換下一個" onpointerdown={(e) => slideDown(e, "button")} aria-label="複製打亂 {scramble}" onclick={copyScramble}>{scramble}</button>
+                    <button type="button" class="scramble-text copy" title="點一下複製" onpointerdown={(e) => slideDown(e, "button")} aria-label="複製打亂 {scramble}" onclick={copyScramble}>{scramble}</button>
                 {:else}
                     <p class="loader"><LoaderCircle class="size-8" aria-hidden="true" /><span class="sr-only">打亂準備中</span></p>
                 {/if}
             </div>
         {/if}
         <div class="scramble-tools">
-            <button type="button" class="sr-only" tabindex="-1" aria-keyshortcuts="N" onclick={skipScramble} disabled={!scramble}>下一個打亂</button>
+            <button type="button" class="tool-button small refresh" aria-label="下一個打亂" aria-keyshortcuts="N" title="快捷鍵 N" onclick={skipScramble} disabled={!scramble}>
+                <RotateCw class="size-4" aria-hidden="true" />
+            </button>
             <span class="copied" aria-live="polite">{#if copyNote === "已複製"}<Check class="size-4" aria-hidden="true" />{/if}{copyNote}</span>
             {#if skipped && !copyNote}
                 <button type="button" class="tool-button small undo-button unskip" aria-label="復原上一個打亂" onclick={undoSkip}>
@@ -905,6 +907,30 @@
 
     .undo-button {
         color: var(--ink);
+    }
+
+    .refresh:disabled {
+        visibility: hidden;
+        transition: visibility 0s 0.3s;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        .copied,
+        .unskip {
+            position: absolute;
+            left: calc(50% + 22px);
+        }
+
+        .copied {
+            padding-left: 14px;
+        }
+    }
+
+    @media not ((hover: hover) and (pointer: fine)) {
+        .refresh {
+            position: absolute;
+            clip-path: inset(50%);
+        }
     }
 
     .copy,
