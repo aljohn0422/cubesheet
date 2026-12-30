@@ -1,4 +1,5 @@
 use std::collections::{HashMap, HashSet};
+use std::time::Instant;
 
 use scrambler::cube::{Cube, Turns, axis, odd};
 use scrambler::cube4::{FIRST_WIDE, FourSolver, PAIRING_TURNS};
@@ -286,4 +287,15 @@ fn random_turns_are_written_like_the_official_ones() {
     let megaminx = scrambler.scramble("minx", &mut rng);
     assert_eq!(megaminx.lines().count(), 7);
     assert!(megaminx.lines().all(|line| line.ends_with(if line.contains("-- U'") { "-- U'" } else { "++ U" })));
+}
+
+#[test]
+fn hard_square_1_states_do_not_stall() {
+    let mut scrambler = Scrambler::new();
+    scrambler.scramble("sq1", &mut Seeded(1));
+    let clock = Instant::now();
+    for hard in [3_476, 25_151, 33_650] {
+        scrambler.scramble("sq1", &mut Seeded(hard * 1_000_003));
+    }
+    assert!(cfg!(debug_assertions) || clock.elapsed().as_millis() < 1_000);
 }

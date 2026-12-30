@@ -12,6 +12,7 @@ const NEAR_BITS: u32 = 20;
 const MOST: usize = 13;
 const LONGEST_FINISH: usize = 7;
 const LONGEST_START: usize = 6;
+const FIRST_BUDGET: usize = 5_000;
 const NEAREST: usize = 11;
 
 pub type Pieces = [u8; 24];
@@ -163,11 +164,16 @@ struct Search<'a> {
     squares: Vec<Square>,
     whole: Vec<Turn>,
     order: Vec<u8>,
+    budget: usize,
 }
 
 impl Search<'_> {
     fn first(&mut self, shape: usize, odd: bool, left: usize, finish: usize) -> bool {
         let s = self.puzzle;
+        if self.budget == 0 {
+            return false;
+        }
+        self.budget -= 1;
         if left == 0 {
             let pieces = self.turns.iter().fold(self.start, |p, &t| cut(&turned(&p, t)));
             let from = square_of(&pieces);
@@ -416,13 +422,22 @@ impl Square1 {
         let from = self.ids[&shape(&state.pieces)];
         let parity = odd(&in_order(&state.pieces));
         let order = (0..64).map(|_| rng.below(144) as u8).collect();
-        let mut search = Search { puzzle: self, start: state.pieces, turns: Vec::new(), squares: Vec::new(), whole: Vec::new(), order };
+        let mut search = Search {
+            puzzle: self,
+            start: state.pieces,
+            turns: Vec::new(),
+            squares: Vec::new(),
+            whole: Vec::new(),
+            order,
+            budget: 0,
+        };
         let least = self.left[from][parity as usize] as usize;
         let odd_cuts = |n: usize| (n + state.cut as usize) % 2;
         let found = (0..).any(|more| {
             let most = MOST - odd_cuts(MOST) + 2 * more;
             (least..=(least + 1).max(LONGEST_START) + more).any(|left| {
                 let room = (most - left).min(LONGEST_FINISH + more);
+                search.budget = FIRST_BUDGET << more.min(20);
                 search.first(from, parity, left, room - odd_cuts(left + room))
             })
         });

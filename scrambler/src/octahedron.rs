@@ -62,7 +62,7 @@ fn all_turns() -> [State; TURNS] {
 const MIDDLE: [usize; 10] = [0, 1, 8, 9, 10, 11, 12, 13, 14, 15];
 const SIXES: usize = 924;
 const LAST: usize = 8;
-const NEAR: u8 = 9;
+const NEAR: u8 = 10;
 const NEAR_BITS: u32 = 21;
 const ROOTS: usize = 300;
 const FAR: usize = 7;
