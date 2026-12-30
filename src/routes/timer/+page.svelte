@@ -586,7 +586,7 @@
             </div>
         {/if}
         <div class="scramble-tools">
-            <button type="button" class="tool-button small" aria-label="下一個打亂" onclick={skipScramble} disabled={!scramble}>
+            <button type="button" class="tool-button small refresh" aria-label="下一個打亂" onclick={skipScramble} disabled={!scramble}>
                 <RotateCw class="size-4" aria-hidden="true" />
             </button>
             <span class="copied muted" aria-live="polite">{#if copied}<Check class="size-4" aria-hidden="true" /><span class="sr-only">已複製</span>{/if}</span>
@@ -824,6 +824,11 @@
 
     .loader :global(svg) {
         animation: spin 1s linear infinite;
+    }
+
+    .scramble-tools .refresh:disabled {
+        visibility: hidden;
+        transition: visibility 0s 0.3s;
     }
 
     .preparing:not(.busy) .surface {
