@@ -7,7 +7,7 @@
     import SolveButtons from "$lib/components/timer/solve-buttons.svelte";
     import StatGrid from "$lib/components/timer/stat-grid.svelte";
     import BarColour from "$lib/components/timer/bar-colour.svelte";
-    import TimerFonts from "$lib/components/timer/timer-fonts.svelte";
+    import TimerApp from "$lib/components/timer/timer-app.svelte";
     import { solveKey } from "$lib/timer/keys";
     import { tap } from "$lib/timer/haptics";
     import { elapsed, HOLD_MS, inspectingSince, inspectionText, REST, step, type Input, type Phase } from "$lib/timer/machine";
@@ -513,7 +513,7 @@
     const strip = $derived({ ao5: formatResult(store?.stats.ao5 ?? null), ao12: formatResult(store?.stats.ao12 ?? null) });
 </script>
 
-<TimerFonts />
+<TimerApp />
 <BarColour dark={theme.dark} />
 
 <svelte:document onvisibilitychange={visibilityChanged} />

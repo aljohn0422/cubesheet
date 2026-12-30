@@ -6,7 +6,7 @@
     import ResultsList from "$lib/components/timer/results-list.svelte";
     import SessionMenu from "$lib/components/timer/session-menu.svelte";
     import BarColour from "$lib/components/timer/bar-colour.svelte";
-    import TimerFonts from "$lib/components/timer/timer-fonts.svelte";
+    import TimerApp from "$lib/components/timer/timer-app.svelte";
     import { history } from "$lib/timer/history";
     import { solveKey } from "$lib/timer/keys";
     import { placeSearch, readPlace, type Place } from "$lib/timer/place";
@@ -176,7 +176,7 @@
     }
 </script>
 
-<TimerFonts />
+<TimerApp />
 <BarColour dark={theme.dark} />
 
 <svelte:window {onkeydown} />

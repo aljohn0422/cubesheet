@@ -11,6 +11,7 @@ const config = {
 	kit: {
 		adapter: adapter(),
 		version: { name: `v${version} (${commit})` },
+		serviceWorker: { register: false },
 	}
 };
 

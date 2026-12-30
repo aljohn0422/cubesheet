@@ -3,7 +3,7 @@
     import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, Minus, Plus } from "lucide-svelte";
     import BarColour from "$lib/components/timer/bar-colour.svelte";
     import BigTime from "$lib/components/timer/big-time.svelte";
-    import TimerFonts from "$lib/components/timer/timer-fonts.svelte";
+    import TimerApp from "$lib/components/timer/timer-app.svelte";
     import { FONTS, SIZES, type Font } from "$lib/timer/prefs";
     import { sharedTimerStore } from "$lib/timer/shared";
     import type { TimerStore } from "$lib/timer/store.svelte";
@@ -49,7 +49,7 @@
     </div>
 {/snippet}
 
-<TimerFonts />
+<TimerApp />
 <BarColour dark={theme.dark} />
 
 <div class="settings timer-theme" data-theme={theme.name} data-font={theme.font}>
