@@ -1,11 +1,19 @@
+import { ownScramble } from "./scrambler/client";
 import type { EventId } from "./timer/schema";
 
 export type Generate = () => Promise<string>;
 
-export async function randomScramble(event: EventId): Promise<string> {
+async function cubingScramble(event: EventId): Promise<string> {
     const { randomScrambleForEvent } = await import("cubing/scramble");
     const scramble = (await randomScrambleForEvent(event)).toString();
     return event === "sq1" ? compactSquare1(scramble) : scramble;
+}
+
+export function randomScramble(event: EventId): Promise<string> {
+    return ownScramble(event).catch((error) => {
+        console.error(error);
+        return cubingScramble(event);
+    });
 }
 
 export const randomScramble333: Generate = () => randomScramble("333");

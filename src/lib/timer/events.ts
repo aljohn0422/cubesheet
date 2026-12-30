@@ -38,9 +38,9 @@ const ROOM: Partial<Record<EventId, string>> = {
     "777": "Rw2 ".repeat(93),
     "444bf": "Rw2 ".repeat(37),
     "555bf": "Rw2 ".repeat(53),
-    fto: "BR ".repeat(23),
+    fto: "BR ".repeat(28),
     minx: MEGAMINX_ROOM,
-    sq1: "(-3,0)/ ".repeat(13),
+    sq1: "(-3,0)/ ".repeat(14),
 };
 
 export function scrambleRoom(event: EventId): string {
