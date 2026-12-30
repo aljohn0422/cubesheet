@@ -1,7 +1,7 @@
 import { csTimerEvent } from "./events";
 import { namedEvent } from "./scramble-event";
 import { snapshotOf } from "./repository";
-import { cleanName, MAX_TIME_MS, newSession, newSolve, uuidFromBytes, type Penalty, type Session, type Solve, type SyncFields } from "./schema";
+import { cleanName, isDated, MAX_TIME_MS, newSession, newSolve, uuidFromBytes, type Penalty, type Session, type Solve, type SyncFields } from "./schema";
 
 const APP = "cubesheet-timer";
 const FORMAT = 1;
@@ -11,6 +11,8 @@ export interface Incoming {
     solves: Solve[];
     otherEvents: number;
     broken: number;
+    elsewhere: number;
+    fromBackup: boolean;
 }
 
 export type TransferProblem = "unreadable" | "newer" | "empty";
@@ -65,7 +67,7 @@ function readBackup(file: Json): Incoming {
     const ids = new Set(live.map((s) => s.id));
     const kept = solves.filter((s) => s.deletedAt === null);
     const housed = kept.filter((s) => ids.has(s.sessionId));
-    return { sessions: live, solves: housed, otherEvents: 0, broken: rejected + kept.length - housed.length };
+    return { sessions: live, solves: housed, otherEvents: 0, broken: rejected + kept.length - housed.length, elsewhere: 0, fromBackup: true };
 }
 
 const HASH_PRIMES = [0x9e3779b1, 0x85ebca77, 0xc2b2ae3d, 0x27d4eb2f];
@@ -126,7 +128,7 @@ function readCsTimer(file: Json, now: number): Incoming {
     if (keys.length === 0) throw new TransferError("unreadable");
     const properties = parsed(file.properties);
     const data = isObject(properties) ? parsed(properties.sessionData) : undefined;
-    const incoming: Incoming = { sessions: [], solves: [], otherEvents: 0, broken: 0 };
+    const incoming: Incoming = { sessions: [], solves: [], otherEvents: 0, broken: 0, elsewhere: 0, fromBackup: false };
     const seen = new Map<string, number>();
 
     for (const key of keys) {
@@ -171,6 +173,26 @@ function readCsTimer(file: Json, now: number): Incoming {
 }
 
 export const sameSolve = (s: Pick<Solve, "scramble" | "timeMs">) => `${Math.floor(s.timeMs / 10)} ${s.scramble}`;
+
+export function rehouse(incoming: Incoming, homes: ReadonlyMap<string, Session>, mine: readonly Solve[]): Incoming {
+    const byId = new Map(mine.filter((s) => s.deletedAt === null).map((s) => [s.id, s]));
+    const lastUndated = new Map<string, number>();
+    for (const s of mine) if (!isDated(s.createdAt)) lastUndated.set(s.sessionId, Math.max(lastUndated.get(s.sessionId) ?? 0, s.createdAt));
+    let elsewhere = 0;
+    const solves = incoming.solves.map((s) => {
+        const home = homes.get(s.sessionId);
+        if (!home) return s;
+        const own = byId.get(s.id);
+        if (own) {
+            if (own.sessionId !== home.id) elsewhere++;
+            return own;
+        }
+        const at = isDated(s.createdAt) ? s.createdAt : (lastUndated.get(home.id) ?? 0) + 1;
+        if (!isDated(at)) lastUndated.set(home.id, at);
+        return { ...s, sessionId: home.id, event: home.event, createdAt: at, updatedAt: at };
+    });
+    return { ...incoming, sessions: incoming.sessions.filter((s) => !homes.has(s.id)), solves, elsewhere };
+}
 
 export function takeIncoming<T extends SyncFields>(mine: readonly T[], theirs: readonly T[], now: number): { taken: T[]; added: number } {
     const byId = new Map(mine.map((r) => [r.id, r]));

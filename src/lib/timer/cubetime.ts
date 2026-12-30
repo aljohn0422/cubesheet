@@ -103,5 +103,5 @@ export function placeShared(shared: SharedTimes, target: Session | { name: strin
         fresh++;
         return { ...newSolve({ sessionId: session.id, event: session.event, scramble: s.scramble, timeMs: s.timeMs }, s.date ?? ++at), id, penalty: s.penalty };
     });
-    return { sessions: isNew && fresh ? [session] : [], solves, otherEvents: 0, broken: shared.broken };
+    return { sessions: isNew && fresh ? [session] : [], solves, otherEvents: 0, broken: shared.broken, elsewhere: solves.filter((s) => s.sessionId !== session.id).length, fromBackup: false };
 }
