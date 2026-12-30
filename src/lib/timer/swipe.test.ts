@@ -4,9 +4,9 @@ import { slid, swipeOf } from "./swipe";
 describe("slid", () => {
     it("forgives the small drift of a finger that is holding", () => {
         expect(slid(0, 0)).toBe(false);
-        expect(slid(9, -9)).toBe(false);
-        expect(slid(0, 16)).toBe(true);
-        expect(slid(-12, 12)).toBe(true);
+        expect(slid(20, -20)).toBe(false);
+        expect(slid(0, 32)).toBe(true);
+        expect(slid(-24, 24)).toBe(true);
     });
 });
 
