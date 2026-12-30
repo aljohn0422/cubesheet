@@ -84,7 +84,7 @@ The 計時器 page records solves. Today they stay on one device, but the record
 - The first 4×4 scramble takes 3 to 5 s on a computer while its tables are built; the ones after it are ready ahead of time.
 - Square-1 scrambles are rewritten from `(0, 5) / ` to the WCA form `(0,5)/ `, which breaks only between turns. A Megaminx scramble keeps its line breaks in the record; where it wraps, `unbroken` keeps `D--` from being split at its hyphens.
 - Inspection is skipped for blindfolded events, where memorising is part of the time.
-- Scrambles are WCA random-state (random-move for 5×5 and up and Megaminx, as in the WCA) from `cubing/scramble` ([0008](0008-browser-only-dependencies.md)). `ScrambleQueue` (`$lib/scrambles.ts`) keeps the next one ready while you solve.
+- Scrambles are WCA random-state (random-move for 5×5 and up and Megaminx, as in the WCA) from our own scrambler for 3x3x3 and 4x4x4 ([0023](0023-rust-scrambler.md)) and from `cubing/scramble` for the rest ([0008](0008-browser-only-dependencies.md)). `ScrambleQueue` (`$lib/scrambles.ts`) keeps the next one ready while you solve.
 
 ### Testing runes
 - `TimerStore` uses getters with a small cache instead of `$derived` fields. vitest compiles `.svelte.ts` for the server, where a `$derived` field is computed once and never updates, so a store built on `$derived` cannot be tested in node.

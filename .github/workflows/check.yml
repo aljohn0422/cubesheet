@@ -24,3 +24,12 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
+
+  scrambler:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: npm run test:scrambler
+      - run: npm run build:scrambler
+      - run: git diff --exit-code src/lib/scrambler/scrambler.wasm

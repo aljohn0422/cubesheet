@@ -15,8 +15,10 @@ npm run dev
 | `npm run check` | Type check |
 | `npm run lint` | Fails on code comments ([why](docs/adr/0001-no-code-comments.md)) |
 | `npm run build` | Production build |
+| `npm run test:scrambler` | Tests of the Rust scrambler (needs [Rust](https://rustup.rs)) |
+| `npm run build:scrambler` | Rebuilds `scrambler.wasm` after a change in `scrambler/` |
 
-GitHub Actions runs all four on every push.
+GitHub Actions runs all of them on every push.
 
 Smart cubes need a browser with Web Bluetooth, such as Chrome on Android or a computer.
 
@@ -29,6 +31,7 @@ Smart cubes need a browser with Web Bluetooth, such as Chrome on Android or a co
 | `src/lib/data` | Algorithm sets and cross +1 examples |
 | `src/lib/{cross,blindfold,timer,smart-cube}` | The logic of each tool, with its tests |
 | `src/lib/scrambles.ts` | Random scrambles, shared by the tools |
+| `scrambler` | The 3x3x3 and 4x4x4 scrambler in Rust ([why](docs/adr/0023-rust-scrambler.md)) |
 | `src/lib/components` | Shared and per-tool components |
 | `scripts/reco` | Rebuilds the cross +1 examples ([how](docs/adr/0005-cross-plus-one-example-pipeline.md)) |
 

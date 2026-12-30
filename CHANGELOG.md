@@ -10,6 +10,7 @@ The menu shows the version in `package.json` and the deployed commit. Raise the 
 
 | Version | Date | What changed |
 | --- | --- | --- |
+| 3.20.1 | 2026-12-30 | 3x3x3 and 4x4x4 scrambles, one-handed and blindfolded included, come from our own scrambler. The first 4x4x4 scramble appears in about 1 second instead of 3 |
 | 3.19.0 | 2026-12-30 | Timer: the pencil beside a session changes its event as well as its name. A 3x3x3 session from CubeTime with BLD or OH in its name comes in as that event |
 | 3.18.0 | 2026-12-30 | Timer: 匯入成績 takes the text CubeTime copies, pasted in, and its CSV files, dates included. It tells the event from the scrambles and asks which session the solves go to. The csTimer file CubeTime exports now keeps its event, where every session came in as 3x3x3 |
 | 3.17.0 | 2026-12-30 | Timer: scrambles for 15 more events, from 2x2x2 to 7x7x7, one-handed, blindfolded, Clock, Megaminx, Pyraminx, Skewb, Square-1 and Face Turning Octahedron. Each session has its event, picked by its WCA icon when it is made; a csTimer import brings these events too |
