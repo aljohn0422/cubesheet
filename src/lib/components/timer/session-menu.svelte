@@ -119,11 +119,10 @@
     }
 
     const PROBLEM: Record<TransferProblem, string> = {
-        unreadable: "這段文字裡沒有成績，請先在 CubeTime 複製成績再貼上。",
+        unreadable: "匯入失敗，請確認資料來源。",
         newer: "這個備份檔是較新的版本，請重新整理頁面再試一次。",
         empty: "沒有可以匯入的成績。",
     };
-    const WRONG_FILE = "這個檔案無法匯入，請選 CubeTime、csTimer 或本站的備份檔。";
 
     const NO_PENALTIES = "CSV 檔沒有標示 +2 和 DNF，全部會當成一般成績匯入。";
 
@@ -221,8 +220,7 @@
         try {
             incoming = readTransfer(text);
         } catch (error) {
-            const problem = error instanceof TransferError ? error.problem : "unreadable";
-            return fail(problem === "unreadable" && fileName ? WRONG_FILE : PROBLEM[problem]);
+            return fail(PROBLEM[error instanceof TransferError ? error.problem : "unreadable"]);
         }
         const asks = incoming.fromBackup ? [] : incoming.sessions.filter((s) => homesFor(alikeEvents(s.event), s.name, s.id).length);
         if (!asks.length) {
@@ -275,12 +273,12 @@
                 undoable: added > 0,
                 notes: [
                     homes.length === 1 ? `放進「${homes[0].name}」` : homes.length ? `放進 ${homes.length} 個 session` : "",
-                    known ? `${amount(known)} 次之前就有了，沒有重複匯入` : "",
+                    known ? `有 ${amount(known)} 次重複成績沒有匯入` : "",
                     incoming.elsewhere ? `其中 ${amount(incoming.elsewhere)} 次在其他 session，沒有移動` : "",
                     replaced ? `${amount(replaced)} 次原本沒有日期，已補上` : "",
-                    untimed ? `${amount(untimed)} 次 DNF 沒有時間，沒有匯入` : "",
-                    incoming.otherEvents ? `${amount(incoming.otherEvents)} 次屬於這裡不支援的項目，沒有匯入` : "",
-                    incoming.broken ? `${amount(incoming.broken)} 次格式有誤，沒有匯入` : "",
+                    untimed ? `有 ${amount(untimed)} 次沒有時間的 DNF 沒有匯入` : "",
+                    incoming.otherEvents ? `有 ${amount(incoming.otherEvents)} 次不支援項目的成績沒有匯入` : "",
+                    incoming.broken ? `有 ${amount(incoming.broken)} 次格式有誤的成績沒有匯入` : "",
                 ].filter(Boolean),
             };
         } catch {
