@@ -1,10 +1,11 @@
 <script lang="ts">
-    import { ChevronDown, Download, Pencil, Plus, Trash2, Upload } from "lucide-svelte";
+    import { ChevronDown, Download, FolderOpen, Pencil, Plus, Trash2, Upload } from "lucide-svelte";
     import EventIcon from "$lib/components/timer/event-icon.svelte";
     import { focusAndSelect } from "$lib/focus";
-    import { backupName, backupText, readTransfer, TransferError, type TransferProblem } from "$lib/timer/transfer";
+    import { placeShared, readShared, type SharedTimes } from "$lib/timer/cubetime";
+    import { backupName, backupText, readTransfer, TransferError, type Incoming, type TransferProblem } from "$lib/timer/transfer";
     import { EVENT_NAME } from "$lib/timer/events";
-    import { EVENTS, MAX_NAME_LENGTH, type EventId } from "$lib/timer/schema";
+    import { EVENTS, MAX_NAME_LENGTH, type EventId, type Session } from "$lib/timer/schema";
     import type { TimerStore } from "$lib/timer/store.svelte";
 
     let {
@@ -18,7 +19,7 @@
     } = $props();
 
 
-    let mode = $state<"list" | "new" | "rename" | "report">("list");
+    let mode = $state<"list" | "new" | "rename" | "paste" | "choose" | "report">("list");
     let draft = $state("");
     let draftEvent = $state<EventId>("333");
     const taken = $derived(store?.nameTaken(draft, mode === "rename" ? store.current?.id : undefined) ?? false);
@@ -27,20 +28,24 @@
     let button = $state<HTMLButtonElement>();
 
     function toggle() {
-        mode = "list";
+        showList();
         open = !open;
+    }
+
+    function showList() {
+        mode = "list";
+        shared = null;
+        pasted = "";
+        pasteProblem = "";
     }
 
     function close() {
         open = false;
-        mode = "list";
+        showList();
     }
 
     export function back() {
-        if (mode !== "list" && !importing) {
-            mode = "list";
-            return;
-        }
+        if (mode !== "list" && !importing) return showList();
         close();
         button?.focus();
     }
@@ -60,9 +65,21 @@
         draftEvent = store?.current?.event ?? "333";
     }
 
+    function startSharedSession() {
+        if (!store || !shared) return;
+        mode = "new";
+        const name = shared.name ?? "CubeTime";
+        draft = store.nameTaken(name) ? "" : name;
+        draftEvent = shared.events.length < EVENTS.length ? shared.events[0] : (store.current?.event ?? "333");
+    }
+
     function submitDraft(e: SubmitEvent) {
         e.preventDefault();
         if (!store || !usable) return;
+        if (shared) {
+            importShared({ name: draft, event: draftEvent });
+            return;
+        }
         if (mode === "new") {
             store.createSession(draft, draftEvent);
             onchange();
@@ -74,6 +91,10 @@
         if (event === draftEvent) node.focus();
     }
 
+    function focusFirst(node: HTMLElement, first = true) {
+        if (first) node.focus();
+    }
+
     function pickSession(id: string) {
         store?.selectSession(id);
         onchange();
@@ -81,14 +102,20 @@
     }
 
     const PROBLEM: Record<TransferProblem, string> = {
-        unreadable: "讀不懂這個檔案。可以匯入這裡的備份，或 csTimer 匯出的檔案。",
+        unreadable: "讀不懂這些內容。可以匯入 CubeTime 的文字或 CSV、這裡的備份，或 csTimer 格式的檔案。",
         newer: "這個備份來自比較新的版本，請重新整理頁面再試一次。",
-        empty: "這個檔案裡沒有成績。",
+        empty: "裡面沒有成績。",
     };
+
+    const NO_PENALTIES = "CSV 沒有記下 +2 和 DNF，這些也會當成一般成績。";
 
     let report = $state<{ title: string; notes: string[] }>({ title: "", notes: [] });
     let fileInput = $state<HTMLInputElement>();
     let importing = $state(false);
+    let pasted = $state("");
+    let pasteProblem = $state("");
+    let shared = $state.raw<SharedTimes | null>(null);
+    const homes = $derived(store && shared ? store.liveSessions.filter((s) => shared?.events.includes(s.event)) : []);
     const view = $derived(importing ? "report" : mode);
 
     const amount = (n: number) => n.toLocaleString("en-US");
@@ -107,33 +134,85 @@
     async function importFile(e: Event & { currentTarget: HTMLInputElement }) {
         const file = e.currentTarget.files?.[0];
         e.currentTarget.value = "";
-        if (!file || !store) return;
+        if (!file) return;
+        open = true;
+        try {
+            await takeText(await file.text(), file.name);
+        } catch {
+            fail("讀不到這個檔案，請再試一次。");
+        }
+    }
+
+    function importPasted(e: SubmitEvent) {
+        e.preventDefault();
+        takeText(pasted);
+    }
+
+    function fail(problem: string) {
+        mode = "paste";
+        pasteProblem = problem;
+    }
+
+    async function takeText(text: string, fileName = "") {
+        pasteProblem = "";
+        const times = readShared(text, fileName);
+        if (times?.solves.length) {
+            shared = times;
+            if (homes.length) mode = "choose";
+            else startSharedSession();
+            return;
+        }
+        if (times) return fail(times.untimed ? "裡面只有 DNF，CubeTime 沒有附上時間，沒辦法加入。" : PROBLEM.empty);
+        let incoming: Incoming;
+        try {
+            incoming = readTransfer(text);
+        } catch (error) {
+            return fail(PROBLEM[error instanceof TransferError ? error.problem : "unreadable"]);
+        }
+        await importIncoming(incoming);
+    }
+
+    async function importShared(target: Session | { name: string; event: EventId }) {
+        if (!store || !shared) return;
+        const { untimed } = shared;
+        const incoming = placeShared(shared, target, store.solves);
+        const added = await importIncoming(incoming, untimed);
+        const home = "id" in target ? target.id : incoming.sessions[0]?.id;
+        if (!added || !home || store.current?.id === home) return;
+        store.selectSession(home);
+        onchange();
+    }
+
+    async function importIncoming(incoming: Incoming, untimed = 0): Promise<number> {
+        if (!store) return 0;
         importing = true;
         open = true;
-        report = { title: "正在讀檔案…", notes: [] };
-        let saving = false;
+        report = { title: "正在存成績…", notes: [] };
+        let count = 0;
         try {
-            const incoming = readTransfer(await file.text());
-            saving = true;
             const before = store.current?.id;
-            const { added, known } = await store.importRecords(incoming, (saved, total) => {
+            const { added, known, replaced } = await store.importRecords(incoming, (saved, total) => {
                 report = { title: `正在存 ${amount(saved)} / ${amount(total)}`, notes: ["存好之前先不要離開這一頁。"] };
             });
+            count = added;
             if (store.current?.id !== before) onchange();
             report = {
                 title: added ? `加入 ${amount(added)} 次成績` : "沒有新的成績",
                 notes: [
                     known ? `${amount(known)} 次原本就有` : "",
+                    replaced ? `其中 ${amount(replaced)} 次取代了原本沒有日期的紀錄` : "",
+                    untimed ? `${amount(untimed)} 次 DNF 沒有附上時間，沒有加入` : "",
                     incoming.otherEvents ? `${amount(incoming.otherEvents)} 次是這裡沒有的項目，沒有加入` : "",
                     incoming.broken ? `${amount(incoming.broken)} 次讀不懂，沒有加入` : "",
                 ].filter(Boolean),
             };
-        } catch (error) {
-            report = { title: "沒有匯入", notes: [error instanceof TransferError ? PROBLEM[error.problem] : saving ? "成績沒有存完。請確認瀏覽器允許儲存資料，再匯入一次。" : "讀不到這個檔案，請再試一次。"] };
+        } catch {
+            report = { title: "沒有匯入", notes: ["成績沒有存完。請確認瀏覽器允許儲存資料，再匯入一次。"] };
         }
         importing = false;
         mode = "report";
         open = true;
+        return count;
     }
 
     function deleteSession() {
@@ -167,7 +246,7 @@
         <span class="muted"><ChevronDown class="size-4" aria-hidden="true" /></span>
     </button>
 
-    <input type="file" class="hidden" accept=".json,.txt,application/json,text/plain" aria-label="選擇要匯入的檔案" bind:this={fileInput} onchange={importFile} />
+    <input type="file" class="hidden" accept=".json,.txt,.csv,application/json,text/plain,text/csv" aria-label="選擇要匯入的檔案" bind:this={fileInput} onchange={importFile} />
 
     {#if open && store}
         <div id="session-menu" class="menu">
@@ -191,7 +270,35 @@
                 <button type="button" class="menu-item quiet" onclick={() => startDraft("new")}><span class="lead"><Plus class="size-4" aria-hidden="true" /></span>新增 session</button>
                 <div class="files">
                     <button type="button" class="menu-item quiet" disabled={store.liveCount === 0} title="備份全部 session 的成績" onclick={backUp}><span class="lead"><Download class="size-4" aria-hidden="true" /></span>備份成績</button>
-                    <button type="button" class="menu-item quiet" onclick={() => fileInput?.click()}><span class="lead"><Upload class="size-4" aria-hidden="true" /></span>匯入成績</button>
+                    <button type="button" class="menu-item quiet" onclick={() => (mode = "paste")}><span class="lead"><Upload class="size-4" aria-hidden="true" /></span>匯入成績</button>
+                </div>
+            {:else if view === "paste"}
+                <form class="menu-form" onsubmit={importPasted}>
+                    <textarea aria-label="要匯入的成績" placeholder="貼上從 CubeTime 複製的成績" rows="6" autocomplete="off" autocapitalize="off" spellcheck="false" aria-invalid={pasteProblem !== ""} bind:value={pasted} oninput={() => (pasteProblem = "")} use:focusFirst></textarea>
+                    <p class="problem" role="status">{pasteProblem}</p>
+                    <div class="menu-form-actions">
+                        <button type="button" class="text-button file-button" title="CubeTime 的 CSV、這裡的備份，或 csTimer 格式的檔案" onclick={() => fileInput?.click()}><FolderOpen class="size-4" aria-hidden="true" />選檔案</button>
+                        <button type="button" class="text-button" onclick={showList}>取消</button>
+                        <button type="submit" class="text-button strong" disabled={pasted.trim() === ""}>匯入</button>
+                    </div>
+                </form>
+            {:else if view === "choose" && shared}
+                <p class="choose-title">{amount(shared.solves.length)} 次成績要放進</p>
+                {#if shared.noPenalties}<p class="choose-title">{NO_PENALTIES}</p>{/if}
+                <ul>
+                    {#each homes as s, i (s.id)}
+                        <li class="row">
+                            <button type="button" class="menu-item" onclick={() => importShared(s)} use:focusFirst={i === 0}>
+                                <EventIcon event={s.event} />
+                                {#if s.name !== EVENT_NAME[s.event]}<span class="sr-only">{EVENT_NAME[s.event]}</span>{/if}
+                                <span class="truncate">{s.name}</span>
+                            </button>
+                        </li>
+                    {/each}
+                </ul>
+                <button type="button" class="menu-item quiet" onclick={startSharedSession}><span class="lead"><Plus class="size-4" aria-hidden="true" /></span>新增 session</button>
+                <div class="menu-form-actions">
+                    <button type="button" class="text-button" onclick={showList}>取消</button>
                 </div>
             {:else if view === "report"}
                 <div class="report" role="status">
@@ -204,6 +311,8 @@
             {:else}
                 <form class="menu-form" onsubmit={submitDraft}>
                     {#if mode === "new"}
+                        {#if shared}<p class="choose-title">{amount(shared.solves.length)} 次成績放進新的 session</p>{/if}
+                        {#if shared?.noPenalties}<p class="choose-title">{NO_PENALTIES}</p>{/if}
                         <p class="event-name" aria-hidden="true">{EVENT_NAME[draftEvent]}</p>
                         <div class="events" role="radiogroup" aria-label="項目">
                             {#each EVENTS as event (event)}
@@ -219,8 +328,8 @@
                     {/if}
                     <div class="menu-form-actions">
                         <span class="taken" role="status">{taken ? "這個名稱用過了" : ""}</span>
-                        <button type="button" class="text-button" onclick={() => (mode = "list")}>取消</button>
-                        <button type="submit" class="text-button strong" disabled={!usable}>{mode === "new" ? "新增" : "儲存"}</button>
+                        <button type="button" class="text-button" onclick={showList}>取消</button>
+                        <button type="submit" class="text-button strong" disabled={!usable}>{shared ? "匯入" : mode === "new" ? "新增" : "儲存"}</button>
                     </div>
                 </form>
             {/if}
@@ -426,11 +535,11 @@
         cursor: pointer;
     }
 
-    .menu-form [type="text"]::placeholder {
+    .menu-form :is([type="text"], textarea)::placeholder {
         color: var(--muted);
     }
 
-    .menu-form [type="text"] {
+    .menu-form :is([type="text"], textarea) {
         user-select: text;
         -webkit-user-select: text;
         -webkit-touch-callout: default;
@@ -444,6 +553,42 @@
         color: var(--ink);
         font: inherit;
         font-size: 1rem;
+    }
+
+    .menu-form textarea {
+        display: block;
+        padding: 8px 10px;
+        line-height: 1.5rem;
+        resize: none;
+    }
+
+    .problem {
+        padding: 0 6px;
+        font-size: 0.8125rem;
+        line-height: 1.25rem;
+        color: var(--danger);
+    }
+
+    .problem:empty {
+        display: none;
+    }
+
+    .choose-title {
+        padding: 6px 10px;
+        color: var(--muted);
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+    }
+
+    .menu-form .choose-title {
+        padding: 2px 6px 0;
+    }
+
+    .file-button {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-right: auto;
     }
 
     .menu-form-actions {

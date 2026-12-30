@@ -37,11 +37,11 @@ describe("backup", () => {
 
         const other = await fresh(500000);
         const incoming = readTransfer(backupText(store.sessions, store.solves));
-        expect(await other.importRecords(incoming)).toEqual({ added: 2, known: 0 });
+        expect(await other.importRecords(incoming)).toMatchObject({ added: 2, known: 0 });
         expect(other.liveSessions.map((s) => s.name)).toEqual([DEFAULT_SESSION_NAME, "單手"]);
         expect(other.current?.name).toBe("單手");
         expect(other.solves.find((s) => s.id === a.id)).toMatchObject({ penalty: "+2", favorite: true, timeMs: 10000 });
-        expect(await other.importRecords(incoming)).toEqual({ added: 0, known: 2 });
+        expect(await other.importRecords(incoming)).toMatchObject({ added: 0, known: 2 });
     });
 
     it("keeps newer edits here and brings deleted solves back", async () => {
@@ -52,7 +52,7 @@ describe("backup", () => {
         store.togglePenalty(edited.id, "DNF");
         store.deleteSolve(deleted.id);
         const version = store.solves.find((s) => s.id === deleted.id)!.updatedAt;
-        expect(await store.importRecords(incoming)).toEqual({ added: 1, known: 1 });
+        expect(await store.importRecords(incoming)).toMatchObject({ added: 1, known: 1 });
         expect(store.currentSolves.map((s) => s.penalty)).toEqual(["DNF", "OK"]);
         expect(store.solves.find((s) => s.id === deleted.id)!.updatedAt).toBeGreaterThan(version);
     });
@@ -171,7 +171,7 @@ describe("csTimer file", () => {
     it("adds only what is new when the same file comes again", async () => {
         const store = await fresh();
         expect((await store.importRecords(readTransfer(text))).added).toBe(5);
-        expect(await store.importRecords(readTransfer(text))).toEqual({ added: 0, known: 5 });
+        expect(await store.importRecords(readTransfer(text))).toMatchObject({ added: 0, known: 5 });
         const longer = JSON.parse(text);
         longer.session1.push([[0, 11000], "B", "", DATE + 120]);
         expect((await store.importRecords(readTransfer(JSON.stringify(longer)))).added).toBe(1);
