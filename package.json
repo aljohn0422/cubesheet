@@ -11,6 +11,8 @@
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"test": "vitest run",
+		"test:scrambler": "cd scrambler && cargo test --release --locked",
+		"build:scrambler": "scrambler/build.sh",
 		"test:watch": "vitest",
 		"lint": "npm run lint:comments",
 		"lint:comments": "node scripts/lint/no-comments.mjs"
