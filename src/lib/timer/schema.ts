@@ -1,3 +1,5 @@
+import { STAGES } from "./stages";
+
 export const SCHEMA_VERSION = 1;
 
 export const EVENTS = ["333", "222", "444", "555", "666", "777", "333bf", "333oh", "clock", "minx", "pyram", "skewb", "sq1", "444bf", "555bf", "fto"] as const;
@@ -27,9 +29,10 @@ export interface Solve extends SyncFields {
     timeMs: number;
     penalty: Penalty;
     favorite: boolean;
+    stages: number[] | null;
 }
 
-export type SolveEdit = Partial<Pick<Solve, "penalty" | "favorite">>;
+export type SolveEdit = Partial<Pick<Solve, "penalty" | "favorite" | "stages">>;
 
 export const MAX_TIME_MS = 24 * 60 * 60 * 1000;
 export const MAX_NAME_LENGTH = 40;
@@ -78,6 +81,7 @@ export function newSolve(
         timeMs: checkTimeMs(Math.round(fields.timeMs)),
         penalty: "OK",
         favorite: false,
+        stages: null,
         createdAt: now,
         updatedAt: now,
         deletedAt: null,
@@ -88,6 +92,16 @@ export function checkTimeMs(value: unknown): number {
     if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0 || value > MAX_TIME_MS)
         throw new SchemaError("timeMs", "must be a positive whole number of milliseconds, at most a day");
     return value;
+}
+
+export function checkStages(value: unknown, timeMs: number): number[] | null {
+    if (value === undefined || value === null) return null;
+    if (!Array.isArray(value) || value.length === 0 || value.length > STAGES.length) throw new SchemaError("stages", `must be 1 to ${STAGES.length} times`);
+    value.forEach((end, i) => {
+        if (!Number.isSafeInteger(end) || end < (i ? value[i - 1] : 0) || end > timeMs)
+            throw new SchemaError("stages", "must be whole milliseconds that never go down or pass the time");
+    });
+    return [...value];
 }
 
 export function editSolve(solve: Solve, edit: SolveEdit, now = Date.now()): Solve {
@@ -202,5 +216,6 @@ export function parseSolve(value: unknown): Solve {
         timeMs,
         penalty: oneOf(o, "penalty", PENALTIES),
         favorite: o.favorite,
+        stages: checkStages(o.stages, timeMs),
     };
 }

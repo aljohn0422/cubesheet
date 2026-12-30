@@ -28,6 +28,7 @@ These record non-obvious decisions. Code comments are banned ([0001](0001-no-cod
 | [0022](0022-library-layout-and-formula-font.md) | Layout of ZBLS and ZBLL, the tabs in the top bar, and the formula font |
 | [0025](0025-rust-scrambler.md) | Our own scrambler in Rust, compiled to WebAssembly |
 | [0026](0026-timer-app.md) | The timer as an installable app that works offline |
+| [0027](0027-solve-stages.md) | Timer: stage times (Cross, four F2L pairs, OLL, PLL) from a smart cube |
 
 ## Adding one
 

@@ -25,6 +25,12 @@ export function hasInspection(event: EventId): boolean {
     return !BLIND.includes(event);
 }
 
+const STAGED: readonly EventId[] = ["333", "333oh"];
+
+export function hasStages(event: EventId): boolean {
+    return STAGED.includes(event);
+}
+
 export function eventOf(text: string | null): EventId | null {
     return EVENTS.find((e) => e === text) ?? null;
 }

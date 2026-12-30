@@ -16,6 +16,7 @@ Domain terms used in code, ADRs and reviews. Page text uses the Chinese names.
 - **Practice step**: one thing the player does while practising an algorithm with a smart cube: a move with any cube rotation before it, or two moves on opposite faces that can be done in either order. `$lib/cube/alg-steps.ts`.
 - **Card (記憶卡)**: a case with the one formula to recall for it. **Basket (籃子)**: the cards picked while browsing. **Deck (題組)**: a basket saved under a name. ADR 0023.
 - **Solve**: one timed attempt in the timer: its scramble, the raw time in milliseconds, a penalty and a favourite flag. `$lib/timer/schema.ts`.
+- **Stage times (分段)**: when each of Cross, the four F2L pairs in the order they were solved, OLL and PLL ended in a solve, as told by a smart cube. `$lib/timer/stages.ts`, ADR 0027. Not the **Stage** of a diagram.
 - **Penalty**: `OK`, `+2` (two seconds added) or `DNF` (did not finish). The raw time is kept either way, so a penalty can be undone.
 - **Result**: what a solve counts as: its time plus any +2, or DNF.
 - **Session**: a named group of solves for one event (`EVENTS` in `$lib/timer/schema.ts`), such as 練習 or 單手. Stats are always per session.

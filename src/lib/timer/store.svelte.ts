@@ -143,7 +143,7 @@ export class TimerStore {
         this.setPrefs({ swipes: { ...this.prefs.swipes, [way]: action } });
     }
 
-    addSolve(scramble: string, timeMs: number, penalty: Penalty = "OK"): Solve {
+    addSolve(scramble: string, timeMs: number, penalty: Penalty = "OK", stages: number[] | null = null): Solve {
         const session = this.current;
         if (!session) throw new Error("no session");
         const tooLong = timeMs > MAX_TIME_MS;
@@ -151,7 +151,7 @@ export class TimerStore {
             { sessionId: session.id, event: session.event, scramble, timeMs: tooLong ? MAX_TIME_MS : timeMs },
             this.now(),
         );
-        const solve: Solve = { ...made, penalty: tooLong ? "DNF" : penalty };
+        const solve: Solve = { ...made, penalty: tooLong ? "DNF" : penalty, stages };
         this.apply({ solves: [solve] });
         return solve;
     }

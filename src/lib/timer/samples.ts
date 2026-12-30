@@ -22,16 +22,26 @@ interface Plan {
     from: number;
     to: number;
     spread: number;
+    smartCube?: boolean;
 }
 
 const PLANS: Plan[] = [
-    { name: "示範 雙手", days: 14, perDay: 36, from: 17500, to: 13500, spread: 3500 },
+    { name: "示範 雙手", days: 14, perDay: 36, from: 17500, to: 13500, spread: 3500, smartCube: true },
     { name: "示範 單手", days: 5, perDay: 12, from: 34000, to: 29000, spread: 7000 },
 ];
 
 function randomFrom(seed: number) {
     let state = seed;
     return () => (state = (state * 48271) % 2147483647) / 2147483647;
+}
+
+const SAMPLE_SHARES = [0.13, 0.15, 0.13, 0.12, 0.11, 0.15, 0.21];
+
+function stagesOf(timeMs: number, random: () => number): number[] {
+    const parts = SAMPLE_SHARES.map((share) => share * (0.6 + 0.8 * random()));
+    const whole = parts.reduce((sum, part) => sum + part, 0);
+    let end = 0;
+    return parts.map((part) => Math.min(timeMs, Math.round(((end += part) / whole) * timeMs)));
 }
 
 function penaltyFor(roll: number): Penalty {
@@ -41,9 +51,10 @@ function penaltyFor(roll: number): Penalty {
 
 export function sampleRecords(now: number): { sessions: Session[]; solves: Solve[] } {
     const random = randomFrom(20);
+    const stageRandom = randomFrom(7);
     const sessions: Session[] = [];
     const solves: Solve[] = [];
-    for (const { name, days, perDay, from, to, spread } of PLANS) {
+    for (const { name, days, perDay, from, to, spread, smartCube } of PLANS) {
         const session = newSession(name, "333", now - days * DAY - sessions.length);
         sessions.unshift(session);
         const total = days * perDay;
@@ -54,7 +65,7 @@ export function sampleRecords(now: number): { sessions: Session[]; solves: Solve
             const luck = (random() + random() + random() - 1.5) * spread;
             const scramble = SCRAMBLES[Math.floor(random() * SCRAMBLES.length)];
             const solve = newSolve({ sessionId: session.id, event: "333", scramble, timeMs: form + luck }, at);
-            solves.push({ ...solve, penalty: penaltyFor(random()), favorite: random() < 0.02 });
+            solves.push({ ...solve, penalty: penaltyFor(random()), favorite: random() < 0.02, stages: smartCube ? stagesOf(solve.timeMs, stageRandom) : null });
         }
     }
     return { sessions, solves };

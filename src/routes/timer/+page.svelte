@@ -6,16 +6,20 @@
     import { ChartLine, ChevronDown, ChevronUp, House, LoaderCircle, Moon, RotateCw, Settings, Sun, Undo2 } from "lucide-svelte";
     import DrawnTick from "$lib/components/drawn-tick.svelte";
     import BigTime from "$lib/components/timer/big-time.svelte";
+    import CubeButton from "$lib/components/timer/cube-button.svelte";
     import SessionMenu from "$lib/components/timer/session-menu.svelte";
     import SolveButtons from "$lib/components/timer/solve-buttons.svelte";
+    import StageTimes from "$lib/components/timer/stage-times.svelte";
     import StatGrid from "$lib/components/timer/stat-grid.svelte";
     import BarColour from "$lib/components/timer/bar-colour.svelte";
     import TimerApp from "$lib/components/timer/timer-app.svelte";
     import { isNextScrambleKey, solveKey } from "$lib/timer/keys";
     import { tap } from "$lib/timer/haptics";
     import { elapsed, HOLD_MS, inspectingSince, inspectionText, REST, step, type Input, type Phase } from "$lib/timer/machine";
-    import { eventOf, hasInspection, scrambleRoom } from "$lib/timer/events";
+    import { eventOf, hasInspection, hasStages, scrambleRoom } from "$lib/timer/events";
     import { spareScramble, tabEvent, tabScramble, tabShown } from "$lib/timer/pending";
+    import { smartCube } from "$lib/smart-cube/session.svelte";
+    import { SolveRecorder } from "$lib/smart-cube/solve-recorder";
     import { randomScramble, ScrambleQueue } from "$lib/scrambles";
     import type { EventId, Solve } from "$lib/timer/schema";
     import {
@@ -29,6 +33,7 @@
         singleTarget,
         trimmedIndexes,
     } from "$lib/timer/stats";
+    import { STAGES } from "$lib/timer/stages";
     import { slid, swipeOf, type SwipeAction } from "$lib/timer/swipe";
     import { sharedTimerStore } from "$lib/timer/shared";
     import type { TimerStore } from "$lib/timer/store.svelte";
@@ -66,6 +71,9 @@
 
     let menu = $state<SessionMenu>();
     let menuOpen = $state(false);
+    let cubeButton = $state<CubeButton>();
+    let cubeOpen = $state(false);
+    const popoverOpen = $derived(menuOpen || cubeOpen);
 
     let copyNote = $state<"" | "已複製" | "無法複製">("");
     let copiedTimer: ReturnType<typeof setTimeout> | undefined;
@@ -205,6 +213,26 @@
 
     const awake = new ScreenAwake();
 
+    const LATE_TURN_MS = 500;
+    const recorder = new SolveRecorder();
+    let awaited: { id: string; until: number; timeMs: number } | null = null;
+
+    onMount(() =>
+        smartCube.listen({
+            onturn: ({ moves, facelets }, before) => {
+                const at = performance.now();
+                recorder.turn(at, before, moves, facelets);
+                if (awaited && at < awaited.until && shown?.id === awaited.id) store?.editSolve(awaited.id, { stages: recorder.stages(awaited.timeMs) });
+            },
+            ondisconnect: () => recorder.forget(),
+        }),
+    );
+
+    function recordStages(at: number) {
+        awaited = null;
+        recorder.start(at, smartCube.status === "connected" && hasStages(event) ? smartCube.facelets : null);
+    }
+
     function clocking(p: Phase) {
         return p.name === "running" || inspectingSince(p) !== null;
     }
@@ -225,8 +253,12 @@
         phase = next.phase;
         if (phase.name === "ready" || clocking(phase)) undoId = skipped = null;
         if (was.name === "holding" && next.phase.name === "ready" && touchHold) tap();
+        if (was.name !== "running" && phase.name === "running") recordStages(phase.start);
         if (next.finished !== undefined) {
-            const solve = store.addSolve(scramble ?? "", next.finished.timeMs, next.finished.penalty);
+            const { timeMs, penalty } = next.finished;
+            const stages = recorder.stages(timeMs);
+            const solve = store.addSolve(scramble ?? "", timeMs, penalty, stages);
+            if (stages?.length !== STAGES.length) awaited = { id: solve.id, until: performance.now() + LATE_TURN_MS, timeMs };
             shownId = solve.id;
             won = store.stats.records.single !== null;
             keysFrom = performance.now() + KEYS_REST_MS;
@@ -295,8 +327,8 @@
             return;
         }
         if (sheetOpen) return;
-        if (menuOpen) {
-            if (e.key === "Escape") menu?.back();
+        if (popoverOpen) {
+            if (e.key === "Escape") (menuOpen ? menu : cubeButton)?.back();
             return;
         }
         if (isTyping(e)) return;
@@ -319,7 +351,7 @@
     }
 
     function onkeyup(e: KeyboardEvent) {
-        if (phase.name === "rest" && (sheetOpen || menuOpen || isTyping(e))) return;
+        if (phase.name === "rest" && (sheetOpen || popoverOpen || isTyping(e))) return;
         if (phase.name !== "stopping" && !isSpace(e)) return;
         e.preventDefault();
         feed({ type: "release", at: e.timeStamp });
@@ -332,7 +364,7 @@
     let narrow = $state(false);
 
     function slideDown(e: PointerEvent, from: Slide["from"]) {
-        const free = !slide && e.pointerType === "touch" && (phase.name === "rest" || phase.name === "inspecting") && !menuOpen && e.timeStamp >= keysFrom;
+        const free = !slide && e.pointerType === "touch" && (phase.name === "rest" || phase.name === "inspecting") && !popoverOpen && e.timeStamp >= keysFrom;
         slide = free ? { id: e.pointerId, from, onScramble: from !== "sheet" && e.clientY < scrambleEnd, x: e.clientX, y: e.clientY, at: e.timeStamp, moved: false } : null;
     }
 
@@ -398,7 +430,7 @@
     }
 
     function surfaceDown(e: PointerEvent) {
-        if (e.button !== 0 || menuOpen) return;
+        if (e.button !== 0 || popoverOpen) return;
         const second = slide?.moved;
         if (second) dropScramble();
         slideDown(e, "surface");
@@ -634,6 +666,7 @@
         <SessionMenu {store} bind:this={menu} bind:open={menuOpen} onchange={changeSession} />
 
         <div class="top-tools">
+            {#if hasStages(event)}<CubeButton bind:this={cubeButton} bind:open={cubeOpen} />{/if}
             <a href="/timer/results?view=chart" class="tool-button to-charts" aria-label="看圖表"><ChartLine class="size-5" aria-hidden="true" /></a>
             <button type="button" class="tool-button" aria-label={theme.dark ? "切換成淺色" : "切換成深色"} onclick={() => theme.toggle()} disabled={!store}>
                 {#if theme.dark}<Sun class="size-5" aria-hidden="true" />{:else}<Moon class="size-5" aria-hidden="true" />{/if}
@@ -716,6 +749,10 @@
             <SolveButtons {store} solve={shown} ondelete={deleteSolve} />
         {/if}
     </div>
+
+    {#if shown?.stages}
+        <div class="stage-times" class:below={record !== ""} class:covered={sheetOpen && !sheetLeaving}><StageTimes stages={shown.stages} timeMs={shown.timeMs} /></div>
+    {/if}
 
     <div class="bottom">
         <StatGrid stats={store?.stats} />
@@ -847,11 +884,12 @@
     .actions,
     .bottom,
     .strip,
+    .stage-times,
     .warning {
         transition: opacity 0.32s ease-out;
     }
 
-    .alone :is(.top, .scramble, .record, .actions, .bottom, .strip, .warning) {
+    .alone :is(.top, .scramble, .record, .actions, .bottom, .strip, .stage-times, .warning) {
         opacity: 0;
         transition-duration: 0.2s;
     }
@@ -1098,7 +1136,8 @@
     }
 
     .covered .digits,
-    .record.covered {
+    .record.covered,
+    .stage-times.covered {
         opacity: 0;
     }
 
@@ -1136,8 +1175,18 @@
         gap: 4px;
     }
 
-    .actions.below {
+    .actions.below,
+    .stage-times.below {
         margin-top: 32px;
+    }
+
+    .stage-times {
+        position: absolute;
+        top: calc(50% + var(--drop) + var(--digits) / 2 + 68px);
+        left: 50%;
+        width: min(480px, 100% - 32px);
+        translate: -50% 0;
+        pointer-events: none;
     }
 
     .bottom {
@@ -1195,6 +1244,12 @@
         .bottom,
         .to-charts {
             display: none;
+        }
+
+        .stage-times,
+        .stage-times.below {
+            top: calc(50% + var(--drop) + var(--digits) / 2 + 56px);
+            margin-top: 0;
         }
 
         .strip {
@@ -1425,9 +1480,27 @@
         }
     }
 
+    @media (min-width: 601px) and (max-height: 800px) {
+        .stage-times ~ .bottom {
+            margin-bottom: -28px;
+        }
+    }
+
+    @media (min-width: 601px) and (max-height: 680px) {
+        .stage-times ~ .bottom :global(.best) {
+            display: none;
+        }
+    }
+
     @media (min-width: 601px) and (min-height: 700px) and (pointer: coarse) {
         .timer-page {
             --scramble-base: clamp(24px, 3.9vw, 32px);
+        }
+    }
+
+    @media (min-width: 601px) and (max-height: 639px) {
+        .stage-times {
+            display: none;
         }
     }
 

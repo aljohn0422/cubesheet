@@ -48,6 +48,16 @@ describe("records", () => {
         expect(make(MAX_TIME_MS).timeMs).toBe(MAX_TIME_MS);
     });
 
+    it("reads solves with and without stages", () => {
+        const { stages: _, ...old } = solve();
+        expect(parseSolve(old).stages).toBeNull();
+        const ends = [1000, 2000, 2000, 5000];
+        expect(parseSolve({ ...solve(), stages: ends }).stages).toEqual(ends);
+        for (const stages of [[], [2000, 1000], [1.5], [-1], [99999], [1, 2, 3, 4, 5, 6, 7, 8], "1"]) {
+            expect(() => parseSolve({ ...solve(), stages })).toThrow(SchemaError);
+        }
+    });
+
     it("makes version 4 UUIDs from random bytes where randomUUID is missing", () => {
         expect(uuidFromBytes(new Uint8Array(16))).toBe("00000000-0000-4000-8000-000000000000");
         expect(uuidFromBytes(new Uint8Array(16).fill(255))).toBe("ffffffff-ffff-4fff-bfff-ffffffffffff");
