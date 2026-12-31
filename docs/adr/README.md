@@ -26,6 +26,8 @@ These record non-obvious decisions. Code comments are banned ([0001](0001-no-cod
 | [0020](0020-zbll-group-notes.md) | ZBLL subgroup notes: one chart for recognising cases and for how their algorithms are related |
 | [0021](0021-zbls-library.md) | ZBLS and VHLS: one library for the last F2L pair with the yellow cross |
 | [0022](0022-library-layout-and-formula-font.md) | Layout of ZBLS and ZBLL, the tabs in the top bar, and the formula font |
+| [0023](0023-flashcard-decks.md) | Flashcard decks: picking cases while browsing, saving them as a deck and practising it |
+| [0024](0024-fast-formula-pages.md) | Fast formula pages: one dialog per case, made on the first tap, and groups drawn over several frames |
 | [0025](0025-rust-scrambler.md) | Our own scrambler in Rust, compiled to WebAssembly |
 | [0026](0026-timer-app.md) | The timer as an installable app that works offline |
 

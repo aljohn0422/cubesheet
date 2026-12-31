@@ -1,6 +1,6 @@
 <script lang="ts">
     import CaseSections from "$lib/components/case-sections.svelte";
-    import Vis2dCard from "$lib/components/cube/vis2dCard.svelte";
+    import CaseCard from "$lib/components/cube/case-card.svelte";
     import Figure from "$lib/components/figure.svelte";
     import Paragraph from "$lib/components/paragraph.svelte";
     import Section from "$lib/components/section.svelte";
@@ -21,7 +21,7 @@
     </Paragraph>
     <Figure caption="F2L的基礎型態">
         {#each ["F2L 1", "F2L 4"] as name}
-            <Vis2dCard {...caseNamed(name)} set="f2l" stage="f2l" />
+            <CaseCard {...caseNamed(name)} set="f2l" stage="f2l" />
         {/each}
     </Figure>
     <Paragraph>
@@ -29,7 +29,7 @@
     </Paragraph>
     <Figure caption="F2L的基礎型態（鏡像）">
         {#each ["F2L 2", "F2L 3"] as name}
-            <Vis2dCard {...caseNamed(name)} set="f2l" stage="f2l" />
+            <CaseCard {...caseNamed(name)} set="f2l" stage="f2l" />
         {/each}
     </Figure>
     <Tip>

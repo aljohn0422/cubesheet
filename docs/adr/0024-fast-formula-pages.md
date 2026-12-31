@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-29
-- Files: `src/lib/components/case-sections.svelte`, `src/lib/components/cube/case-dialog.svelte`, `vis2dCard.svelte`, `alg-text.svelte`, `src/lib/components/cards/case-trigger.svelte`, `src/lib/zbll/note.ts`
+- Files: `src/lib/components/case-sections.svelte`, `src/lib/components/cube/case-dialog.svelte`, `case-card.svelte`, `alg-text.svelte`, `src/lib/components/cards/case-trigger.svelte`, `src/lib/zbll/note.ts`
 
 ## Context
 
