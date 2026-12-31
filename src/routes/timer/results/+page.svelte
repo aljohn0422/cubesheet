@@ -249,7 +249,7 @@
 
     {#if deleted.length}
         <div class="undo" class:joined={panelOpen} role="status" style:bottom={panelOpen ? `${panelHeight - 20}px` : undefined}>
-            <span>{deleted.length === 1 ? `已刪除第 ${deleted[0].number} 次` : `已刪除 ${deleted.length} 次`}</span>
+            <span>{deleted.length === 1 ? `已刪除 #${deleted[0].number}` : `已刪除 ${deleted.length} 筆`}</span>
             <button type="button" class="text-button strong" bind:this={undoButton} aria-keyshortcuts="Control+Z Meta+Z" title="快捷鍵 Ctrl+Z 或 ⌘Z" onclick={undoDelete}>復原</button>
         </div>
     {/if}

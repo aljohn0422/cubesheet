@@ -13,9 +13,9 @@
 
     const long = $derived(rows.some((r) => isTime(r.result) && r.result >= 60000));
     const totals = $derived([
-        { label: "總次數", value: String(rows.length) },
+        { label: "全部", value: `#${rows.length}` },
+        { label: "今天", value: `#${countToday(rows)}` },
         { label: "總平均", value: formatResult(mean(rows.map((r) => r.result))) },
-        { label: "今天", value: String(countToday(rows)), unit: "次" },
     ]);
     const records = $derived(
         RECORD_SIZES.map((n) => {
@@ -42,7 +42,7 @@
 <div class="numbers" class:long>
     <dl>
         {#each totals as t (t.label)}
-            <div><dt>{t.label}</dt><dd>{t.value}{#if t.unit}<span>{t.unit}</span>{/if}</dd></div>
+            <div><dt>{t.label}</dt><dd>{t.value}</dd></div>
         {/each}
     </dl>
 
@@ -89,12 +89,6 @@
         font-variant-numeric: tabular-nums;
         letter-spacing: calc(-0.05em * var(--tight));
         white-space: nowrap;
-    }
-
-    dd span {
-        margin-left: 4px;
-        font: 500 0.875rem/1 var(--ui);
-        letter-spacing: 0;
     }
 
     .long dd {

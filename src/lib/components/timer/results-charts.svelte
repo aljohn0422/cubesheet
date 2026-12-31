@@ -172,19 +172,19 @@
         if (solveAt !== null) {
             const row = list[solveAt];
             return {
-                label: `第 ${row.number} 次 · ${dateLabel(row.solve.createdAt)}`,
+                label: `#${row.number} · ${dateLabel(row.solve.createdAt)}`,
                 number: formatSolve(row.solve),
             };
         }
         const latest = list[list.length - 1];
-        if (last === null) return { label: `第 ${latest.number} 次`, number: formatSolve(latest.solve) };
+        if (last === null) return { label: `#${latest.number}`, number: formatSolve(latest.solve) };
         return { label: `目前 ao${size}`, number: formatResult(last) };
     });
 
     const facts = $derived.by(() => {
         const spread = deviation(times);
         return [
-            { label: "次數", value: String(list.length) },
+            { label: "#", value: String(list.length) },
             { label: "平均", value: formatResult(mean(times)) },
             { label: "標準差", value: spread === null ? "—" : (spread / 1000).toFixed(2) },
         ];
@@ -217,7 +217,7 @@
     });
     const periodAt = $derived(periodPick ? (inPeriods.list[periodPick.index] ?? null) : null);
     const periodNote = $derived(
-        periodAt ? `${periodLabel(periodAt.start, byPeriod.unit)} · ${periodWidth < 300 ? "" : "平均 "}${periodAt.mean === null ? "DNF" : formatMs(periodAt.mean)} · ${periodAt.count} 次` : "",
+        periodAt ? `${periodLabel(periodAt.start, byPeriod.unit)} · ${periodWidth < 300 ? "" : "平均 "}${periodAt.mean === null ? "DNF" : formatMs(periodAt.mean)} · #${periodAt.count}` : "",
     );
 
     const spread = $derived.by(() => {
@@ -374,7 +374,7 @@
         <div class="controls">
             {@render choices(
                 "範圍",
-                RANGES.map((r) => ({ text: r === "all" ? "全部" : `${r} 次`, on: range === r, set: () => setRange(r) })),
+                RANGES.map((r) => ({ text: r === "all" ? "全部" : String(r), on: range === r, set: () => setRange(r) })),
             )}
             {@render choices(
                 "平均線",

@@ -40,7 +40,7 @@
                 {#if curve.end}<circle cx={curve.end.x} cy={curve.end.y} r={END} />{/if}
             </svg>
         </div>
-        <p><span>{since} <b>{formatResult(trend.first.value)}</b></span><span>現在 <b class="now">{formatResult(trend.value)}</b></span></p>
+        <p><span>{since} <b>{formatResult(trend.first.value)}</b></span><span><b class="now">{formatResult(trend.value)}</b></span></p>
     </section>
 {/if}
 

@@ -327,7 +327,7 @@
 
 {#snippet detail(row: Row)}
     <div class="detail-top">
-        <span><span>第 {row.number} 次</span> · <span role="status">{copied ? "已複製" : when(row)}</span></span>
+        <span><span>#{row.number}</span> · <span role="status">{copied ? "已複製" : when(row)}</span></span>
         {#if row.result === best}<button type="button" class="text-button past" onclick={() => openPast(1)}>歷次紀錄</button>{/if}
         <button type="button" class="tool-button close" aria-label="收起" onclick={close}><ChevronDown class="size-5" aria-hidden="true" /></button>
     </div>
@@ -401,7 +401,7 @@
         <ListView views={VIEWS} {show} onchange={setView} bind:this={viewMenu} bind:open={viewOpen} />
 
         {#if byDay}
-            <div class="days-head" aria-hidden="true"><span></span><span>次數</span><span>平均</span><span>最快</span></div>
+            <div class="days-head" aria-hidden="true"><span></span><span>#</span><span>平均</span><span>最快</span></div>
             {#each days.slice(0, limit) as d (d.slot)}
                 {@const open = d.slot === openDay?.slot}
                 {@const count = d.finished === d.rows.length ? `${d.finished}` : `${d.finished}/${d.rows.length}`}
