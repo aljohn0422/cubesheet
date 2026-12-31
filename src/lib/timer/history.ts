@@ -76,32 +76,26 @@ export function pastRecords(rows: readonly Row[], n: RecordSize): PastRecord[] {
     return past.map((p, i) => ({ ...p, gain: i ? past[i - 1].value - p.value : null })).reverse();
 }
 
-const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
-const APART = 100;
-
-export interface Form {
+export interface Trend {
     n: AverageSize;
     value: Result;
     line: (Result | null)[];
-    from: number;
-    earlier: { at: number; value: number } | null;
+    first: { at: number; value: number };
 }
 
-export function currentForm(rows: readonly Row[]): Form | null {
-    const n = rows.length >= 2 * APART ? 100 : rows.length >= 12 ? 12 : 5;
-    const last = rows.at(-1);
-    const value = last ? averageOf(last, n) : null;
-    if (!last || value === null) return null;
-    const apart = rows.slice(n - 1, Math.max(0, rows.length - APART)).filter((row) => isDated(row.solve.createdAt) && isTime(averageOf(row, n)));
-    const row = apart.findLast((r) => r.solve.createdAt <= last.solve.createdAt - MONTH_MS) ?? apart[0];
-    const before = row ? averageOf(row, n) : null;
-    return {
-        n,
-        value,
-        line: rows.slice(n - 1).map((r) => averageOf(r, n)),
-        from: rows[n - 1].solve.createdAt,
-        earlier: row && isTime(before) ? { at: row.solve.createdAt, value: before } : null,
-    };
+export function mainSize(count: number): AverageSize {
+    if (count >= 200) return 100;
+    return count >= 12 ? 12 : 5;
+}
+
+export function averageTrend(rows: readonly Row[]): Trend | null {
+    const n = mainSize(rows.length);
+    const line = rows.slice(n - 1).map((r) => averageOf(r, n));
+    const value = line.at(-1) ?? null;
+    const start = line.findIndex(isTime);
+    const first = line[start];
+    if (value === null || !isTime(first)) return null;
+    return { n, value, line, first: { at: rows[n - 1 + start].solve.createdAt, value: first } };
 }
 
 export interface Look {
@@ -242,6 +236,11 @@ export function practiceDays(rows: readonly Row[], now = Date.now()): Day[] {
                 finished: results.filter(isTime).length,
             };
         });
+}
+
+export function countToday(rows: readonly Row[], now = Date.now()): number {
+    const today = dayNumber(now);
+    return rows.filter((row) => daySlot(row) === today).length;
 }
 
 export const UNITS = ["day", "week", "month"] as const;

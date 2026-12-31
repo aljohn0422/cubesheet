@@ -111,7 +111,7 @@
 
     @media (min-width: 1040px) {
         ol {
-            max-height: calc(100dvh - 160px);
+            max-height: max(280px, 100dvh - 520px);
         }
     }
 </style>

@@ -6,7 +6,8 @@ import {
     axisLabel,
     bestRow,
     clockLabel,
-    currentForm,
+    averageTrend,
+    countToday,
     dateLabel,
     dayLabel,
     deviation,
@@ -174,24 +175,26 @@ describe("pastRecords", () => {
     });
 });
 
-describe("currentForm", () => {
-    const day = 24 * 60 * 60 * 1000;
-    const run = (count: number, perDay: number) => history(Array.from({ length: count }, (_, i) => solve(30000 - i * 10, at(1, 1) + Math.floor(i / perDay) * day + (i % perDay))));
+describe("averageTrend", () => {
+    const run = (count: number) => history(Array.from({ length: count }, (_, i) => solve(30000 - i * 10, at(1, 1) + i)));
 
     it("uses ao5, then ao12, then ao100 from 200 solves", () => {
-        expect(currentForm(run(4, 9))).toBeNull();
-        expect([5, 12, 199, 200].map((n) => currentForm(run(n, 50))?.n)).toEqual([5, 12, 12, 100]);
-        expect(currentForm(run(200, 50))?.line).toHaveLength(101);
+        expect(averageTrend(run(4))).toBeNull();
+        expect([5, 12, 199, 200].map((n) => averageTrend(run(n))?.n)).toEqual([5, 12, 12, 100]);
+        expect(averageTrend(run(200))?.line).toHaveLength(101);
     });
 
-    it("compares with a month ago, and never with the same solves", () => {
-        const rows = run(1000, 20);
-        const last = rows[999].solve.createdAt;
-        const form = currentForm(rows)!;
-        expect(last - form.earlier!.at).toBeGreaterThanOrEqual(30 * day);
-        expect(last - form.earlier!.at).toBeLessThan(31 * day);
-        expect(currentForm(run(300, 100))!.earlier!.value).toBe(rollingAverage(run(300, 100).map((r) => r.result), 100)[99]);
-        expect(currentForm(run(110, 50))!.earlier).toBeNull();
+    it("starts at the first average that is a time", () => {
+        const times = [1, 2, 3, 4, 5, 6, 7].map((s, i) => solve(s * 1000, at(1, 1 + i), { penalty: i < 2 ? "DNF" : "OK" }));
+        expect(averageTrend(history(times))).toMatchObject({ n: 5, value: 5000, line: ["DNF", 5000, 5000], first: { at: at(1, 6), value: 5000 } });
+    });
+});
+
+describe("countToday", () => {
+    it("counts from four in the morning, DNFs too, and leaves out solves without a date", () => {
+        const rows = history([solve(1000, 1), solve(1000, at(3, 2, 3)), solve(1000, at(3, 2, 5)), solve(1000, at(3, 2, 6), { penalty: "DNF" })]);
+        expect(countToday(rows, at(3, 2, 20))).toBe(2);
+        expect(countToday(rows, at(3, 3, 20))).toBe(0);
     });
 });
 

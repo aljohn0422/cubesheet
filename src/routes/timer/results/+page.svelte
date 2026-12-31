@@ -7,7 +7,7 @@
     import SessionMenu from "$lib/components/timer/session-menu.svelte";
     import BarColour from "$lib/components/timer/bar-colour.svelte";
     import TimerApp from "$lib/components/timer/timer-app.svelte";
-    import { history } from "$lib/timer/history";
+    import { history, mainSize } from "$lib/timer/history";
     import { solveKey } from "$lib/timer/keys";
     import { placeSearch, readPlace, type Place } from "$lib/timer/place";
     import { sharedTimerStore } from "$lib/timer/shared";
@@ -115,6 +115,7 @@
         forgetDeleted();
         place.solve = null;
         place.goal = null;
+        place.average = null;
         place.day = "latest";
         limit = PAGE;
     }
@@ -228,7 +229,7 @@
                     onopen={openSolve}
                     onopenperiod={openPeriod}
                     bind:range={place.range}
-                    bind:size={place.average}
+                    bind:size={() => place.average ?? mainSize(rows.length), (n) => (place.average = n)}
                     bind:goal={place.goal}
                     bind:solve={place.solve}
                 />
