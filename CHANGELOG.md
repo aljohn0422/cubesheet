@@ -10,6 +10,7 @@ The menu shows the version in `package.json` and the deployed commit. Raise the 
 
 | Version | Date | What changed |
 | --- | --- | --- |
+| 3.26.0 | 2026-12-31 | Timer results: the overview opens with the number of solves, the overall average, today's count and one table of current and best times with their days. Each day's solves stand in a box of their own, the filters moved behind a button, and the charts start with the same average as the overview. Opening a time while another was closing no longer fails |
 | 3.25.0 | 2026-12-31 | Timer: the number of solves in the session stands beside its name on the main screen, as #128 |
 | 3.24.1 | 2026-12-30 | ZBLL Pi 71 uses the second listed formula and Pi 72 the third, in the Pi 6 note and first on their cards; the previous ones stay below them |
 | 3.24.0 | 2026-12-30 | Timer: a csTimer file, also one from CubeTime, can go into a session that is here already. The import asks for each session in the file, reads copied text from the clipboard with one tap, has a step back everywhere, opens the session the solves went to, and can be undone. The focus ring is grey instead of gold |

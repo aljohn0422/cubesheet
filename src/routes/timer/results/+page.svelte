@@ -7,7 +7,7 @@
     import SessionMenu from "$lib/components/timer/session-menu.svelte";
     import BarColour from "$lib/components/timer/bar-colour.svelte";
     import TimerApp from "$lib/components/timer/timer-app.svelte";
-    import { history } from "$lib/timer/history";
+    import { history, mainSize } from "$lib/timer/history";
     import { solveKey } from "$lib/timer/keys";
     import { placeSearch, readPlace, type Place } from "$lib/timer/place";
     import { sharedTimerStore } from "$lib/timer/shared";
@@ -115,6 +115,7 @@
         forgetDeleted();
         place.solve = null;
         place.goal = null;
+        place.average = null;
         place.day = "latest";
         limit = PAGE;
     }
@@ -228,7 +229,7 @@
                     onopen={openSolve}
                     onopenperiod={openPeriod}
                     bind:range={place.range}
-                    bind:size={place.average}
+                    bind:size={() => place.average ?? mainSize(rows.length), (n) => (place.average = n)}
                     bind:goal={place.goal}
                     bind:solve={place.solve}
                 />
@@ -248,7 +249,7 @@
 
     {#if deleted.length}
         <div class="undo" class:joined={panelOpen} role="status" style:bottom={panelOpen ? `${panelHeight - 20}px` : undefined}>
-            <span>{deleted.length === 1 ? `已刪除第 ${deleted[0].number} 次` : `已刪除 ${deleted.length} 次`}</span>
+            <span>{deleted.length === 1 ? `已刪除 #${deleted[0].number}` : `已刪除 ${deleted.length} 筆`}</span>
             <button type="button" class="text-button strong" bind:this={undoButton} aria-keyshortcuts="Control+Z Meta+Z" title="快捷鍵 Ctrl+Z 或 ⌘Z" onclick={undoDelete}>復原</button>
         </div>
     {/if}
