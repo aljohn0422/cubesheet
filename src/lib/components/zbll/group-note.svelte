@@ -1,6 +1,5 @@
 <script lang="ts">
     import { page } from "$app/state";
-    import { anchorHref, anchorId } from "$lib/anchor";
     import { presentCase } from "$lib/case-presentation";
     import AddMark from "$lib/components/cards/add-mark.svelte";
     import CaseTrigger from "$lib/components/cards/case-trigger.svelte";
@@ -10,8 +9,7 @@
     import AlgText from "$lib/components/cube/alg-text.svelte";
     import CaseDialog from "$lib/components/cube/case-dialog.svelte";
     import CaseDiagram from "$lib/components/cube/case-diagram.svelte";
-    import { setOf } from "$lib/data/zbll";
-    import { noteOf } from "$lib/data/zbll-notes";
+    import { cardHref, noteAnchor, noteHref, pointsTo } from "$lib/zbll/links";
     import { placeOf, ROW_HEAD, type GroupNote } from "$lib/zbll/note";
 
     let { note }: { note: GroupNote } = $props();
@@ -19,13 +17,6 @@
     let dialog: CaseDialog;
 
     const PILL = "rounded-full border border-line bg-white px-1.5 text-[0.6875rem] font-medium leading-5 md:px-2 md:text-xs md:leading-[1.375rem]";
-
-    const cellTitle = (name: string) => `note ${name}`;
-
-    function sourceHref(name: string) {
-        const group = noteOf(name)?.group ?? "";
-        return anchorHref(cellTitle(name), `?${new URLSearchParams({ set: setOf(group), group })}`);
-    }
 </script>
 
 {#snippet link(text: string | undefined, place: string)}
@@ -46,9 +37,9 @@
                     {@const line = presentCase(c).main}
                     {@const card = { set: "zbll" as const, name: c.name, alg: line.alg }}
                     {@const at = placeOf(note, r, column)}
-                    {@const linked = !c.otherSide && page.url.hash === anchorHref(cellTitle(c.name))}
+                    {@const linked = !c.otherSide && pointsTo(page.url.hash, noteAnchor(c.name))}
                     <div
-                        id={c.otherSide ? undefined : anchorId(cellTitle(c.name))}
+                        id={c.otherSide ? undefined : noteAnchor(c.name)}
                         class="group/pick relative flex"
                     >
                         <CaseTrigger
@@ -64,12 +55,21 @@
                                 class="flex items-center gap-x-1.5 {picking.on ? 'max-md:self-end max-md:pr-1' : ''} text-xs font-semibold leading-6 text-brand-text md:gap-x-2 md:text-sm roomy:!text-base roomy:!leading-6"
                             >
                                 <span class="min-w-5 rounded px-1 text-center font-bold leading-5 text-fg md:min-w-6 md:px-1.5 md:leading-6 {at.memorise ? 'bg-brand' : 'bg-divider'}">{at.letter}</span>
-                                {c.name}
+                                {#if picking.on}
+                                    {c.name}
+                                {:else}
+                                    <a
+                                        href={cardHref(c.name)}
+                                        class="pointer-events-auto relative whitespace-nowrap underline-offset-4 after:absolute after:-inset-x-2 after:-inset-y-2.5 hover:underline"
+                                        aria-label="{c.name}：到下面的公式"
+                                        >{c.name}</a
+                                    >
+                                {/if}
                             </p>
                             <CaseDiagram setup={line.setup} stage="ll" size={80} />
                             {#if at.from}
                                 <a
-                                    href={sourceHref(at.from.name)}
+                                    href={noteHref(at.from.name)}
                                     class="pointer-events-auto relative whitespace-nowrap {PILL} text-brand-text transition-colors after:absolute after:-inset-2.5 hover:bg-soft roomy:absolute roomy:right-3 roomy:top-5"
                                     >{at.from.name} {at.from.relation}</a
                                 >
