@@ -631,7 +631,7 @@
     ondragstart={(e) => e.preventDefault()}
 >
     <header class="top">
-        <SessionMenu {store} bind:this={menu} bind:open={menuOpen} onchange={changeSession} />
+        <SessionMenu {store} bind:this={menu} bind:open={menuOpen} counted onchange={changeSession} />
 
         <div class="top-tools">
             <a href="/timer/results?view=chart" class="tool-button to-charts" aria-label="看圖表"><ChartLine class="size-5" aria-hidden="true" /></a>
