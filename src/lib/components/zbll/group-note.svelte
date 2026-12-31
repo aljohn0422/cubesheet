@@ -38,6 +38,7 @@
                     {@const at = placeOf(note, r, column)}
                     <div
                         id={c.otherSide ? undefined : noteAnchor(c.name)}
+                        data-case={c.name}
                         class="group/pick relative flex"
                     >
                         <CaseTrigger

@@ -30,6 +30,7 @@ These record non-obvious decisions. Code comments are banned ([0001](0001-no-cod
 | [0024](0024-fast-formula-pages.md) | Fast formula pages: one dialog per case, made on the first tap, and groups drawn over several frames |
 | [0025](0025-rust-scrambler.md) | Our own scrambler in Rust, compiled to WebAssembly |
 | [0026](0026-timer-app.md) | The timer as an installable app that works offline |
+| [0028](0028-text-edit-mode.md) | Hidden text edit mode: marking wording to fix on the page and copying the list |
 
 ## Adding one
 

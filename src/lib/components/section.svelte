@@ -19,7 +19,7 @@
 
 <section {id} data-outline={title} data-count={count} class="mt-12 border-t border-divider pt-6 first:mt-0">
     <h2 class="group mb-5 flex items-center gap-2.5 text-2xl font-semibold leading-8 tracking-[-0.02em] text-fg">
-        {title}
+        <span>{title}</span>
         {#if count !== undefined}
             <span class="badge">{count}</span>
         {/if}

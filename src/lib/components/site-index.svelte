@@ -1,6 +1,6 @@
 <script lang="ts">
-    import { version } from "$app/environment";
     import { page } from "$app/state";
+    import VersionLine from "$lib/components/text-edits/version-line.svelte";
     import { navGroups, notation } from "$lib/nav";
 
     let { onnavigate }: { onnavigate?: () => void } = $props();
@@ -56,4 +56,4 @@
     {/each}
 </nav>
 
-<p class="border-t border-divider pt-4 text-xs tabular-nums text-fg-2">版本 {version}</p>
+<VersionLine {onnavigate} />

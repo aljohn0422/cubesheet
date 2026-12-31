@@ -52,6 +52,7 @@
         ? "ruled-case group/pick relative isolate grid grid-rows-subgrid [grid-row:span_calc(var(--rows)+1)] roomy:grid-cols-[6rem_minmax(0,1fr)] roomy:[grid-row:span_var(--rows)]"
         : "group/pick relative flex flex-col"}
     style:--rows={listed ? rows : undefined}
+    data-case={name}
 >
     {#if listed}
         <CaseTrigger

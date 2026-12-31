@@ -2,7 +2,7 @@
     import "../app.css";
     import { afterNavigate } from "$app/navigation";
     import { page } from "$app/state";
-    import { tick } from "svelte";
+    import { onMount, tick } from "svelte";
     import { ChevronRight, PanelLeft } from "lucide-svelte";
     import CardSheet from "$lib/components/cards/card-sheet.svelte";
     import Logo from "$lib/components/doc/logo.svelte";
@@ -14,6 +14,7 @@
     import * as Sheet from "$lib/components/ui/sheet/index.js";
     import { picking } from "$lib/cards/picking.svelte";
     import { findNav, SITE_TITLE } from "$lib/nav";
+    import { textEdits } from "$lib/text-edits/store.svelte";
 
     let { children } = $props();
 
@@ -38,6 +39,8 @@
         outlineOpen = false;
         tick().then(collectOutline);
     });
+
+    onMount(() => textEdits.prepare());
 
     $effect(() => trackOutline());
 
@@ -146,7 +149,7 @@
                     {/snippet}
                     <div class="mb-10">
                         <h1 class="page-title">
-                            {current.item.title}
+                            <span>{current.item.title}</span>
                             {#if !current.item.summary}
                                 {@render extent()}
                             {/if}
@@ -155,7 +158,7 @@
                             <p class="mt-2 text-sm text-fg-2">{current.item.lede}</p>
                         {:else if current.item.summary}
                         <p class="mt-3 text-fg-2">
-                            {current.item.summary}
+                            <span>{current.item.summary}</span>
                             {@render extent()}
                         </p>
                         {/if}
@@ -178,4 +181,10 @@
         </div>
     </div>
 </div>
+{/if}
+
+{#if textEdits.on}
+    {#await import("$lib/components/text-edits/text-tool.svelte") then { default: TextTool }}
+        <TextTool />
+    {/await}
 {/if}

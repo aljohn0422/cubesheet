@@ -10,6 +10,7 @@ The menu shows the version in `package.json` and the deployed commit. Raise the 
 
 | Version | Date | What changed |
 | --- | --- | --- |
+| 3.28.0 | 2026-12-31 | A hidden text edit mode: seven taps on the version in the menu, then a tap on any text to change it, and one button that copies all changes |
 | 3.27.0 | 2026-12-31 | ZBLL: a tap on the name of a case in the note goes to its card below, and the name on a card goes back to its cell in the note. The cell or card a link leads to has no border |
 | 3.26.0 | 2026-12-31 | Timer results: the overview opens with the number of solves, the overall average, today's count and one table of current and best times with their days. Each day's solves stand in a box of their own, the filters moved behind a button, and the charts start with the same average as the overview. Opening a time while another was closing no longer fails |
 | 3.25.0 | 2026-12-31 | Timer: the number of solves in the session stands beside its name on the main screen, as #128 |
