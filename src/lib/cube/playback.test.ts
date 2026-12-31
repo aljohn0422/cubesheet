@@ -45,6 +45,19 @@ describe("Playback", () => {
         expect([playback.atEnd, playback.playing]).toEqual([true, false]);
     });
 
+    it("turns U2' and U'2 against the clock, and U2 with it", () => {
+        const halfway = (alg: string) => {
+            const { playback, run } = loaded(alg);
+            playback.toggle();
+            run(750);
+            return Math.sign(playback.pose.shape.angles[2]);
+        };
+        expect(["U", "U2", "U'", "U2'", "U'2"].map(halfway)).toEqual([-1, -1, 1, 1, 1]);
+        const { playback } = loaded("U2'");
+        playback.finish();
+        expect(topColors(playback)).toEqual(topAfter("x2 U2"));
+    });
+
     it("pauses where it is, and goes on from there", () => {
         const { playback, run } = loaded();
         playback.toggle();
