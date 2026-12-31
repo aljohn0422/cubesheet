@@ -6,7 +6,6 @@ import Overlay from "./dialog-overlay.svelte";
 import Title from "./dialog-title.svelte";
 
 const Root = DialogPrimitive.Root;
-const Trigger = DialogPrimitive.Trigger;
 const Portal = DialogPrimitive.Portal;
 
-export { Root, Trigger, Portal, Overlay, Content, Header, Title };
+export { Root, Portal, Overlay, Content, Header, Title };

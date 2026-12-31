@@ -18,7 +18,7 @@ const index2Face = {
     'D': 5,
 }
 
-let coordMap: Coordinate = {
+const coordMap: Coordinate = {
     'UL': [[0, 1, 0], [1, 0, 1]],
     'UF': [[0, 2, 1], [2, 0, 1]],
     'UR': [[0, 1, 2], [3, 0, 1]],
@@ -77,7 +77,7 @@ let coordMap: Coordinate = {
     'DBL': [[5, 2, 0], [4, 2, 2], [1, 2, 0]],
 }
 
-export let letterCode = {
+export const letterCode = {
     'UB': 'A',
     'UR': 'B',
     'UF': 'C',
@@ -197,12 +197,6 @@ export function findCycle(matrix: number[][][], buffer: string, stickers: 2 | 3)
         return ans
     }
 
-    const letterSortOrder = {
-        'U': 0,
-        'D': 1,
-        'R': 3,
-        'L': 4,
-    }
     let unvisited = new Set(Object.keys(coordMap).filter(key => key.length == stickers));
 
     let cycles: string[][] = [];
@@ -250,9 +244,7 @@ export function findCycle(matrix: number[][][], buffer: string, stickers: 2 | 3)
             tmpCycleCode = [];
 
             if (unvisited.size > 0) {
-                buffer = Array.from(unvisited).sort((a, b) => {
-                    return letterSortOrder[a as keyof typeof letterSortOrder] - letterSortOrder[b as keyof typeof letterSortOrder];
-                })[0];
+                buffer = Array.from(unvisited)[0];
                 start = buffer;
             }
         };

@@ -20,7 +20,7 @@ The site draws every case twice: a 2D diagram and a 3D animation ([0019](0019-ow
    - With one (ZBLL), it is `x2` and that setup, for every line of the case. The line may end one AUF away from solved.
 4. **The diagram shows the main line's `setup`.** The ZBLL shape and group tiles do the same with the first case of each group.
 5. **`AlgCase.setup` is optional and only ZBLL uses it.**
-6. **One module owns these rules: `$lib/case-presentation.ts`.** `presentCase(case)` returns each line's setup, move count and bracket groups, and `stageStickers(stage)` says which stickers are grey. `vis2dCard`, `playerCard` and the ZBLL tiles only render what they return.
+6. **One module owns these rules: `$lib/case-presentation.ts`.** `presentCase(case)` returns each line's setup, move count and bracket groups, and `stageStickers(stage)` says which stickers are grey. `case-card.svelte`, `player-card.svelte` and the ZBLL tiles only render what they return.
 7. **`src/lib/case-presentation.test.ts` checks every case in every alg set with cubing.js:** the main line solves the start state, and so does every alternative from its own. An alternative may need a `U` turn first. Sune 1 and Sune 2 in 進階 F2L are like that today.
 
 ## Consequences

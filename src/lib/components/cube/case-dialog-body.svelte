@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Bluetooth, SquarePlay } from "lucide-svelte";
     import LoadFailed from "$lib/components/load-failed.svelte";
-    import PlayerCard from "./playerCard.svelte";
+    import PlayerCard from "./player-card.svelte";
     import type { CaseLine } from "$lib/case-presentation";
 
     let {

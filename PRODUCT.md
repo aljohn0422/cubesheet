@@ -38,11 +38,14 @@ All of these are real usage scenes:
 ## Capabilities and Constraints
 
 - **Stack:** SvelteKit 2 (Svelte 5), Tailwind 3, shadcn-svelte, deployed with `@sveltejs/adapter-vercel`.
-- **2D diagrams:** rendered client-side with `sr-visualizer` using VisualCube-compatible parameters (`src/lib/components/cube/cubeImage.svelte`).
-- **3D animations:** `cubing` (`twisty-player`, `twisty-alg-viewer`). The player supports single-step playback, current-move highlighting, speed control and per-stage sticker masks.
+- **2D diagrams:** our own SVG, part of the server-rendered page (`src/lib/components/cube/case-diagram.svelte`, [ADR 0019](docs/adr/0019-own-diagrams-and-animations.md)).
+- **3D animations:** our own WebGL cube (`src/lib/components/cube/alg-cube.svelte`), shared with the smart cube pages. The player supports single-step playback, current-move highlighting, speed control and per-stage sticker masks.
+- **Scrambles:** our own scrambler in Rust, compiled to WebAssembly (`scrambler`, [ADR 0025](docs/adr/0025-rust-scrambler.md)). `cubing` is the fallback, and the cross solver and the tests use it.
 - **Orientation convention:** yellow on top, white on the bottom (WCA colour scheme). Cube sticker colours carry meaning and must stay standard.
 - **Content:**
-  - Current pages: 3x3 CFOP F2L (41 cases), OLL (24 of 57 listed), PLL (21); advanced F2L (Sune set) and ZBLL (all 472, grouped by shape); a 3x3 blindfold practice page (scramble cycle tracing, letter pairs, sticker recognition).
+  - Formula pages: 3x3 CFOP F2L (41 cases), OLL (24 of 57 listed), PLL (21); advanced F2L (Sune set), ZBLS (302, with VHLS) and ZBLL (all 472, grouped by shape).
+  - Practice pages: a cross trainer, cross +1 examples, 3x3 blindfold practice (scramble cycle tracing, letter pairs, sticker recognition), and flashcard decks picked from the formula pages.
+  - Tools: a full-screen timer for 16 events, installable and usable offline, with a results page; and practice with a QiYi Bluetooth smart cube.
   - Formula data lives in `src/lib/data/*.ts`; navigation lives in `src/lib/nav.ts`.
 - **Language:** Traditional Chinese (Taiwan), `zh-Hant-TW`. Cube notation (R U R' U') stays in standard Latin notation.
 - **Future scope:** more puzzles and methods will be added (for example 2x2, 4x4, a beginner LBL method). Navigation and page structure must scale beyond one puzzle.
