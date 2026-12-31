@@ -4,11 +4,13 @@
     import * as Sheet from "$lib/components/ui/sheet/index.js";
     import { picking } from "$lib/cards/picking.svelte";
     import { cards } from "$lib/cards/store.svelte";
+    import { textEdits } from "$lib/text-edits/store.svelte";
 
     const DESKTOP = "(min-width: 1280px)";
 
     let open = $state(false);
 
+    const bottom = $derived(textEdits.on ? "bottom-20" : "bottom-4");
     const beside = $derived(picking.beside);
     const empty = $derived(cards.basket.length === 0 && cards.decks.length === 0);
 
@@ -29,7 +31,7 @@
 </script>
 
 {#if !picking.on}
-    <div class="pointer-events-none sticky bottom-4 z-20 mt-6 flex justify-end print:hidden">
+    <div class="pointer-events-none sticky {bottom} z-20 mt-6 flex justify-end print:hidden">
         <button
             type="button"
             class="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full border border-divider bg-white px-4 text-sm font-semibold shadow-float transition-colors hover:bg-soft"
@@ -43,7 +45,7 @@
         </button>
     </div>
 {:else if !beside}
-    <div class="sticky bottom-4 z-40 mx-auto mt-6 flex max-w-md items-center gap-1 rounded-full border border-divider bg-white p-1.5 shadow-float print:hidden">
+    <div class="sticky {bottom} z-40 mx-auto mt-6 flex max-w-md items-center gap-1 rounded-full border border-divider bg-white p-1.5 shadow-float print:hidden">
         <button
             type="button"
             class="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-full pl-4 text-sm font-semibold"

@@ -49,6 +49,7 @@
                     {@const linked = !c.otherSide && page.url.hash === anchorHref(cellTitle(c.name))}
                     <div
                         id={c.otherSide ? undefined : anchorId(cellTitle(c.name))}
+                        data-case={c.name}
                         class="group/pick relative flex"
                     >
                         <CaseTrigger
