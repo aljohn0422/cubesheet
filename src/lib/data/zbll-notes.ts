@@ -2736,15 +2736,15 @@ export const zbllNotes: Record<string, GroupNote> = {
                         name: "Pi 61",
                         relation: "反手",
                     }),
-                    noteCase("Pi 71", "R' U2 R U R' U R U R' U2 R U R' U R"),
+                    noteCase("Pi 71", "(R U2' R' U' R U' R') U' (R U2' R' U' R U' R')"),
                 ],
             },
             {
                 says: "後面兩格同色",
                 cases: [
                     noteCase("Pi 63", "y' R U2 R' U2 R U' R' U2 R U' R' U2 R U R'"),
-                    noteCase("Pi 62", "R U2 R' U' R U' R' U2 R' U' R U' R' U2 R"),
-                    noteCase("Pi 70", "R' U' R U' R' U2 R U R' U' R U' R' U2 R", {
+                    noteCase("Pi 62", "(R U2' R' U' R U' R') U2 (R' U' R U' R' U2 R)"),
+                    noteCase("Pi 70", "(R' U' R U' R' U2 R) U (R' U' R U' R' U2 R)", {
                         name: "Pi 69",
                         relation: "反手",
                     }),
@@ -2757,11 +2757,11 @@ export const zbllNotes: Record<string, GroupNote> = {
                         name: "Pi 63",
                         relation: "反手",
                     }),
-                    noteCase("Pi 67", "R' U2 R U R' U R U2 R U R' U R U2 R'", {
+                    noteCase("Pi 67", "(R' U2 R U R' U R) U2 (R U R' U R U2' R')", {
                         name: "Pi 62",
                         relation: "反手",
                     }),
-                    noteCase("Pi 69", "R U R' U R U2 R' U' R U R' U R U2 R'"),
+                    noteCase("Pi 69", "(R U R' U R U2' R') U' (R U R' U R U2' R')"),
                 ],
             },
             {
@@ -2775,7 +2775,7 @@ export const zbllNotes: Record<string, GroupNote> = {
                         name: "Pi 66",
                         relation: "反手",
                     }),
-                    noteCase("Pi 72", "F R U R' U' R U R' U' F' R U R' U' M' U R U' r'"),
+                    noteCase("Pi 72", "(F R U R' U' R U R' U' F') (R U R' U' M' U R U' r')"),
                 ],
             },
         ],
