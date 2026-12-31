@@ -14,5 +14,3 @@ export function noteHref(name: string): string | undefined {
 }
 
 export const cardHref = (name: string) => anchorHref(inCards(name));
-
-export const pointsTo = (hash: string, anchor: string) => hash === `#${encodeURIComponent(anchor)}`;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isCase } from "$lib/data/util";
 import { zbllSubsets } from "$lib/data/zbll";
-import { cardAnchor, cardHref, noteAnchor, noteHref, pointsTo } from "./links";
+import { cardAnchor, cardHref, noteAnchor, noteHref } from "./links";
 
 const sections = zbllSubsets.flatMap((subset) => subset.sections);
 const names = sections.flatMap((section) => section.algorithms.filter(isCase).map((c) => c.name));
@@ -19,10 +19,5 @@ describe("links between a note and its cards", () => {
     it("gives every place on the page its own anchor", () => {
         const anchors = [...sections.map((s) => s.header.replace(/\s+/g, "")), ...names.flatMap((n) => [noteAnchor(n), cardAnchor(n)])];
         expect(new Set(anchors).size).toBe(anchors.length);
-    });
-
-    it("knows which case the address points to", () => {
-        expect(pointsTo(cardHref("Pi 70"), cardAnchor("Pi 70"))).toBe(true);
-        expect(pointsTo("#cardPi7", cardAnchor("Pi 70"))).toBe(false);
     });
 });

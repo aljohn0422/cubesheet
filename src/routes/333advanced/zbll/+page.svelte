@@ -6,7 +6,7 @@
     import { zbllSubsets } from "$lib/data/zbll";
     import { zbllNotes } from "$lib/data/zbll-notes";
     import type { CaseLink } from "$lib/data/types";
-    import { cardAnchor, noteHref, pointsTo } from "$lib/zbll/links";
+    import { cardAnchor, noteHref } from "$lib/zbll/links";
     import { asInNote } from "$lib/zbll/note";
 
     const set = $derived(page.url.searchParams.get("set"));
@@ -18,8 +18,8 @@
     const note = $derived(group && zbllNotes[group.header]);
 
     function linkOf(name: string): CaseLink | undefined {
-        const [id, href] = [cardAnchor(name), noteHref(name)];
-        return href ? { id, href, label: "到筆記", current: pointsTo(page.url.hash, id) } : undefined;
+        const href = noteHref(name);
+        return href ? { id: cardAnchor(name), href, label: "到筆記" } : undefined;
     }
 </script>
 

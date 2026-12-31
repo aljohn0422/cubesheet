@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { page } from "$app/state";
     import { presentCase } from "$lib/case-presentation";
     import AddMark from "$lib/components/cards/add-mark.svelte";
     import CaseTrigger from "$lib/components/cards/case-trigger.svelte";
@@ -9,7 +8,7 @@
     import AlgText from "$lib/components/cube/alg-text.svelte";
     import CaseDialog from "$lib/components/cube/case-dialog.svelte";
     import CaseDiagram from "$lib/components/cube/case-diagram.svelte";
-    import { cardHref, noteAnchor, noteHref, pointsTo } from "$lib/zbll/links";
+    import { cardHref, noteAnchor, noteHref } from "$lib/zbll/links";
     import { placeOf, ROW_HEAD, type GroupNote } from "$lib/zbll/note";
 
     let { note }: { note: GroupNote } = $props();
@@ -37,7 +36,6 @@
                     {@const line = presentCase(c).main}
                     {@const card = { set: "zbll" as const, name: c.name, alg: line.alg }}
                     {@const at = placeOf(note, r, column)}
-                    {@const linked = !c.otherSide && pointsTo(page.url.hash, noteAnchor(c.name))}
                     <div
                         id={c.otherSide ? undefined : noteAnchor(c.name)}
                         class="group/pick relative flex"
@@ -48,7 +46,7 @@
                             label="{at.letter} {c.name}：{c.alg}"
                             class="absolute inset-0 transition-colors {at.memorise
                                 ? 'hover:bg-soft active:bg-mute'
-                                : 'bg-soft hover:bg-mute active:bg-divider'} {linked ? 'ring-2 ring-inset ring-brand-text' : ''}"
+                                : 'bg-soft hover:bg-mute active:bg-divider'}"
                         />
                         <div class="pointer-events-none relative flex w-full flex-col items-center gap-1 px-1 pb-4 pt-3.5 text-center max-md:[&>svg]:size-[3.25rem] md:px-1.5 roomy:gap-1.5 roomy:py-5 roomy:[&>svg]:size-24">
                             <p

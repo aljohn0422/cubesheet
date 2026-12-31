@@ -11,7 +11,6 @@ export interface CaseLink {
     id: string;
     href: string;
     label: string;
-    current: boolean;
 }
 
 export const DIVIDER = "divider";

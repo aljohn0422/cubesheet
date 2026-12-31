@@ -102,9 +102,6 @@
             {@render formula(alternative)}
         </CaseTrigger>
     {/each}
-    {#if link?.current}
-        <span class="pointer-events-none absolute inset-0 z-30 ring-2 ring-inset ring-brand-text"></span>
-    {/if}
     {#if set}
         <PickFrame held={cards.holds({ set, name })} />
     {/if}
