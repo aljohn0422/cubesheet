@@ -472,6 +472,7 @@
 
     .count {
         flex: none;
+        font-size: 0.8125rem;
         line-height: 1.5;
         font-variant-numeric: tabular-nums;
         color: var(--muted);
