@@ -22,7 +22,8 @@ Thumbs.db
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 
-# Impeccable：流程暫存與本機設定（設計紀錄 surfaces/、critique/、design.json、config.json 照常進版控）
+# Impeccable：流程暫存與本機設定（設計紀錄 surfaces/、design.json、config.json 照常進版控；critique/ 會寫入本機路徑，不進版控）
+.impeccable/critique/
 .impeccable/review/
 .impeccable/questions/
 .impeccable/live/
