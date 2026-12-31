@@ -325,7 +325,7 @@
             {#if store.current.name !== EVENT_NAME[store.current.event]}<span class="sr-only">{EVENT_NAME[store.current.event]}</span>{/if}
         {/if}
         <span class="session-name">{store?.current?.name ?? ""}</span>
-        {#if counted && store}<span class="count">{amount(store.currentSolves.length)} 次</span>{/if}
+        {#if counted && store}<span class="count">#{store.currentSolves.length}</span>{/if}
         <span class="muted"><ChevronDown class="size-4" aria-hidden="true" /></span>
     </button>
 
