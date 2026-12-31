@@ -9,7 +9,7 @@ export const HOME: Quat[] = PIECES.map(() => IDENTITY);
 export const invertAlg = (alg: string) =>
     algTokens(alg)
         .reverse()
-        .map((token) => (token.endsWith("'") ? token.slice(0, -1) : `${token}'`))
+        .map((token) => (token.includes("'") ? token.replace("'", "") : `${token}'`))
         .join(" ");
 
 export const algParts = (alg: string): Part[] => algTokens(alg).map(readPart);

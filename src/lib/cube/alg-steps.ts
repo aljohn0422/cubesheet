@@ -77,10 +77,11 @@ export function algGroups(alg: string): AlgGroup[] {
 }
 
 export function readToken(token: string): { base: string; quarters: number } {
-    const match = /^([URFDLBurfdlbMESxyz])(w?)(\d?)('?)$/.exec(token);
+    const match = /^([URFDLBurfdlbMESxyz])(w?)(?:(\d?)('?)|(')(\d))$/.exec(token);
     if (!match) throw new Error(`Unknown move "${token}"`);
-    const [, letter, wide, count, prime] = match;
-    return { base: wide ? letter.toLowerCase() : letter, quarters: signedQuarters(Number(count || 1) * (prime ? -1 : 1)) };
+    const [, letter, wide, count, prime, primeFirst, countLast] = match;
+    const quarters = signedQuarters(Number(count || countLast || 1));
+    return { base: wide ? letter.toLowerCase() : letter, quarters: prime || primeFirst ? -quarters : quarters };
 }
 
 export function readPart(token: string): Part {

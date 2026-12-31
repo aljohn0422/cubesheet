@@ -143,3 +143,12 @@ describe("words", () => {
         ]);
     });
 });
+
+describe("a half turn written backwards", () => {
+    it("is shown backwards, and counts whichever way the hand turns", () => {
+        const practice = new AlgPractice("U2' R");
+        expect(practice.demonstration.map(({ quarters }) => quarters)).toEqual([2]);
+        expect(follow(practice, "D' D' R")).toEqual(["right", "right", "finished"]);
+        expect(follow(practice, "D D R")).toEqual(["right", "right", "finished"]);
+    });
+});

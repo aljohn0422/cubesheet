@@ -61,7 +61,7 @@ export const otherSide = (name: string, alg: string): NoteCase => noteCase(name,
 
 export const casesOf = (note: GroupNote) => note.rows.flatMap((row) => row.cases).filter((c) => !c.otherSide);
 
-export const turnsOf = (alg: string) => turnTokens(alg).map((move) => move.replace("2'", "2"));
+export const turnsOf = (alg: string) => turnTokens(alg).map((move) => move.replace(/2'|'2/, "2"));
 
 function lookOf(colors: Face[]): string {
     const centres = FACES.map((_, face) => colors[face * 9 + 4]);

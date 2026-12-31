@@ -87,7 +87,7 @@ describe("cube state", () => {
     });
 
     it("undoes an alg with its inverse", () => {
-        const alg = "(R U2 r') M2' x'";
+        const alg = "(R U2 r') M2' U'2 x'";
         expect(stickersAfter(`${alg} ${invertAlg(alg)}`)).toEqual(stickersAfter(""));
     });
 });
