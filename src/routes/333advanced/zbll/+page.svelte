@@ -5,6 +5,8 @@
     import GroupNote from "$lib/components/zbll/group-note.svelte";
     import { zbllSubsets } from "$lib/data/zbll";
     import { zbllNotes } from "$lib/data/zbll-notes";
+    import type { CaseLink } from "$lib/data/types";
+    import { cardAnchor, noteHref } from "$lib/zbll/links";
     import { asInNote } from "$lib/zbll/note";
 
     const set = $derived(page.url.searchParams.get("set"));
@@ -14,6 +16,11 @@
     });
     const group = $derived(subset.sections.find((s) => s.header === page.url.searchParams.get("group")));
     const note = $derived(group && zbllNotes[group.header]);
+
+    function linkOf(name: string): CaseLink | undefined {
+        const href = noteHref(name);
+        return href ? { id: cardAnchor(name), href, label: "到筆記" } : undefined;
+    }
 </script>
 
 <SubsetPicker subsets={zbllSubsets} {subset} {group} labels={["形狀", "小組"]} stages={["oll", "ll"]} />
@@ -22,5 +29,5 @@
     {#if note}
         <GroupNote {note} />
     {/if}
-    <CaseSections set="zbll" sections={group ? [group] : subset.sections} />
+    <CaseSections set="zbll" sections={group ? [group] : subset.sections} {linkOf} />
 {/key}

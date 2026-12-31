@@ -7,6 +7,12 @@ export interface AlgCase {
     setup?: string;
 }
 
+export interface CaseLink {
+    id: string;
+    href: string;
+    label: string;
+}
+
 export const DIVIDER = "divider";
 
 export type Stage = "f2l" | "ls" | "oll" | "ll";

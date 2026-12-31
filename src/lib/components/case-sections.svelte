@@ -6,7 +6,7 @@
     import AddSection from "./cards/add-section.svelte";
     import Section from "./section.svelte";
     import type { SetId } from "$lib/cards/deck";
-    import { DIVIDER, type AlgSection } from "$lib/data/types";
+    import { DIVIDER, type AlgSection, type CaseLink } from "$lib/data/types";
     import { countAlgs, isCase } from "$lib/data/util";
 
     const rowsOf = (section: AlgSection) =>
@@ -15,9 +15,11 @@
     let {
         sections,
         set,
+        linkOf,
     }: {
         sections: AlgSection[];
         set: SetId;
+        linkOf?: (name: string) => CaseLink | undefined;
     } = $props();
 
     const arriving = navigating.to !== null && navigating.type !== "popstate" && !navigating.to.url.hash;
@@ -46,7 +48,7 @@
                     {#if item === DIVIDER}
                         <div class="col-span-full -mt-px h-2 border-t bg-soft" aria-hidden="true"></div>
                     {:else}
-                        <CaseCard {...item} {set} stage={section.stage} {rows} />
+                        <CaseCard {...item} {set} stage={section.stage} {rows} link={linkOf?.(item.name)} />
                     {/if}
                 {/each}
             </CaseGrid>

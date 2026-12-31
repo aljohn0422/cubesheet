@@ -7,12 +7,20 @@
     import { picking } from "$lib/cards/picking.svelte";
     import { cards } from "$lib/cards/store.svelte";
     import type { SetId } from "$lib/cards/deck";
-    import type { AlgCase, Stage } from "$lib/data/types";
+    import type { AlgCase, CaseLink, Stage } from "$lib/data/types";
     import AlgText from "./alg-text.svelte";
     import CaseDialog from "./case-dialog.svelte";
     import CaseDiagram from "./case-diagram.svelte";
 
-    let { name, stage, arrow, rows = 1, set, ...item }: AlgCase & { stage?: Stage; rows?: number; set?: SetId } = $props();
+    let {
+        name,
+        stage,
+        arrow,
+        rows = 1,
+        set,
+        link,
+        ...item
+    }: AlgCase & { stage?: Stage; rows?: number; set?: SetId; link?: CaseLink } = $props();
 
     const view = $derived(presentCase(item));
     const cardOf = (line: CaseLine) => set && { set, name, alg: line.alg };
@@ -39,6 +47,7 @@
 {/snippet}
 
 <div
+    id={link?.id}
     class={listed
         ? "ruled-case group/pick relative isolate grid grid-rows-subgrid [grid-row:span_calc(var(--rows)+1)] roomy:grid-cols-[6rem_minmax(0,1fr)] roomy:[grid-row:span_var(--rows)]"
         : "group/pick relative flex flex-col"}
@@ -55,7 +64,15 @@
             class="flex items-center gap-4 bg-soft px-4 py-3 transition-colors peer-hover:bg-mute roomy:row-span-full roomy:flex-col roomy:gap-1 roomy:px-2"
         >
             <CaseDiagram setup={view.main.setup} {stage} {arrow} size={diagramSize} />
-            <span class="text-base font-semibold leading-6 text-brand-text">{name}</span>
+            {#if link && !picking.on}
+                <a
+                    href={link.href}
+                    class="relative z-20 text-base font-semibold leading-6 text-brand-text underline-offset-4 after:absolute after:-inset-x-3 after:-inset-y-2.5 hover:underline"
+                    aria-label="{name}：{link.label}">{name}</a
+                >
+            {:else}
+                <span class="text-base font-semibold leading-6 text-brand-text">{name}</span>
+            {/if}
         </span>
         <span class="flex transition-colors peer-hover:bg-soft peer-active:bg-mute roomy:col-start-2">{@render formula(view.main)}</span>
     {:else}
