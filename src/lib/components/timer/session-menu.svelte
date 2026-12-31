@@ -11,10 +11,12 @@
     let {
         store,
         open = $bindable(false),
+        counted = false,
         onchange,
     }: {
         store: TimerStore | undefined;
         open?: boolean;
+        counted?: boolean;
         onchange: () => void;
     } = $props();
 
@@ -323,6 +325,7 @@
             {#if store.current.name !== EVENT_NAME[store.current.event]}<span class="sr-only">{EVENT_NAME[store.current.event]}</span>{/if}
         {/if}
         <span class="session-name">{store?.current?.name ?? ""}</span>
+        {#if counted && store}<span class="count">#{store.currentSolves.length}</span>{/if}
         <span class="muted"><ChevronDown class="size-4" aria-hidden="true" /></span>
     </button>
 
@@ -465,6 +468,14 @@
         line-height: 1.5;
         text-overflow: ellipsis;
         white-space: nowrap;
+    }
+
+    .count {
+        flex: none;
+        font-size: 0.8125rem;
+        line-height: 1.5;
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
     }
 
     .menu {
