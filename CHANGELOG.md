@@ -10,6 +10,7 @@ The menu shows the version in `package.json` and the deployed commit. Raise the 
 
 | Version | Date | What changed |
 | --- | --- | --- |
+| 3.28.2 | 2027-01-01 | Timer: in 3x3x3 and one-handed scrambles every turn takes the same width, so the turns stand in columns, 11 to a row, and a long scramble no longer takes a third line on a phone. Set larger than 100% there, they stand 7 to a row in three lines |
 | 3.28.1 | 2026-12-31 | ZBLL Pi 6: brackets in the formulas of Pi 62, 67, 69, 70 and 72, and Pi 71 is now the same seven moves twice with U' between them; its previous formula stays on the card. The animation turns U2' counterclockwise, as written, also in every other formula, and reads U'2 as the same turn |
 | 3.28.0 | 2026-12-31 | A hidden text edit mode: seven taps on the version in the menu, then a tap on any text to change it, and one button that copies all changes |
 | 3.27.0 | 2026-12-31 | ZBLL: a tap on the name of a case in the note goes to its card below, and the name on a card goes back to its cell in the note. The cell or card a link leads to has no border |

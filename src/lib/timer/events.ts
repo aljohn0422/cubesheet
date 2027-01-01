@@ -32,6 +32,8 @@ export function eventOf(text: string | null): EventId | null {
 const MEGAMINX_ROOM = Array(7).fill("R++ D++ R++ D++ R++ D++ R++ D++ R++ D++ U'").join("\n");
 
 const ROOM: Partial<Record<EventId, string>> = {
+    "333": "R2 ".repeat(21),
+    "333oh": "R2 ".repeat(21),
     "444": "Rw2 ".repeat(36),
     "555": "Rw2 ".repeat(48),
     "666": "Rw2 ".repeat(72),
@@ -45,6 +47,10 @@ const ROOM: Partial<Record<EventId, string>> = {
 
 export function scrambleRoom(event: EventId): string {
     return (ROOM[event] ?? "R2 ".repeat(20)).trimEnd();
+}
+
+export function hasTurnCells(event: EventId): boolean {
+    return event === "333" || event === "333oh";
 }
 
 const WORD_JOINER = "\u2060";
