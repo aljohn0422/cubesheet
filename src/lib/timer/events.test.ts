@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { csTimerEvent, EVENT_NAME, eventOf, hasInspection, scrambleRoom, unbroken } from "./events";
+import { csTimerEvent, EVENT_NAME, eventOf, hasInspection, hasTurnCells, scrambleRoom, unbroken } from "./events";
 import { EVENT_ICON } from "./event-icons";
 import { EVENTS } from "./schema";
 
@@ -19,6 +19,14 @@ describe("events", () => {
 
     it("inspects everything but blindfolded solves", () => {
         expect(EVENTS.filter((e) => !hasInspection(e))).toEqual(["333bf", "444bf", "555bf"]);
+    });
+
+    it("gives the longest 3x3x3 scramble a cell for every turn", () => {
+        for (const event of EVENTS.filter(hasTurnCells)) {
+            const room = scrambleRoom(event).split(" ");
+            expect(room).toHaveLength(21);
+            expect(room.every((turn) => turn.length === 2)).toBe(true);
+        }
     });
 
     it("keeps a double minus on one line", () => {
