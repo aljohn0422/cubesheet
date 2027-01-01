@@ -15,7 +15,7 @@
     import { isNextScrambleKey, solveKey } from "$lib/timer/keys";
     import { tap } from "$lib/timer/haptics";
     import { elapsed, HOLD_MS, inspectingSince, inspectionText, REST, step, type Input, type Phase } from "$lib/timer/machine";
-    import { eventOf, hasInspection, scrambleRoom } from "$lib/timer/events";
+    import { eventOf, hasInspection, hasTurnCells, scrambleRoom } from "$lib/timer/events";
     import { spareScramble, tabEvent, tabScramble, tabShown } from "$lib/timer/pending";
     import { randomScramble, ScrambleQueue } from "$lib/scrambles";
     import type { EventId, Solve } from "$lib/timer/schema";
@@ -619,6 +619,14 @@
     </button>
 {/snippet}
 
+{#snippet turns(text: string)}
+    <span class="turns" class:cells={hasTurnCells(event)}>
+        {#if hasTurnCells(event)}
+            {#each text.split(" ") as turn}<span>{turn}</span>{/each}
+        {:else}{text}{/if}
+    </span>
+{/snippet}
+
 <div
     class="timer-page timer-theme"
     class:busy
@@ -627,6 +635,7 @@
     class:holding={phase.name === "holding"}
     class:ready={phase.name === "ready"}
     class:golden={golden && !alone}
+    class:enlarged={theme.scrambleSize > 100}
     class:four-lines={theme.scrambleSize >= 150}
     data-theme={theme.name} data-font={theme.font} data-event={event}
     style:--scramble-scale={theme.scrambleSize / 100}
@@ -660,7 +669,7 @@
             <p class="scramble-text muted">打亂載入失敗。<a href="/timer" data-sveltekit-reload class="underline">重新整理</a></p>
         {:else}
             <div class="scramble-box">
-                <p class="scramble-text invisible" aria-hidden="true">{scrambleRoom(event)}</p>
+                <p class="scramble-text invisible" aria-hidden="true">{@render turns(scrambleRoom(event))}</p>
                 {#each scramble ? [scramble] : [] as text (text)}
                     {@const dragged = drag?.text === text ? drag : null}
                     <button
@@ -676,7 +685,7 @@
                         in:fly={arrive()}
                         out:fly={leave()}
                     >
-                        <span class="turns">{text}</span>
+                        {@render turns(text)}
                         {#if copyNote}
                             <span class="copy-note" aria-hidden="true">
                                 {#if copyNote === "已複製"}<DrawnTick size={22} />{/if}{copyNote}
@@ -821,6 +830,7 @@
 <style>
     .timer-page {
         --scramble-base: clamp(17px, 1.9vw, 24px);
+        --columns: 11;
         --digits-base: clamp(72px, 12.5vw, 196px);
         --digits-limit: 28dvh;
         --digits: min(var(--digits-base) * var(--digits-scale), (100vw - 40px) / (var(--characters) * 0.66), var(--digits-limit));
@@ -915,6 +925,7 @@
 
     .scramble-box {
         display: grid;
+        grid-template-columns: minmax(0, max-content);
         justify-items: center;
         align-items: start;
         max-width: 100%;
@@ -1001,6 +1012,16 @@
     .turns {
         display: block;
         transition: opacity 0.2s ease-out;
+    }
+
+    .cells {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, 2ch);
+        column-gap: 0.8ch;
+        width: calc(var(--columns) * 2.8ch - 0.75ch);
+        max-width: 100%;
+        text-align: left;
+        white-space: nowrap;
     }
 
     .noted .turns {
@@ -1178,6 +1199,18 @@
         .timer-page {
             --scramble-base: clamp(17px, 5.1vw, 20px);
             --digits-base: clamp(44px, 14vw, 56px);
+        }
+
+        .timer-page:is([data-event="333"], [data-event="333oh"]) {
+            --scramble-base: min(20px, (100vw - 41px) / 21.4);
+        }
+
+        .timer-page[data-font="google"]:is([data-event="333"], [data-event="333oh"]) {
+            --scramble-base: min(20px, (100vw - 41px) / 18.2);
+        }
+
+        .enlarged {
+            --columns: 7;
         }
 
         [data-event^="555"] {
@@ -1443,6 +1476,7 @@
 
     @media (min-width: 601px) and (max-height: 500px) {
         .timer-page {
+            --columns: 21;
             --scramble-base: 15px;
             --least: 12px;
             --digits-base: 72px;
