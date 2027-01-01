@@ -9,6 +9,7 @@
     import SessionMenu from "$lib/components/timer/session-menu.svelte";
     import SolveButtons from "$lib/components/timer/solve-buttons.svelte";
     import StatGrid from "$lib/components/timer/stat-grid.svelte";
+    import SolveCamera from "$lib/components/timer/solve-camera.svelte";
     import BarColour from "$lib/components/timer/bar-colour.svelte";
     import TimerApp from "$lib/components/timer/timer-app.svelte";
     import { isNextScrambleKey, solveKey } from "$lib/timer/keys";
@@ -205,6 +206,12 @@
 
     const awake = new ScreenAwake();
 
+    let filming = $state(false);
+    let camera = $state<SolveCamera>();
+    onMount(() => {
+        filming = new URLSearchParams(location.search).has("camera");
+    });
+
     function clocking(p: Phase) {
         return p.name === "running" || inspectingSince(p) !== null;
     }
@@ -227,6 +234,7 @@
         if (was.name === "holding" && next.phase.name === "ready" && touchHold) tap();
         if (next.finished !== undefined) {
             const solve = store.addSolve(scramble ?? "", next.finished.timeMs, next.finished.penalty);
+            if (was.name === "running" && input.type === "press") camera?.finished(solve, was.start, input.at);
             shownId = solve.id;
             won = store.stats.records.single !== null;
             keysFrom = performance.now() + KEYS_REST_MS;
@@ -716,6 +724,8 @@
             <SolveButtons {store} solve={shown} ondelete={deleteSolve} />
         {/if}
     </div>
+
+    {#if filming}<SolveCamera bind:this={camera} {busy} />{/if}
 
     <div class="bottom">
         <StatGrid stats={store?.stats} />
