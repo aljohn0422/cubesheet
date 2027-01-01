@@ -10,6 +10,7 @@
     import SolveButtons from "$lib/components/timer/solve-buttons.svelte";
     import StatGrid from "$lib/components/timer/stat-grid.svelte";
     import SolveCamera from "$lib/components/timer/solve-camera.svelte";
+    import SolveMoves from "$lib/components/timer/solve-moves.svelte";
     import BarColour from "$lib/components/timer/bar-colour.svelte";
     import TimerApp from "$lib/components/timer/timer-app.svelte";
     import { isNextScrambleKey, solveKey } from "$lib/timer/keys";
@@ -30,6 +31,7 @@
         singleTarget,
         trimmedIndexes,
     } from "$lib/timer/stats";
+    import type { Reading } from "$lib/timer/solver";
     import { slid, swipeOf, type SwipeAction } from "$lib/timer/swipe";
     import { sharedTimerStore } from "$lib/timer/shared";
     import type { TimerStore } from "$lib/timer/store.svelte";
@@ -208,6 +210,7 @@
 
     let filming = $state(false);
     let camera = $state<SolveCamera>();
+    let reading = $state.raw<Reading>({ state: "away" });
     onMount(() => {
         filming = new URLSearchParams(location.search).has("camera");
     });
@@ -242,6 +245,7 @@
             displaced = null;
             nextScramble();
         }
+        if (phase.name === "running" && was.name !== "running" && event === "333") camera?.started(phase.start);
         if (!clocking(phase)) awake.release();
         else if (!clocking(was)) awake.keep();
         if (clocking(phase) && input.type === "release") now = input.at;
@@ -734,7 +738,10 @@
         {/if}
     </div>
 
-    {#if filming}<SolveCamera bind:this={camera} {busy} />{/if}
+    {#if filming}
+        <SolveCamera bind:this={camera} {busy} bind:reading />
+        {#if !busy && shown && shown.id === store?.last?.id}<SolveMoves {reading} timeMs={shown.timeMs} />{/if}
+    {/if}
 
     <div class="bottom">
         <StatGrid stats={store?.stats} />

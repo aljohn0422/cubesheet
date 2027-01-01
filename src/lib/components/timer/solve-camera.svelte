@@ -2,9 +2,11 @@
     import { onMount, untrack } from "svelte";
     import { clipFormat, clipName, clipRecord, IDLE_CLIP_MS, TAIL_MS, withoutIds } from "$lib/timer/recording";
     import type { Solve } from "$lib/timer/schema";
+    import { SolverLink, type Reading } from "$lib/timer/solver";
 
     interface Props {
         busy: boolean;
+        reading: Reading;
     }
 
     interface Clip {
@@ -18,13 +20,19 @@
     type Folder = FileSystemDirectoryHandle;
     type PickFolder = (options: { id: string; mode: "readwrite" }) => Promise<Folder>;
 
-    let { busy }: Props = $props();
+    let { busy, reading = $bindable() }: Props = $props();
+
+    const SENT_HEIGHT = 720;
+    const LINK_TEXT = { away: "還沒連到 Mac 上的辨識程式", warming: "辨識程式準備中", ready: "辨識程式已連上" };
 
     let view = $state<HTMLVideoElement>();
     let stream: MediaStream | null = null;
     let clip: Clip | null = null;
     let tail: ReturnType<typeof setTimeout> | undefined;
     let closed = false;
+    let link: SolverLink | null = null;
+    let linked = $state<keyof typeof LINK_TEXT>("away");
+    let slow = $state(false);
 
     let trouble = $state("");
     let saveTrouble = $state("");
@@ -83,10 +91,54 @@
         const turn = ++watching;
         const seen: VideoFrameRequestCallback = (now, frame) => {
             if (turn !== watching) return;
-            clip?.frames.push(frame.captureTime ?? now);
+            const at = frame.captureTime ?? now;
+            clip?.frames.push(at);
+            send(video, at);
             video.requestVideoFrameCallback(seen);
         };
         video.requestVideoFrameCallback?.(seen);
+    }
+
+    const sheets: HTMLCanvasElement[] = [];
+    let encoding = 0;
+
+    function send(video: HTMLVideoElement, at: number) {
+        if (!link?.open || linked !== "ready") return;
+        slow = link.behind || encoding > 12;
+        if (slow) return;
+        const scale = Math.min(1, SENT_HEIGHT / Math.min(video.videoWidth, video.videoHeight));
+        const sheet = sheets.pop() ?? document.createElement("canvas");
+        const [width, height] = [Math.round(video.videoWidth * scale), Math.round(video.videoHeight * scale)];
+        if (sheet.width !== width || sheet.height !== height) Object.assign(sheet, { width, height });
+        sheet.getContext("2d", { alpha: false })?.drawImage(video, 0, 0, width, height);
+        encoding++;
+        link.picture(
+            at,
+            new Promise((done) =>
+                sheet.toBlob(
+                    (blob) => {
+                        encoding--;
+                        sheets.push(sheet);
+                        done(blob);
+                    },
+                    "image/jpeg",
+                    0.9,
+                ),
+            ),
+        );
+    }
+
+    function read(next: Reading) {
+        if (next.state === "away" || next.state === "warming" || next.state === "ready") {
+            linked = next.state;
+            if (next.state === "away" && (reading.state === "watching" || reading.state === "working")) reading = { state: "failed" };
+        } else if (reading.state === "watching" || reading.state === "working") reading = next;
+    }
+
+    export function started(at: number) {
+        if (linked !== "ready") return (reading = { state: "ready" });
+        reading = { state: "watching" };
+        link?.start(at);
     }
 
     function begin() {
@@ -129,6 +181,10 @@
     }
 
     export function finished(solve: Solve, startAt: number, stopAt: number) {
+        if (reading.state === "watching") {
+            reading = { state: "working" };
+            link?.stop(stopAt, solve.scramble);
+        }
         if (!clip) return;
         clip.done = { solve: $state.snapshot(solve), startAt, stopAt };
         tail = setTimeout(() => cut(), TAIL_MS);
@@ -196,6 +252,7 @@
 
     onMount(() => {
         open();
+        link = new SolverLink(read);
         const idle = setInterval(() => {
             if (busy || !clip || clip.done || performance.now() - clip.startedAt < IDLE_CLIP_MS) return;
             discard(clip);
@@ -205,6 +262,7 @@
             closed = true;
             clearInterval(idle);
             watching++;
+            link?.close();
             close();
         };
     });
@@ -218,6 +276,7 @@
     {/if}
     <div class="below" inert={busy}>
         <p>{size ? `${size}，已錄 ${saved} 把` : "等待鏡頭"}</p>
+        <p>{slow ? "電腦忙不過來，少看了幾張畫面" : LINK_TEXT[linked]}</p>
         {#if cameras.length > 1}
             <select aria-label="選鏡頭" value={chosen} onchange={changeCamera}>
                 {#each cameras as camera (camera.deviceId)}<option value={camera.deviceId}>{camera.label}</option>{/each}
