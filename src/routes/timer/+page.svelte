@@ -6,6 +6,7 @@
     import { ChartLine, ChevronDown, ChevronUp, House, LoaderCircle, Moon, RotateCw, Settings, Sun, Undo2 } from "lucide-svelte";
     import DrawnTick from "$lib/components/drawn-tick.svelte";
     import BigTime from "$lib/components/timer/big-time.svelte";
+    import ScrambleTurns from "$lib/components/timer/scramble-turns.svelte";
     import SessionMenu from "$lib/components/timer/session-menu.svelte";
     import SolveButtons from "$lib/components/timer/solve-buttons.svelte";
     import StatGrid from "$lib/components/timer/stat-grid.svelte";
@@ -34,6 +35,7 @@
     import type { TimerStore } from "$lib/timer/store.svelte";
     import "$lib/timer/theme.css";
     import { timerTheme } from "$lib/timer/theme.svelte";
+    import { ScrambleFollower, type ScrambleMarks } from "$lib/timer/scramble-follower.svelte";
     import { ScreenAwake } from "$lib/timer/wake-lock";
 
     const KIND_LABEL = { now: "目前", best: "最佳" };
@@ -162,6 +164,10 @@
         const next = store?.current?.event;
         if (next) untrack(() => changeEvent(next));
     });
+
+    const follower = new ScrambleFollower();
+    onMount(() => follower.listen());
+    $effect(() => follower.follow(hasTurnCells(event) ? scramble : null));
 
     const theme = timerTheme(() => store);
 
@@ -611,10 +617,10 @@
     </button>
 {/snippet}
 
-{#snippet turns(text: string)}
+{#snippet turns(text: string, marks: ScrambleMarks | null = null)}
     <span class="turns" class:cells={hasTurnCells(event)}>
         {#if hasTurnCells(event)}
-            {#each text.split(" ") as turn}<span>{turn}</span>{/each}
+            <ScrambleTurns {text} {marks} />
         {:else}{text}{/if}
     </span>
 {/snippet}
@@ -677,7 +683,7 @@
                         in:fly={arrive()}
                         out:fly={leave()}
                     >
-                        {@render turns(text)}
+                        {@render turns(text, text === scramble ? follower.marks : null)}
                         {#if copyNote}
                             <span class="copy-note" aria-hidden="true">
                                 {#if copyNote === "已複製"}<DrawnTick size={22} />{/if}{copyNote}
