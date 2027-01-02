@@ -1,8 +1,8 @@
-import type { FromEyes, ToEyes } from "./reader/eyes.worker";
+import type { FromEyes } from "./reader/eyes.worker";
+import type { ToKeep } from "./reader/keep.worker";
 
 const SIDE = 720;
 const SHORTEST_GAP_MS = 20;
-const TOO_MANY_WAITING = 90;
 
 export interface Answer {
     found: boolean;
@@ -56,33 +56,34 @@ export function readSize(width: number, height: number): [number, number] {
 }
 
 export class SolveReader {
+    #keep = new Worker(new URL("./reader/keep.worker.ts", import.meta.url), { type: "module" });
     #eyes = new Worker(new URL("./reader/eyes.worker.ts", import.meta.url), { type: "module" });
     #think = new Worker(new URL("./reader/think.worker.ts", import.meta.url), { type: "module" });
     #solve = 0;
     #last = -Infinity;
     #ready = false;
-    #waiting = 0;
 
     constructor(
         private readonly onstate: (state: ReaderState) => void,
         private readonly onreading: (reading: Reading) => void,
     ) {
-        const { port1, port2 } = new MessageChannel();
-        this.#think.postMessage("connect", [port1]);
-        this.#tell({ type: "connect", think: port2 }, [port2]);
+        const kept = new MessageChannel();
+        const thoughts = new MessageChannel();
+        this.#think.postMessage("connect", [thoughts.port1]);
+        this.#tell({ type: "connect" }, [kept.port1]);
+        this.#eyes.postMessage("connect", [kept.port2, thoughts.port2]);
         this.#eyes.onmessage = ({ data }: MessageEvent<FromEyes>) => {
             if (data.type === "ready") {
                 this.#ready = true;
                 this.onstate(data.onGpu ? "ready" : "slow");
-            } else if (data.type === "waiting") this.#waiting = data.pictures;
-            else this.#broke(data.why);
+            } else this.#broke(data.why);
         };
         this.#think.onmessage = ({ data }: MessageEvent<Said>) => {
             if (data.type === "failed") console.error(data);
             const reading = heard(data, this.#solve);
             if (reading) this.onreading(reading);
         };
-        this.#eyes.onerror = this.#think.onerror = (event) => this.#broke(event.message);
+        this.#keep.onerror = this.#eyes.onerror = this.#think.onerror = (event) => this.#broke(event.message);
     }
 
     #broke(why: string) {
@@ -91,16 +92,12 @@ export class SolveReader {
         this.onstate("broken");
     }
 
-    #tell(message: ToEyes, moved: Transferable[] = []) {
-        this.#eyes.postMessage(message, moved);
+    #tell(message: ToKeep, moved: Transferable[] = []) {
+        this.#keep.postMessage(message, moved);
     }
 
     get ready() {
         return this.#ready;
-    }
-
-    get behind() {
-        return this.#waiting > TOO_MANY_WAITING;
     }
 
     start(at: number) {
@@ -126,6 +123,7 @@ export class SolveReader {
     }
 
     close() {
+        this.#keep.terminate();
         this.#eyes.terminate();
         this.#think.terminate();
     }

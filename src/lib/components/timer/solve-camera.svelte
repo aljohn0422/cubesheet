@@ -17,9 +17,6 @@
         done?: { solve: Solve; startAt: number; stopAt: number };
     }
 
-    type Folder = FileSystemDirectoryHandle;
-    type PickFolder = (options: { id: string; mode: "readwrite" }) => Promise<Folder>;
-
     let { busy, reading = $bindable() }: Props = $props();
 
     const READER_TEXT: Record<ReaderState, string> = {
@@ -37,15 +34,12 @@
     let closed = false;
     let reader: SolveReader | null = null;
     let readerState = $state<ReaderState>("warming");
-    let behind = $state(false);
-    const status = $derived(behind ? "電腦跑不動" : READER_TEXT[readerState]);
+    const status = $derived(READER_TEXT[readerState]);
 
     let trouble = $state("");
-    let saveTrouble = $state("");
+    let files = $state.raw<[string, Blob][]>([]);
     let cameras = $state.raw<MediaDeviceInfo[]>([]);
     let chosen = $state("");
-    let folder = $state.raw<Folder | null>(null);
-    const canPick = typeof window !== "undefined" && "showDirectoryPicker" in window;
 
     const CAMERA_KEY = "cubesheet.timer.camera";
 
@@ -70,7 +64,6 @@
         reader?.close();
         if (reading.state === "watching" || reading.state === "working") reading = { state: "failed" };
         readerState = "warming";
-        behind = false;
         reader = new SolveReader(readerTurned, read);
     }
 
@@ -146,7 +139,6 @@
             const at = frame.captureTime ?? now;
             clip?.frames.push(at);
             reader?.picture(at, video);
-            behind = reader?.behind ?? false;
         };
         video.requestVideoFrameCallback?.(seen);
     }
@@ -195,8 +187,8 @@
         const camera = { settings: withoutIds(stream?.getVideoTracks()[0]?.getSettings() ?? {}), abilities: abilities() };
         if (again) begin();
         else clip = null;
-        old.recorder.onstop = () => save(old, camera);
-        if (old.recorder.state === "inactive") save(old, camera);
+        old.recorder.onstop = () => offer(old, camera);
+        if (old.recorder.state === "inactive") offer(old, camera);
         else old.recorder.stop();
     }
 
@@ -211,6 +203,7 @@
             reader?.stop(stopAt, solve.scramble);
         }
         if (!clip) return;
+        files = [];
         clip.done = { solve: $state.snapshot(solve), startAt, stopAt };
         tail = setTimeout(() => cut(), TAIL_MS);
     }
@@ -221,7 +214,7 @@
 
     const stopping = () => clip?.done !== undefined && performance.now() - clip.done.stopAt < 100;
 
-    async function save(old: Clip, camera: Record<string, unknown>) {
+    function offer(old: Clip, camera: Record<string, unknown>) {
         if (!old.done || !old.parts.some((part) => part.size)) return;
         const type = old.recorder.mimeType.split(";")[0];
         const name = clipName(old.done.solve.createdAt);
@@ -232,40 +225,24 @@
             video,
             { ...camera, type: old.recorder.mimeType },
         );
-        const files: [string, Blob][] = [
+        files = [
             [video, new Blob(old.parts, { type })],
             [`${name}.json`, new Blob([JSON.stringify(record)], { type: "application/json" })],
         ];
-        for (const [file, blob] of files) await keep(file, blob);
     }
 
-    async function keep(name: string, blob: Blob) {
-        if (folder) {
-            try {
-                const file = await (await folder.getFileHandle(name, { create: true })).createWritable();
-                await file.write(blob);
-                await file.close();
-                saveTrouble = "";
-                return;
-            } catch {
-                saveTrouble = "寫不進資料夾，改存到「下載」";
-            }
-        }
+    function saveClip(e: MouseEvent) {
+        (e.currentTarget as HTMLElement).blur();
+        for (const [name, blob] of files) download(name, blob);
+        files = [];
+    }
+
+    function download(name: string, blob: Blob) {
         const link = document.createElement("a");
         link.href = URL.createObjectURL(blob);
         link.download = name;
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
-    }
-
-    async function pickFolder(e: MouseEvent) {
-        (e.currentTarget as HTMLElement).blur();
-        try {
-            folder = await (window as unknown as { showDirectoryPicker: PickFolder }).showDirectoryPicker({ id: "solve-clips", mode: "readwrite" });
-            saveTrouble = "";
-        } catch {
-            return;
-        }
     }
 
     function changeCamera(e: Event) {
@@ -307,10 +284,7 @@
                 {#each cameras as camera (camera.deviceId)}<option value={camera.deviceId}>{camera.label}</option>{/each}
             </select>
         {/if}
-        {#if canPick}
-            <button type="button" class="text" onclick={pickFolder}>{folder ? folder.name : "存檔資料夾"}</button>
-        {/if}
-        {#if saveTrouble}<p class="trouble" role="alert">{saveTrouble}</p>{/if}
+        {#if files.length}<button type="button" class="text" onclick={saveClip}>儲存影片</button>{/if}
     </div>
 </aside>
 
