@@ -1,0 +1,112 @@
+import { parseMove, signedQuarters } from "$lib/cube/moves";
+import { FACES, type Face } from "$lib/cube/orientation";
+import { AXIS } from "$lib/smart-cube/scramble-tracker";
+import type { Answer } from "./solver";
+
+export interface MadeTurn {
+    move: string;
+    at: number;
+}
+
+interface OwnTurn {
+    face: Face;
+    quarters: number;
+    at: number;
+}
+
+interface Step {
+    text: string;
+    at: number;
+}
+
+export interface Difference {
+    at: number;
+    made: string;
+    read: string;
+}
+
+const WOBBLE_MS = 150;
+
+type Slots = Record<Face, Face>;
+const CYCLES: Record<string, Face[]> = { x: ["F", "U", "B", "D"], y: ["F", "L", "B", "R"], z: ["U", "R", "D", "L"] };
+
+export function turnedCube(slots: Slots, rotation: string): Slots {
+    const cycle = CYCLES[rotation[0]];
+    const quarters = parseMove(rotation).quarters;
+    const next = { ...slots };
+    cycle.forEach((face, i) => (next[cycle[(i + quarters + 4) % 4]] = slots[face]));
+    return next;
+}
+
+function ownTurns({ hold = "", solution = [], times = [] }: Answer): OwnTurn[] {
+    let slots = Object.fromEntries(FACES.map((face) => [face, face])) as Slots;
+    for (const rotation of hold.split(" ").filter(Boolean)) slots = turnedCube(slots, rotation);
+    return solution.flatMap((word, i) => {
+        if (word[0] in CYCLES) {
+            slots = turnedCube(slots, word);
+            return [];
+        }
+        const { face, quarters } = parseMove(word);
+        return [{ face: slots[face], quarters, at: (times[i] ?? 0) * 1000 }];
+    });
+}
+
+function steadied(turns: MadeTurn[]): OwnTurn[] {
+    const kept: OwnTurn[] = [];
+    for (const { move, at } of turns) {
+        const turn = { ...parseMove(move), at };
+        const last = kept.at(-1);
+        if (last?.face === turn.face && last.quarters === -turn.quarters && at - last.at < WOBBLE_MS) kept.pop();
+        else kept.push(turn);
+    }
+    return kept;
+}
+
+const written = (face: Face, quarters: number) => (quarters ? face + (quarters === 2 ? "2" : quarters < 0 ? "'" : "") : `${face} ${face}'`);
+
+function steps(turns: OwnTurn[]): Step[] {
+    const out: Step[] = [];
+    for (let from = 0; from < turns.length; ) {
+        let to = from;
+        while (to < turns.length && AXIS[turns[to].face] === AXIS[turns[from].face]) to++;
+        const together = turns.slice(from, to);
+        for (const face of FACES) {
+            const own = together.filter((turn) => turn.face === face);
+            if (!own.length) continue;
+            const quarters = signedQuarters(own.reduce((sum, turn) => sum + turn.quarters, 0));
+            out.push({ text: written(face, quarters), at: own[0].at });
+        }
+        from = to;
+    }
+    return out;
+}
+
+export function compare(turns: MadeTurn[], answer: Answer): { steps: number; off: number; differences: Difference[] } {
+    const made = steps(steadied(turns));
+    const read = steps(ownTurns(answer));
+    const common = Array.from({ length: made.length + 1 }, () => new Array<number>(read.length + 1).fill(0));
+    for (let i = made.length - 1; i >= 0; i--)
+        for (let j = read.length - 1; j >= 0; j--)
+            common[i][j] = made[i].text === read[j].text ? common[i + 1][j + 1] + 1 : Math.max(common[i + 1][j], common[i][j + 1]);
+
+    const differences: Difference[] = [];
+    let missed: Step[] = [];
+    let added: Step[] = [];
+    const settle = () => {
+        for (let k = 0; k < Math.max(missed.length, added.length); k++)
+            differences.push({ at: Math.round((missed[k] ?? added[k]).at), made: missed[k]?.text ?? "", read: added[k]?.text ?? "" });
+        missed = [];
+        added = [];
+    };
+    let [i, j] = [0, 0];
+    while (i < made.length || j < read.length) {
+        if (i < made.length && j < read.length && made[i].text === read[j].text) {
+            settle();
+            i++;
+            j++;
+        } else if (j === read.length || (i < made.length && common[i + 1][j] >= common[i][j + 1])) missed.push(made[i++]);
+        else added.push(read[j++]);
+    }
+    settle();
+    return { steps: made.length, off: differences.length, differences };
+}

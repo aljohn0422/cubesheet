@@ -2,7 +2,7 @@ import { parseMove, signedQuarters } from "$lib/cube/moves";
 import type { FromEyes } from "./reader/eyes.worker";
 import type { ToKeep } from "./reader/keep.worker";
 
-export const VERSION = "0.12 · v1a";
+export const VERSION = "0.13 · v1a";
 const SIDE = 720;
 const SHORTEST_GAP_MS = 20;
 
@@ -15,6 +15,7 @@ export interface Answer {
     stages?: [string, number][];
     scramble?: string;
     same?: boolean | null;
+    off?: number;
 }
 
 export type ReaderState = "warming" | "ready" | "slow" | "broken";
@@ -65,6 +66,7 @@ export function solutionText({ hold, solution = [], stages = [] }: Answer, scram
 }
 
 export function verdict(answer: Answer): string {
+    if (answer.off !== undefined) return answer.off ? `和智能方塊差 ${answer.off} 步` : "";
     if (answer.same === false) return "和打亂對不上";
     return answer.sure || answer.same ? "" : "解法可能有錯";
 }

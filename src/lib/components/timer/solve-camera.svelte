@@ -1,5 +1,9 @@
 <script lang="ts">
     import { onMount, untrack } from "svelte";
+    import SolveChecks from "$lib/components/timer/solve-checks.svelte";
+    import { smartCube } from "$lib/smart-cube/session.svelte";
+    import { addCheck, loadChecks } from "$lib/timer/check-log";
+    import { compare, type MadeTurn } from "$lib/timer/cube-check";
     import { clipFormat, clipName, clipRecord, IDLE_CLIP_MS, TAIL_MS, withoutIds } from "$lib/timer/recording";
     import type { Solve } from "$lib/timer/schema";
     import { SolveReader, VERSION, type ReaderState, type Reading } from "$lib/timer/solver";
@@ -37,7 +41,7 @@
     const status = $derived(READER_TEXT[readerState]);
 
     let trouble = $state("");
-    let files = $state.raw<[string, Blob][]>([]);
+    let files = $state.raw<[string, Blob | (() => Blob)][]>([]);
     let cameras = $state.raw<MediaDeviceInfo[]>([]);
     let chosen = $state("");
     let lines = $state(1080);
@@ -92,6 +96,75 @@
 
     async function listCameras() {
         cameras = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput" && d.deviceId);
+    }
+
+    const ANGLES = ["正面", "左側", "右側", "上方", "下方"];
+    const ANGLE_KEY = "cubesheet.timer.camera.angle";
+    let angle = $state(ANGLES[0]);
+
+    function changeAngle(e: Event) {
+        const select = e.currentTarget as HTMLSelectElement;
+        select.blur();
+        angle = select.value;
+        try {
+            localStorage.setItem(ANGLE_KEY, angle);
+        } catch {
+            return;
+        }
+    }
+
+    function usualAngle() {
+        try {
+            return ANGLES.find((name) => name === localStorage.getItem(ANGLE_KEY)) ?? ANGLES[0];
+        } catch {
+            return ANGLES[0];
+        }
+    }
+
+    interface Check {
+        id?: string;
+        startAt: number;
+        stopAt: number;
+        facelets: string;
+        turns: MadeTurn[];
+        gyro: number[][];
+        result?: Record<string, unknown> & { off: number };
+    }
+
+    const EARLY_MS = 300;
+    const LATE_MS = 400;
+    let check: Check | null = null;
+    let checks = $state.raw(loadChecks());
+    let checking = $state(false);
+
+    function beginCheck(at: number) {
+        const on = smartCube.status === "connected";
+        check = on ? { startAt: at, stopAt: Infinity, facelets: smartCube.facelets, turns: [], gyro: [] } : null;
+    }
+
+    function cubeTurned(moves: string[], agoMs: number[]) {
+        const now = performance.now();
+        moves.forEach((move, i) => {
+            const at = now - agoMs[i];
+            if (check && at > check.startAt - EARLY_MS && at < check.stopAt + LATE_MS) check.turns.push({ move, at: Math.round(at - check.startAt) });
+        });
+    }
+
+    function cubeMoved(raw: number[]) {
+        const at = performance.now();
+        if (check && at < check.stopAt + LATE_MS) check.gyro.push([Math.round(at - check.startAt), ...raw.map((part) => Math.round(part * 1e4) / 1e4)]);
+    }
+
+    function checked(next: Reading): Reading {
+        if (!check?.id || (next.state !== "done" && next.state !== "failed")) return next;
+        const answer = next.state === "done" ? next.answer : { found: false, sure: false };
+        const { steps, off, differences } = compare(check.turns, answer);
+        if (!steps) return next;
+        const about = { version: VERSION, camera: cameras.find((camera) => camera.deviceId === chosen)?.label ?? "", size: `${width} × ${height}`, angle };
+        checks = addCheck({ at: Date.now(), ...about, found: answer.found, steps, off });
+        check.result = { ...about, steps, off, differences, answer, facelets: check.facelets, turns: check.turns, gyro: check.gyro };
+        if (off) saveFiles();
+        return next.state === "done" ? { state: "done", answer: { ...next.answer, off } } : next;
     }
 
     const LINES = [1080, 720];
@@ -174,13 +247,15 @@
     }
 
     function read(next: Reading) {
-        if (reading.state === "watching" || reading.state === "working") reading = next;
+        if (reading.state === "watching" || reading.state === "working") reading = checked(next);
     }
 
     export function started(at: number) {
+        check = null;
         if (!reader?.ready) return (reading = { state: "idle" });
         reading = { state: "watching" };
         reader.start(at);
+        beginCheck(at);
     }
 
     function begin() {
@@ -225,6 +300,7 @@
     export function finished(solve: Solve, startAt: number, stopAt: number) {
         if (reading.state === "watching") {
             reading = { state: "working" };
+            if (check) Object.assign(check, { id: solve.id, stopAt });
             reader?.stop(stopAt, solve.scramble);
         }
         if (!clip) return;
@@ -241,6 +317,7 @@
 
     function offer(old: Clip, camera: Record<string, unknown>) {
         if (!old.done || !old.parts.some((part) => part.size)) return;
+        const made = check?.id === old.done.solve.id ? check : null;
         const type = old.recorder.mimeType.split(";")[0];
         const name = clipName(old.done.solve.createdAt);
         const video = `${name}.${type === "video/mp4" ? "mp4" : "webm"}`;
@@ -252,13 +329,18 @@
         );
         files = [
             [video, new Blob(old.parts, { type })],
-            [`${name}.json`, new Blob([JSON.stringify(record)], { type: "application/json" })],
+            [`${name}.json`, () => new Blob([JSON.stringify({ ...record, check: made?.result })], { type: "application/json" })],
         ];
+        if (made?.result?.off) saveFiles();
     }
 
     function saveClip(e: MouseEvent) {
         (e.currentTarget as HTMLElement).blur();
-        for (const [name, blob] of files) download(name, blob);
+        saveFiles();
+    }
+
+    function saveFiles() {
+        for (const [name, blob] of files) download(name, blob instanceof Blob ? blob : blob());
         files = [];
     }
 
@@ -279,6 +361,9 @@
 
     onMount(() => {
         lines = usualLines();
+        angle = usualAngle();
+        smartCube.prepare();
+        const deaf = smartCube.listen({ onturn: ({ moves, agoMs }) => cubeTurned(moves, agoMs), ongyro: cubeMoved });
         open();
         navigator.mediaDevices?.addEventListener("devicechange", listCameras);
         const idle = setInterval(() => {
@@ -288,6 +373,7 @@
         }, 1000);
         return () => {
             closed = true;
+            deaf();
             clearInterval(idle);
             navigator.mediaDevices?.removeEventListener("devicechange", listCameras);
             watching++;
@@ -314,12 +400,17 @@
             <select aria-label="選解析度" value={String(lines)} onchange={changeLines}>
                 {#each LINES as n (n)}<option value={String(n)}>{n}p</option>{/each}
             </select>
+            <select aria-label="選拍攝視角" value={angle} onchange={changeAngle}>
+                {#each ANGLES as name (name)}<option value={name}>{name}</option>{/each}
+            </select>
             {#if width}<span>{width} × {height}</span>{/if}
         </div>
+        <button type="button" class="text" onclick={() => (checking = true)}>{smartCube.status === "connected" ? "智能方塊已連上" : "智能方塊"}</button>
         {#if files.length}<button type="button" class="text" onclick={saveClip}>儲存影片</button>{/if}
         <p class="version">{VERSION}</p>
     </div>
 </aside>
+{#if checking}<SolveChecks rows={checks} onclose={() => (checking = false)} />{/if}
 
 <style>
     .camera {
