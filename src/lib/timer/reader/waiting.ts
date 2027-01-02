@@ -1,4 +1,4 @@
-export type Mark = { type: "start"; at: number } | { type: "stop"; at: number; scramble: string; solve: number } | { type: "cancel" };
+export type Mark = { type: "start"; at: number; scramble?: string } | { type: "stop"; at: number; scramble: string; solve: number } | { type: "cancel" };
 type Timed = { at: number };
 
 const TAIL = 25;

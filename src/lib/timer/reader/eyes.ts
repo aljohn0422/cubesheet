@@ -25,6 +25,7 @@ export type Thought =
           height: number;
           fps: number;
           startsAt: number;
+          scramble: string;
       }
     | {
           type: "stickers";
@@ -32,6 +33,7 @@ export type Thought =
           at: number;
           values: Float32Array<ArrayBuffer>;
       }
+    | { type: "read"; pictures: number; ms: number }
     | { type: "cancel" }
     | { type: "answer"; scramble: string; solve: number };
 
@@ -69,6 +71,7 @@ export class Eyes {
     #times: number[] = [];
     #solving = false;
     #startsAt: number | null = null;
+    #scramble = "";
     #clock: Clock | null = null;
     #held: { number: number; at: number }[] = [];
     #stop: { at: number; scramble: string; solve: number } | null = null;
@@ -94,10 +97,11 @@ export class Eyes {
         await this.#take(picture);
     }
 
-    async start(at: number) {
+    async start(at: number, scramble = "") {
         if (this.#solving) this.cancel();
         await this.#flush();
         this.#begin(true, at - BEFORE);
+        this.#scramble = scramble;
         const recent = this.#recent;
         this.#recent = [];
         for (const picture of recent) if (picture.at >= at - BEFORE) await this.#take(picture);
@@ -148,6 +152,7 @@ export class Eyes {
                 height,
                 fps,
                 startsAt,
+                scramble: this.#scramble,
             });
         }
         const number = this.#clock.number(at);
@@ -170,6 +175,7 @@ export class Eyes {
     async #read(count: number) {
         const { program, networks } = this;
         const held = this.#held.splice(0, count);
+        const began = performance.now();
         if (program.begin_batch(count, this.#solving ? 0 : 1)) {
             program.floats(9 * 384 * 384);
             while (program.outline_input()) {
@@ -198,5 +204,6 @@ export class Eyes {
             await running;
         }
         program.end_batch();
+        if (this.#solving) this.tell({ type: "read", pictures: count, ms: performance.now() - began });
     }
 }

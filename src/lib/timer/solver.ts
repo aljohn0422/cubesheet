@@ -1,8 +1,10 @@
 import { parseMove, signedQuarters } from "$lib/cube/moves";
+import { BEFORE } from "./reader/eyes";
 import type { FromEyes } from "./reader/eyes.worker";
 import type { ToKeep } from "./reader/keep.worker";
+import type { Live, Pace, SaidLive } from "./reader/think.worker";
 
-export const VERSION = "0.23 · v1a";
+export const VERSION = "0.24 即時步驟試作 · v1a";
 const SIDE = 720;
 const SHORTEST_GAP_MS = 20;
 const RESTING_GAP_MS = 150;
@@ -23,7 +25,12 @@ export interface Answer {
 export type Seen = [at: number, top: number, right: number, bottom: number, left: number, hidden: number];
 
 export type ReaderState = "warming" | "ready" | "slow" | "broken";
-export type Reading = { state: "idle" | "watching" | "working" | "failed" } | { state: "done"; answer: Answer };
+export type Reading = { state: "idle" | "failed" } | { state: "watching" | "working"; live?: Live } | { state: "done"; answer: Answer };
+export type { Live };
+
+export interface Speed extends Pace {
+    behind: number;
+}
 type Said = {
     type: "answer" | "failed";
     solve: number | null;
@@ -39,6 +46,17 @@ export interface Stage {
     turns: string[];
     count: number;
     seconds: number;
+}
+
+export function liveNote({ started, followed }: Live): string {
+    if (!started) return "沒看清楚打亂，停錶後再算";
+    return followed ? "" : "跟丟了，停錶後再算";
+}
+
+export function speedText({ fps, eyes, think, behind }: Speed): string {
+    const most = 1000 / fps;
+    const enough = Math.max(eyes, think) <= most ? "跟得上" : "跟不上";
+    return `每張畫面找貼紙 ${eyes.toFixed(0)}、推步驟 ${think.toFixed(0)} 毫秒，${most.toFixed(0)} 以內才夠快，這次${enough}，畫面到顯示 ${(behind / 1000).toFixed(1)} 秒`;
 }
 
 const OUT = 0.1;
@@ -143,11 +161,14 @@ export class SolveReader {
     #solve = 0;
     #last = -Infinity;
     #ready = false;
+    #startedAt = NaN;
+    #behind: number[] = [];
 
     constructor(
         private readonly onstate: (state: ReaderState) => void,
         private readonly onreading: (reading: Reading) => void,
         private readonly onedges: (edges: number) => void,
+        private readonly onlive: (live: Live, speed: Speed) => void,
     ) {
         const kept = new MessageChannel();
         const thoughts = new MessageChannel();
@@ -161,12 +182,20 @@ export class SolveReader {
             } else if (data.type === "edges") this.onedges(data.edges);
             else this.#broke(data.why);
         };
-        this.#think.onmessage = ({ data }: MessageEvent<Said>) => {
+        this.#think.onmessage = ({ data }: MessageEvent<Said | SaidLive>) => {
+            if (data.type === "live") return this.#followed(data);
             if (data.type === "failed") console.error(data);
             const reading = heard(data, this.#solve);
             if (reading) this.onreading(reading);
         };
         this.#keep.onerror = this.#eyes.onerror = this.#think.onerror = (event) => this.#broke(event.message);
+    }
+
+    #followed({ started, followed, words, startsAt, at, pace }: SaidLive) {
+        if (Math.abs(startsAt + BEFORE - this.#startedAt) > 0.001) return;
+        this.#behind.push(performance.now() - at * 1000);
+        const behind = this.#behind.toSorted((a, b) => a - b)[this.#behind.length >> 1];
+        this.onlive({ started, followed, words }, { ...pace, behind });
     }
 
     #broke(why: string) {
@@ -183,9 +212,11 @@ export class SolveReader {
         return this.#ready;
     }
 
-    start(at: number) {
+    start(at: number, scramble: string) {
         this.#solve++;
-        this.#tell({ type: "start", at });
+        this.#startedAt = at / 1000;
+        this.#behind = [];
+        this.#tell({ type: "start", at, scramble });
     }
 
     stop(at: number, scramble: string) {

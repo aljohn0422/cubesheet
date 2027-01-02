@@ -10,6 +10,7 @@
     import SessionMenu from "$lib/components/timer/session-menu.svelte";
     import SolveButtons from "$lib/components/timer/solve-buttons.svelte";
     import StatGrid from "$lib/components/timer/stat-grid.svelte";
+    import LiveMoves from "$lib/components/timer/live-moves.svelte";
     import SolveCamera from "$lib/components/timer/solve-camera.svelte";
     import SolveMoves from "$lib/components/timer/solve-moves.svelte";
     import BarColour from "$lib/components/timer/bar-colour.svelte";
@@ -252,7 +253,7 @@
             displaced = null;
             nextScramble();
         }
-        if (phase.name === "running" && was.name !== "running" && event === "333") camera?.started(phase.start);
+        if (phase.name === "running" && was.name !== "running" && event === "333") camera?.started(phase.start, scramble ?? "");
         if (!clocking(phase)) awake.release();
         else if (!clocking(was)) awake.keep();
         if (clocking(phase) && input.type === "release") now = input.at;
@@ -747,7 +748,9 @@
 
     {#if filming}
         <SolveCamera bind:this={camera} {busy} bind:reading />
-        {#if !busy && shown && shown.id === store?.last?.id}<SolveMoves {reading} timeMs={shown.timeMs} scramble={shown.scramble} />{/if}
+        {#if (reading.state === "watching" && busy) || (reading.state === "working" && !busy && reading.live?.words.length)}
+            {#if reading.live}<LiveMoves live={reading.live} over={reading.state === "working"} />{/if}
+        {:else if !busy && shown && shown.id === store?.last?.id}<SolveMoves {reading} timeMs={shown.timeMs} scramble={shown.scramble} />{/if}
     {/if}
 
     <div class="bottom" bind:offsetHeight={statsHeight}>

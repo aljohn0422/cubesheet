@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { heard, readSize, solutionText, stagesOf, startOf, verdict, outsideOf, sidesOf, type Seen } from "./solver";
+import { heard, liveNote, speedText, readSize, solutionText, stagesOf, startOf, verdict, outsideOf, sidesOf, type Seen } from "./solver";
 
 describe("solve reader", () => {
     it("reads what comes back", () => {
@@ -107,5 +107,18 @@ describe("the cube outside the picture", () => {
             seconds: 0,
             edges: 0,
         });
+    });
+});
+
+describe("the steps while the solve goes on", () => {
+    it("says why nothing is added", () => {
+        expect(liveNote({ started: true, followed: true, words: ["R"] })).toBe("");
+        expect(liveNote({ started: true, followed: false, words: ["R"] })).toBe("跟丟了，停錶後再算");
+        expect(liveNote({ started: false, followed: false, words: [] })).toBe("沒看清楚打亂，停錶後再算");
+    });
+
+    it("compares the slower half of the work with the time between pictures", () => {
+        expect(speedText({ fps: 30, eyes: 12, think: 20, behind: 310 })).toContain("33 以內才夠快，這次跟得上，畫面到顯示 0.3 秒");
+        expect(speedText({ fps: 30, eyes: 12, think: 38, behind: 3200 })).toContain("這次跟不上");
     });
 });

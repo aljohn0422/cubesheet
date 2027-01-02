@@ -12,7 +12,7 @@ const say = (message: FromEyes) => self.postMessage(message);
 
 async function take(eyes: Eyes, item: Picture | Mark) {
     if (!isMark(item)) await eyes.see(item);
-    else if (item.type === "start") await eyes.start(item.at / 1000);
+    else if (item.type === "start") await eyes.start(item.at / 1000, item.scramble);
     else if (item.type === "stop") eyes.stop(item.at / 1000, item.scramble, item.solve);
     else eyes.cancel();
 }

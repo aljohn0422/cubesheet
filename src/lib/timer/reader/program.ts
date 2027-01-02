@@ -20,12 +20,16 @@ interface Exports {
     stickers(number: number, at: number, count: number): void;
     cancel(): void;
     answer(length: number): number;
+    so_far(): number;
+    scrambled(length: number): void;
 }
 
 export type Program = Exports & {
     read(count: number): Float32Array<ArrayBuffer>;
     write(values: Float32Array): void;
     ask(text: string): string;
+    soFar(): string;
+    given(scramble: string): void;
 };
 
 export async function loadProgram(): Promise<Program> {
@@ -35,6 +39,13 @@ export async function loadProgram(): Promise<Program> {
 
 export async function startProgram(module: WebAssembly.Module): Promise<Program> {
     const it = (await WebAssembly.instantiate(module, {})).exports as unknown as Exports;
+    const say = (text: string) => {
+        const bytes = new TextEncoder().encode(text);
+        const at = it.bytes(bytes.length);
+        new Uint8Array(it.memory.buffer, at, bytes.length).set(bytes);
+        return bytes.length;
+    };
+    const said = (length: number) => new TextDecoder().decode(new Uint8Array(it.memory.buffer, it.bytes(0), length));
     return {
         ...it,
         read(count) {
@@ -45,12 +56,8 @@ export async function startProgram(module: WebAssembly.Module): Promise<Program>
             const at = it.floats(values.length);
             new Float32Array(it.memory.buffer, at, values.length).set(values);
         },
-        ask(text) {
-            const asked = new TextEncoder().encode(text);
-            const at = it.bytes(asked.length);
-            new Uint8Array(it.memory.buffer, at, asked.length).set(asked);
-            const length = it.answer(asked.length);
-            return new TextDecoder().decode(new Uint8Array(it.memory.buffer, it.bytes(0), length));
-        },
+        ask: (text) => said(it.answer(say(text))),
+        given: (scramble) => it.scrambled(say(scramble)),
+        soFar: () => said(it.so_far()),
     };
 }

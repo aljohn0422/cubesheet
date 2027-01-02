@@ -9,7 +9,7 @@
     import { compare, lastTurnLost, type MadeTurn } from "$lib/timer/cube-check";
     import { clipFormat, clipName, clipRecord, IDLE_CLIP_MS, TAIL_MS, withoutIds } from "$lib/timer/recording";
     import type { Solve } from "$lib/timer/schema";
-    import { sidesOf, SolveReader, VERSION, type ReaderState, type Reading } from "$lib/timer/solver";
+    import { sidesOf, SolveReader, speedText, VERSION, type Live, type ReaderState, type Reading, type Speed } from "$lib/timer/solver";
 
     interface Props {
         busy: boolean;
@@ -27,6 +27,7 @@
     let { busy, reading = $bindable() }: Props = $props();
 
     let edges = $state(0);
+    let speed = $state.raw<Speed | null>(null);
 
     const READER_TEXT: Record<ReaderState, string> = {
         warming: "準備中",
@@ -97,7 +98,7 @@
         if (reading.state === "watching" || reading.state === "working") reading = { state: "failed" };
         readerState = "warming";
         edges = 0;
-        reader = new SolveReader(readerTurned, read, (next) => (edges = next));
+        reader = new SolveReader(readerTurned, read, (next) => (edges = next), follow);
     }
 
     async function listCameras() {
@@ -261,11 +262,17 @@
         if (reading.state === "watching" || reading.state === "working") reading = checked(next);
     }
 
-    export function started(at: number) {
+    function follow(live: Live, next: Speed) {
+        speed = next;
+        if (reading.state === "watching" || reading.state === "working") reading = { ...reading, live };
+    }
+
+    export function started(at: number, scramble: string) {
         check = null;
+        speed = null;
         if (!reader?.ready) return (reading = { state: "idle" });
         reading = { state: "watching" };
-        reader.start(at);
+        reader.start(at, scramble);
         beginCheck(at);
     }
 
@@ -310,7 +317,7 @@
 
     export function finished(solve: Solve, startAt: number, stopAt: number) {
         if (reading.state === "watching") {
-            reading = { state: "working" };
+            reading = { ...reading, state: "working" };
             if (check) Object.assign(check, { solve: $state.snapshot(solve), stopAt });
             reader?.stop(stopAt, solve.scramble);
         }
@@ -417,6 +424,7 @@
         <button type="button" class="text" onclick={() => (checking = true)}>{smartCube.status === "connected" ? "智能方塊已連上" : "智能方塊"}</button>
         {#if files.length}<button type="button" class="text" onclick={saveClip}>儲存影片</button>{/if}
         <p class="version">{VERSION}</p>
+        {#if speed}<p class="version">{speedText(speed)}</p>{/if}
     </div>
 </aside>
 {#if checking}<SolveChecks rows={checks} onclose={() => (checking = false)} />{/if}
