@@ -2,9 +2,10 @@ import { parseMove, signedQuarters } from "$lib/cube/moves";
 import type { FromEyes } from "./reader/eyes.worker";
 import type { ToKeep } from "./reader/keep.worker";
 
-export const VERSION = "0.14 · v1a";
+export const VERSION = "0.15 · v1a";
 const SIDE = 720;
 const SHORTEST_GAP_MS = 20;
+const RESTING_GAP_MS = 150;
 
 export interface Answer {
     found: boolean;
@@ -144,8 +145,8 @@ export class SolveReader {
         this.#tell({ type: "cancel" });
     }
 
-    picture(at: number, video: HTMLVideoElement) {
-        if (!this.#ready || at - this.#last < SHORTEST_GAP_MS) return;
+    picture(at: number, video: HTMLVideoElement, resting: boolean) {
+        if (!this.#ready || at - this.#last < (resting ? RESTING_GAP_MS : SHORTEST_GAP_MS)) return;
         this.#last = at;
         const [width, height] = readSize(video.videoWidth, video.videoHeight);
         const frame = new VideoFrame(video, { timestamp: Math.round(at * 1000) });

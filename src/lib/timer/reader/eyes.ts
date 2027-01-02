@@ -7,6 +7,7 @@ const BATCH = 8;
 const LOOK_FPS = 15;
 const MAX_FPS = 30;
 const KEPT = BEFORE + 0.4;
+const RECENT_GAPS = 10;
 
 export interface Picture {
     at: number;
@@ -43,7 +44,8 @@ export class Clock {
 }
 
 export function usualFps(times: number[]): number {
-    const gaps = times.slice(1).map((t, i) => t - times[i]);
+    const last = times.slice(-RECENT_GAPS - 1);
+    const gaps = last.slice(1).map((t, i) => t - last[i]);
     if (gaps.length < 5) return MAX_FPS;
     const middle = gaps.sort((a, b) => a - b)[gaps.length >> 1];
     return Math.min(MAX_FPS, Math.max(5, Math.round(1 / Math.max(middle, 1e-3))));

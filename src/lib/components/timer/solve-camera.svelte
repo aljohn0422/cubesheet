@@ -239,7 +239,7 @@
             video.requestVideoFrameCallback(seen);
             const at = frame.captureTime ?? now;
             clip?.frames.push(at);
-            reader?.picture(at, video);
+            reader?.picture(at, video, !busy && reading.state !== "working");
         };
         video.requestVideoFrameCallback?.(seen);
     }
