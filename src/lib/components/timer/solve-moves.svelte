@@ -2,7 +2,7 @@
     import MoveCount from "$lib/components/move-count.svelte";
     import SolveReplay from "$lib/components/timer/solve-replay.svelte";
     import SolveTempo from "$lib/components/timer/solve-tempo.svelte";
-    import { isTurn, solutionText, stagesOf, startOf, turnsOnly, verdict, type Reading } from "$lib/timer/solver";
+    import { isTurn, outsideOf, sidesOf, solutionText, stagesOf, startOf, turnsOnly, verdict, type Reading } from "$lib/timer/solver";
 
     interface Props {
         reading: Reading;
@@ -20,6 +20,7 @@
     const start = $derived(answer ? startOf(answer, scramble) : "");
     const text = $derived(answer ? solutionText(answer, start) : "");
     const whole = $derived(stages.length ? stages : [{ name: "解法", turns: answer?.solution ?? [], count, seconds: 0 }]);
+    const outside = $derived(outsideOf(answer?.seen, timeMs ?? 0));
     const warning = $derived(answer ? verdict(answer) : "");
 
     let active = $state<string | null>(null);
@@ -43,7 +44,7 @@
         {#if answer}
             <p class="label"><MoveCount moves={count} />{tps ? ` ${tps} TPS` : ""}<button type="button" class="replay" onclick={() => (replaying = true)}>播放</button></p>
             {#if stages.length && answer.times && timeMs}
-                <div class="chart"><SolveTempo stages={stages.map((stage) => ({ ...stage, turns: stage.turns.filter(isTurn) }))} times={made.times} seconds={timeMs / 1000} bind:active /></div>
+                <div class="chart"><SolveTempo stages={stages.map((stage) => ({ ...stage, turns: stage.turns.filter(isTurn) }))} times={made.times} seconds={timeMs / 1000} outside={outside.spans} bind:active /></div>
             {/if}
             <button type="button" class="turns" aria-label="複製解法 {text}" onclick={copy}>
                 {#if stages.length}
@@ -62,6 +63,7 @@
                 {/if}
             </button>
             {#if copied}<p class="label">已複製</p>{:else if answer.off === 0}<p class="label">和智能方塊一致</p>{:else if warning}<p class="label warning">{warning}</p>{/if}
+            {#if outside.seconds}<p class="label warning">{sidesOf(outside.edges)}出鏡 {outside.seconds.toFixed(1)} 秒</p>{/if}
             {#if replaying}<SolveReplay scramble={start} hold={answer.hold ?? ""} stages={whole} times={answer.times ?? []} seconds={(timeMs ?? 0) / 1000} onclose={() => (replaying = false)} />{/if}
         {:else if reading.state === "working"}
             <p class="label">正在算解法</p>

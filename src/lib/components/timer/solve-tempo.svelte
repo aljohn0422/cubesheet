@@ -7,12 +7,13 @@
         stages: Stage[];
         times: number[];
         seconds: number;
+        outside: [from: number, to: number][];
         active: string | null;
     }
 
-    let { stages, times, seconds, active = $bindable() }: Props = $props();
+    let { stages, times, seconds, outside, active = $bindable() }: Props = $props();
 
-    const TOP = 18;
+    const TOP = 22;
     const TICKS = 9;
     const NAMES = 20;
     const GAP = 1;
@@ -99,13 +100,14 @@
                 </g>
             {/each}
         </g>
+        {#each outside as [from, to] (from)}<rect class="outside" x={x(from)} y="0" width={x(to - from)} height="3" />{/each}
         {#each names as n (n.text)}
             {#if x(n.to - n.from) > n.text.length * 7}<text x={x((n.from + n.to) / 2)} y={height - 4} text-anchor="middle">{n.text}</text>{/if}
         {/each}
         {#if reading}
             <line class="cursor" x1={x(reading.at)} x2={x(reading.at)} y1={TOP - 4} y2={base + TICKS} />
         {:else}
-            <text class="peak" x={peakAnchor === "end" ? width : peakAnchor === "start" ? 0 : peakX} y="11" text-anchor={peakAnchor}>{curve.peak.speed.toFixed(1)} TPS</text>
+            <text class="peak" x={peakAnchor === "end" ? width : peakAnchor === "start" ? 0 : peakX} y="15" text-anchor={peakAnchor}>{curve.peak.speed.toFixed(1)} TPS</text>
         {/if}
     </svg>
     {#if reading}
@@ -159,6 +161,9 @@
     .tick {
         stroke: var(--stage);
         stroke-width: 1.5;
+    }
+    .outside {
+        fill: var(--danger);
     }
     .cursor {
         stroke: var(--ink);

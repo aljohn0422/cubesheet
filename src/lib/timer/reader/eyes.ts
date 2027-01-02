@@ -4,6 +4,7 @@ import type { Program } from "./program";
 export const BEFORE = 0.8;
 const AFTER = 0.35;
 const BATCH = 8;
+const RESTING_BATCH = 3;
 const LOOK_FPS = 15;
 const MAX_FPS = 30;
 const KEPT = BEFORE + 0.4;
@@ -17,8 +18,20 @@ export interface Picture {
 }
 
 export type Thought =
-    | { type: "begin"; solve: boolean; width: number; height: number; fps: number; startsAt: number }
-    | { type: "stickers"; number: number; at: number; values: Float32Array<ArrayBuffer> }
+    | {
+          type: "begin";
+          solve: boolean;
+          width: number;
+          height: number;
+          fps: number;
+          startsAt: number;
+      }
+    | {
+          type: "stickers";
+          number: number;
+          at: number;
+          values: Float32Array<ArrayBuffer>;
+      }
     | { type: "cancel" }
     | { type: "answer"; scramble: string; solve: number };
 
@@ -64,6 +77,7 @@ export class Eyes {
         private readonly program: Program,
         private readonly networks: Networks,
         private readonly tell: (thought: Thought) => void,
+        private readonly reached: (edges: number) => void = () => {},
     ) {}
 
     get stopping() {
@@ -127,7 +141,14 @@ export class Eyes {
             const startsAt = this.#startsAt ?? at;
             this.#clock = new Clock(startsAt, fps);
             this.program.open_eyes(width, height, fps);
-            this.tell({ type: "begin", solve: this.#solving, width, height, fps, startsAt });
+            this.tell({
+                type: "begin",
+                solve: this.#solving,
+                width,
+                height,
+                fps,
+                startsAt,
+            });
         }
         const number = this.#clock.number(at);
         if (number === null) return;
@@ -136,7 +157,8 @@ export class Eyes {
         this.program.taken();
         if (first) this.program.again();
         this.#held.push({ number, at });
-        if (this.#held.length > BATCH) await this.#read(BATCH);
+        const batch = this.#solving ? BATCH : RESTING_BATCH;
+        if (this.#held.length > batch) await this.#read(batch);
     }
 
     async #flush() {
@@ -155,6 +177,7 @@ export class Eyes {
                 program.outline_output();
             }
             program.follow_path();
+            if (!this.#solving) this.reached(program.edges());
             let running: Promise<void> = Promise.resolve();
             for (let i = 0; i < count; i++) {
                 if (!program.sticker_input(i)) continue;
@@ -164,7 +187,11 @@ export class Eyes {
                     await before;
                     program.write(await maps);
                     const found = program.sticker_output(i);
-                    this.tell({ type: "stickers", ...held[i], values: program.read(9 * found) });
+                    this.tell({
+                        type: "stickers",
+                        ...held[i],
+                        values: program.read(9 * found),
+                    });
                 })();
                 await before;
             }

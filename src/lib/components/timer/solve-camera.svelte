@@ -9,7 +9,7 @@
     import { compare, lastTurnLost, type MadeTurn } from "$lib/timer/cube-check";
     import { clipFormat, clipName, clipRecord, IDLE_CLIP_MS, TAIL_MS, withoutIds } from "$lib/timer/recording";
     import type { Solve } from "$lib/timer/schema";
-    import { SolveReader, VERSION, type ReaderState, type Reading } from "$lib/timer/solver";
+    import { sidesOf, SolveReader, VERSION, type ReaderState, type Reading } from "$lib/timer/solver";
 
     interface Props {
         busy: boolean;
@@ -25,6 +25,8 @@
     }
 
     let { busy, reading = $bindable() }: Props = $props();
+
+    let edges = $state(0);
 
     const READER_TEXT: Record<ReaderState, string> = {
         warming: "準備中",
@@ -94,7 +96,8 @@
         reader?.close();
         if (reading.state === "watching" || reading.state === "working") reading = { state: "failed" };
         readerState = "warming";
-        reader = new SolveReader(readerTurned, read);
+        edges = 0;
+        reader = new SolveReader(readerTurned, read, (next) => (edges = next));
     }
 
     async function listCameras() {
@@ -167,7 +170,7 @@
         const turns = lost ? [...check.turns, { move: lost, at: Math.round(check.stopAt - check.startAt) }] : check.turns;
         const { steps, off, differences } = compare(turns, answer);
         if (!steps) return next;
-        const about = { version: VERSION, camera: cameras.find((camera) => camera.deviceId === chosen)?.label ?? "", size: `${width} × ${height}`, angle };
+        const about = { version: VERSION, camera: stream?.getVideoTracks()[0]?.label ?? "", size: `${width} × ${height}`, angle };
         checks = addCheck({ at: Date.now(), ...about, found: answer.found, steps, off });
         check.result = { ...about, steps, off, differences, answer, facelets: check.facelets, turns: check.turns, gyro: check.gyro, lost, end: check.end };
         keepCheck(`${clipName(check.solve.createdAt)}.json`, { solve: check.solve, check: check.result }).catch(console.error);
@@ -385,8 +388,13 @@
 </script>
 
 <aside class="camera" aria-label="鏡頭">
-    <!-- svelte-ignore a11y_media_has_caption -->
-    <video bind:this={view} bind:videoWidth={width} bind:videoHeight={height} autoplay muted playsinline></video>
+    <div class="view">
+        <!-- svelte-ignore a11y_media_has_caption -->
+        <video bind:this={view} bind:videoWidth={width} bind:videoHeight={height} autoplay muted playsinline></video>
+        {#if edges && !busy}
+            <div role="img" aria-label="{sidesOf(edges)}出鏡" class="edges" class:top={edges & 1} class:right={edges & 2} class:bottom={edges & 4} class:left={edges & 8}></div>
+        {/if}
+    </div>
     {#if trouble}
         <p class="trouble" role="alert">{trouble}<button type="button" class="text" onclick={() => open()}>再試一次</button></p>
     {/if}
@@ -423,14 +431,35 @@
         font-size: 0.8125rem;
         color: var(--muted);
     }
+    .view {
+        position: relative;
+        overflow: hidden;
+        border-radius: 10px;
+        transform: scaleX(-1);
+    }
+    .edges {
+        position: absolute;
+        inset: 0;
+        border: 0 solid var(--danger);
+    }
+    .top {
+        border-top-width: 6px;
+    }
+    .right {
+        border-right-width: 6px;
+    }
+    .bottom {
+        border-bottom-width: 6px;
+    }
+    .left {
+        border-left-width: 6px;
+    }
     video {
         display: block;
         width: 100%;
         aspect-ratio: 16 / 9;
         object-fit: cover;
-        border-radius: 10px;
         background: var(--panel);
-        transform: scaleX(-1);
     }
     .below {
         display: grid;

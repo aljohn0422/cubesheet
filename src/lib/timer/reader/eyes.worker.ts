@@ -3,7 +3,7 @@ import { loadNetworks } from "./networks";
 import { loadProgram } from "./program";
 import { isMark, type Mark } from "./waiting";
 
-export type FromEyes = { type: "ready"; onGpu: boolean } | { type: "failed"; why: string };
+export type FromEyes = { type: "ready"; onGpu: boolean } | { type: "edges"; edges: number } | { type: "failed"; why: string };
 
 const GIVE_UP_MS = 2000;
 const AHEAD = 2;
@@ -20,7 +20,12 @@ async function take(eyes: Eyes, item: Picture | Mark) {
 self.onmessage = async ({ ports: [kept, think] }: MessageEvent) => {
     try {
         const [program, networks] = await Promise.all([loadProgram(), loadNetworks()]);
-        const eyes = new Eyes(program, networks, (thought) => think.postMessage(thought));
+        const eyes = new Eyes(
+            program,
+            networks,
+            (thought) => think.postMessage(thought),
+            (edges) => say({ type: "edges", edges }),
+        );
         let idle: ReturnType<typeof setTimeout> | undefined;
         let order: Promise<unknown> = Promise.resolve();
         kept.onmessage = ({ data }: MessageEvent<Picture | Mark>) => {

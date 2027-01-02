@@ -12,6 +12,7 @@ interface Exports {
     outline_input(): number;
     outline_output(): void;
     follow_path(): void;
+    edges(): number;
     sticker_input(index: number): number;
     sticker_output(index: number): number;
     end_batch(): void;
