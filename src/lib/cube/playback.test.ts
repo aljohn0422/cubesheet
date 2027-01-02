@@ -45,6 +45,38 @@ describe("Playback", () => {
         expect([playback.atEnd, playback.playing]).toEqual([true, false]);
     });
 
+    it("keeps the pace it is given, pauses included, and ends with the time", () => {
+        const playback = new Playback();
+        playback.load("", "R U2 F", { times: [0.5, 2, 2], total: 3 });
+        playback.tick(0);
+        let now = 0;
+        const until = (ms: number) => {
+            while (now < ms) playback.tick((now += 10));
+        };
+        playback.toggle();
+        until(400);
+        expect(playback.pose.shape.angles.some(Boolean)).toBe(true);
+        until(1500);
+        expect([playback.move, playback.pose.shape.angles.some(Boolean)]).toEqual([1, false]);
+        playback.toggle();
+        now += 5000;
+        playback.tick(now);
+        expect(playback.time).toBeCloseTo(1.5);
+        playback.toggle();
+        until(7010);
+        expect([playback.atEnd, playback.playing]).toEqual([true, true]);
+        until(8010);
+        expect([playback.playing, playback.time]).toEqual([false, 3]);
+        playback.goTo(1);
+        expect(playback.time).toBeCloseTo(1.77);
+        playback.speed = 0.5;
+        playback.toggle();
+        until(now + 200);
+        expect(playback.time).toBeCloseTo(1.87);
+        playback.reset();
+        expect(playback.time).toBe(0);
+    });
+
     it("turns U2' and U'2 against the clock, and U2 with it", () => {
         const halfway = (alg: string) => {
             const { playback, run } = loaded(alg);

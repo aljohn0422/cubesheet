@@ -9,14 +9,15 @@
         scramble: string;
         hold: string;
         stages: Stage[];
+        times: number[];
+        seconds: number;
         onclose: () => void;
     }
 
-    let { scramble, hold, stages, onclose }: Props = $props();
+    let { scramble, hold, stages, times, seconds, onclose }: Props = $props();
 
-    const SPEEDS = [1, 2, 4];
+    const SPEEDS = [0.25, 0.5, 1];
     const playback = new Playback();
-    playback.speed = 2;
 
     const rows = $derived.by(() => {
         let first = 0;
@@ -27,6 +28,7 @@
         });
     });
     const alg = $derived(stages.flatMap((stage) => stage.turns).join(" "));
+    const pace = $derived({ times, total: seconds });
     const current = $derived(playback.atEnd ? -1 : playback.move);
 
     function shown(dialog: HTMLDialogElement) {
@@ -55,7 +57,7 @@
     <div class="body">
         <button type="button" class="tool close" aria-label="關閉" onclick={(e) => e.currentTarget.closest("dialog")?.close()}><X class="size-5" aria-hidden="true" /></button>
         <div class="player">
-            <div class="cube"><AlgCube {playback} setup="{scramble} {hold}" {alg} stickers={stageStickers()} /></div>
+            <div class="cube"><AlgCube {playback} setup="{scramble} {hold}" {alg} {pace} stickers={stageStickers()} /></div>
             <div class="bar" role="group" aria-label="播放控制">
                 <button type="button" class="tool" aria-label="從頭開始" onclick={() => playback.reset()}><RotateCcw class="size-5" aria-hidden="true" /></button>
                 <button type="button" class="tool" aria-label="上一步" aria-disabled={playback.atStart} onclick={() => playback.step(-1)}><StepBack class="size-5" aria-hidden="true" /></button>
@@ -64,6 +66,7 @@
                 </button>
                 <button type="button" class="tool" aria-label="下一步" aria-disabled={playback.atEnd} onclick={() => playback.step(1)}><StepForward class="size-5" aria-hidden="true" /></button>
             </div>
+            {#if playback.total}<p class="time">{playback.time.toFixed(2)} / {playback.total.toFixed(2)}</p>{/if}
             <div class="speeds" role="group" aria-label="速度">
                 {#each SPEEDS as speed (speed)}
                     <button type="button" class:on={playback.speed === speed} aria-pressed={playback.speed === speed} onclick={() => (playback.speed = speed)}>{speed}×</button>
@@ -155,6 +158,12 @@
         top: 12px;
         right: 12px;
         z-index: 1;
+    }
+    .time {
+        margin: 0;
+        font: 400 0.9375rem/1.25rem var(--ui);
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
     }
     .speeds button {
         min-width: 44px;

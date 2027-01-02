@@ -1,3 +1,4 @@
+import { stickersAfter } from "$lib/cube/cube-state";
 import { parseMove, signedQuarters } from "$lib/cube/moves";
 import { FACES, type Face } from "$lib/cube/orientation";
 import { AXIS } from "$lib/smart-cube/scramble-tracker";
@@ -109,6 +110,18 @@ function steps(turns: OwnTurn[]): Step[] {
         from = to;
     }
     return out;
+}
+
+const SOLVED = [...FACES].map((face) => face.repeat(9)).join("");
+const stateAfter = (facelets: string, moves: string[]) =>
+    stickersAfter(moves.join(" "))
+        .map((from) => facelets[from])
+        .join("");
+
+export function lastTurnLost(facelets: string, turns: MadeTurn[]): string | null {
+    const end = stateAfter(facelets, turns.map(({ move }) => move));
+    if (end === SOLVED) return null;
+    return FACES.flatMap((face) => [face, `${face}'`, `${face}2`]).find((move) => stateAfter(end, [move]) === SOLVED) ?? null;
 }
 
 export function compare(turns: MadeTurn[], answer: Answer): { steps: number; off: number; differences: Difference[] } {

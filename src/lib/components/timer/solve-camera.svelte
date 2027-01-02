@@ -1,11 +1,12 @@
 <script lang="ts">
     import { onMount, untrack } from "svelte";
     import SolveChecks from "$lib/components/timer/solve-checks.svelte";
+    import type { CubeMessage } from "$lib/smart-cube/qiyi-protocol";
     import { smartCube } from "$lib/smart-cube/session.svelte";
     import { addCheck, loadChecks } from "$lib/timer/check-log";
     import { keepCheck } from "$lib/timer/check-store";
     import { download, zipped } from "$lib/timer/zip";
-    import { compare, type MadeTurn } from "$lib/timer/cube-check";
+    import { compare, lastTurnLost, type MadeTurn } from "$lib/timer/cube-check";
     import { clipFormat, clipName, clipRecord, IDLE_CLIP_MS, TAIL_MS, withoutIds } from "$lib/timer/recording";
     import type { Solve } from "$lib/timer/schema";
     import { SolveReader, VERSION, type ReaderState, type Reading } from "$lib/timer/solver";
@@ -128,6 +129,7 @@
         startAt: number;
         stopAt: number;
         facelets: string;
+        end: string;
         turns: MadeTurn[];
         gyro: number[][];
         result?: Record<string, unknown> & { off: number };
@@ -141,10 +143,11 @@
 
     function beginCheck(at: number) {
         const on = smartCube.status === "connected";
-        check = on ? { startAt: at, stopAt: Infinity, facelets: smartCube.facelets, turns: [], gyro: [] } : null;
+        check = on ? { startAt: at, stopAt: Infinity, facelets: smartCube.facelets, end: smartCube.facelets, turns: [], gyro: [] } : null;
     }
 
-    function cubeTurned(moves: string[], agoMs: number[]) {
+    function cubeTurned({ moves, agoMs, facelets }: CubeMessage) {
+        if (check && performance.now() < check.stopAt + LATE_MS) check.end = facelets;
         const now = performance.now();
         moves.forEach((move, i) => {
             const at = now - agoMs[i];
@@ -160,11 +163,13 @@
     function checked(next: Reading): Reading {
         if (!check?.solve || (next.state !== "done" && next.state !== "failed")) return next;
         const answer = next.state === "done" ? next.answer : { found: false, sure: false };
-        const { steps, off, differences } = compare(check.turns, answer);
+        const lost = answer.same && check.solve.penalty === "OK" ? lastTurnLost(check.facelets, check.turns) : null;
+        const turns = lost ? [...check.turns, { move: lost, at: Math.round(check.stopAt - check.startAt) }] : check.turns;
+        const { steps, off, differences } = compare(turns, answer);
         if (!steps) return next;
         const about = { version: VERSION, camera: cameras.find((camera) => camera.deviceId === chosen)?.label ?? "", size: `${width} × ${height}`, angle };
         checks = addCheck({ at: Date.now(), ...about, found: answer.found, steps, off });
-        check.result = { ...about, steps, off, differences, answer, facelets: check.facelets, turns: check.turns, gyro: check.gyro };
+        check.result = { ...about, steps, off, differences, answer, facelets: check.facelets, turns: check.turns, gyro: check.gyro, lost, end: check.end };
         keepCheck(`${clipName(check.solve.createdAt)}.json`, { solve: check.solve, check: check.result }).catch(console.error);
         if (off) saveFiles();
         return next.state === "done" ? { state: "done", answer: { ...next.answer, off } } : next;
@@ -359,7 +364,7 @@
         lines = usualLines();
         angle = usualAngle();
         smartCube.prepare();
-        const deaf = smartCube.listen({ onturn: ({ moves, agoMs }) => cubeTurned(moves, agoMs), ongyro: cubeMoved });
+        const deaf = smartCube.listen({ onturn: cubeTurned, ongyro: cubeMoved });
         open();
         navigator.mediaDevices?.addEventListener("devicechange", listCameras);
         const idle = setInterval(() => {

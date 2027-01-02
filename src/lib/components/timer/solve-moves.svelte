@@ -62,7 +62,7 @@
                 {/if}
             </button>
             {#if copied}<p class="label">已複製</p>{:else if answer.off === 0}<p class="label">和智能方塊一致</p>{:else if warning}<p class="label warning">{warning}</p>{/if}
-            {#if replaying}<SolveReplay scramble={start} hold={answer.hold ?? ""} stages={whole} onclose={() => (replaying = false)} />{/if}
+            {#if replaying}<SolveReplay scramble={start} hold={answer.hold ?? ""} stages={whole} times={answer.times ?? []} seconds={(timeMs ?? 0) / 1000} onclose={() => (replaying = false)} />{/if}
         {:else if reading.state === "working"}
             <p class="label">正在算解法</p>
         {:else}

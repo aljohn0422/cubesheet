@@ -7,6 +7,8 @@ import { degrees, smoothstep, type Quat } from "./orientation";
 const QUARTER_MS = 1000;
 const HALF_MS = 1500;
 const LONGEST_FRAME_MS = 100;
+const LONGEST_TURN_S = 0.2;
+const SHORTEST_TURN_S = 0.03;
 const FLOW = 0.6;
 const DRAG = 0.01;
 const LOWEST = degrees(-125);
@@ -15,6 +17,19 @@ const HIGHEST = degrees(45);
 function eased(share: number, startSpeed: number, endSpeed: number): number {
     const left = 1 - share;
     return smoothstep(share) + startSpeed * share * left * left - endSpeed * share * share * left;
+}
+
+export interface Pace {
+    times: number[];
+    total: number;
+}
+
+type Span = [from: number, to: number];
+
+function spans({ times, total }: Pace): Span[] {
+    const ends = [...times];
+    for (let i = ends.length - 1; i >= 0; i--) ends[i] = Math.max(0, Math.min(ends[i], (ends[i + 1] ?? total + SHORTEST_TURN_S) - SHORTEST_TURN_S));
+    return ends.map((end, i) => [Math.max(ends[i - 1] ?? 0, end - LONGEST_TURN_S), end]);
 }
 
 export class Playback {
@@ -27,6 +42,9 @@ export class Playback {
     #speeds: [start: number, end: number] = [0, 0];
     #latitude = $state(0);
     #longitude = $state(0);
+    #spans: Span[] = $state.raw([]);
+    #total = $state(0);
+    #clock = $state(0);
     #arrival = 0;
     #lastFrame = 0;
 
@@ -46,6 +64,23 @@ export class Playback {
         return Math.floor(this.#at);
     }
 
+    get total() {
+        return this.#total;
+    }
+
+    get time() {
+        if (this.#placeAt(this.#clock) === this.#at) return this.#clock;
+        const [from, to] = this.#spans[this.move] ?? [this.#total, this.#total];
+        return from + (to - from) * (this.#at % 1);
+    }
+
+    #placeAt(time: number): number {
+        const next = this.#spans.findIndex(([, to]) => time < to);
+        if (next < 0) return this.#spans.length;
+        const [from, to] = this.#spans[next];
+        return next + Math.max(0, time - from) / (to - from);
+    }
+
     get pose(): Pose {
         const orbit = orbitBy(this.#latitude, this.#longitude);
         const share = eased(this.#at % 1, ...this.#speeds);
@@ -55,17 +90,22 @@ export class Playback {
         return { rotations: share ? turnPieces(rotations, part, share) : rotations, shape: turningShape(part, share), orbit };
     }
 
-    load(setup: string, alg: string) {
+    load(setup: string, alg: string, pace?: Pace) {
         const parts = algParts(alg);
         this.#parts = parts;
+        const paced = pace?.times.length === parts.length ? pace : null;
+        this.#spans = paced ? spans(paced) : [];
+        this.#total = paced?.total ?? 0;
         this.#states = [algParts(setup).reduce((state, part) => turnPieces(state, part), HOME)];
         for (const part of parts) this.#states.push(turnPieces(this.#states.at(-1)!, part));
         this.reset();
     }
 
     tick(now: number) {
-        let left = (Math.min(LONGEST_FRAME_MS, now - this.#lastFrame) * this.speed) / QUARTER_MS;
+        const passed = Math.min(LONGEST_FRAME_MS, now - this.#lastFrame) * this.speed;
         this.#lastFrame = now;
+        if (this.#playing && this.#total) return this.#keepPace(passed / 1000);
+        let left = passed / QUARTER_MS;
         while (left > 0 && this.#at !== this.#goal) {
             const direction = Math.sign(this.#goal - this.#at);
             const index = direction > 0 ? Math.floor(this.#at) : Math.ceil(this.#at) - 1;
@@ -79,6 +119,12 @@ export class Playback {
         if (this.#at !== this.#goal) return;
         this.#playing = false;
         this.#arrival = 0;
+    }
+
+    #keepPace(seconds: number) {
+        this.#clock = Math.min(this.#total, this.#clock + seconds);
+        this.#at = this.#placeAt(this.#clock);
+        if (this.#clock === this.#total) this.finish();
     }
 
     #setOff(direction: number, goesOn: boolean) {
@@ -96,7 +142,9 @@ export class Playback {
 
     toggle() {
         if (this.#playing) return this.#stopAt(this.#at);
-        if (this.atEnd) this.#at = 0;
+        if (this.atEnd) this.#restart();
+        this.#clock = this.time;
+        this.#speeds = [0, 0];
         this.#goal = this.#parts.length;
         this.#playing = !this.atEnd;
     }
@@ -118,9 +166,14 @@ export class Playback {
     }
 
     reset() {
-        this.#stopAt(0);
+        this.#restart();
         this.#latitude = 0;
         this.#longitude = 0;
+    }
+
+    #restart() {
+        this.#clock = 0;
+        this.#stopAt(0);
     }
 
     drag(across: number, down: number) {

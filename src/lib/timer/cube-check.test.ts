@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compare } from "./cube-check";
+import { compare, lastTurnLost } from "./cube-check";
 
 const made = (text: string) => text.split(" ").map((move, i) => ({ move, at: i * 200 }));
 const answer = (text: string, hold = "") => {
@@ -50,5 +50,13 @@ describe("the turns a smart cube made against those read from the video", () => 
 
     it("counts everything as missed when nothing was read", () => {
         expect(compare(made("R U F"), { found: false, sure: false })).toMatchObject({ steps: 3, off: 3 });
+    });
+
+    it("finds the one turn missing at the end of what the cube reported", () => {
+        const scrambled = "LLLBURLRFUDUURUFFUDBRBFRRFLDRDLDUDDRUUBFLLBDFBFFLBDBBR";
+        const undo = "F R2 B2 D F' L2 B U D2 R' B' U2 F2 U2 B2 D2 L2 F L2 F' R2";
+        expect(lastTurnLost(scrambled, made(undo))).toBeNull();
+        expect(lastTurnLost(scrambled, made(undo.slice(0, -3)))).toBe("R2");
+        expect(lastTurnLost(scrambled, made("F R2 B2 D"))).toBeNull();
     });
 });
