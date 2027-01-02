@@ -126,4 +126,34 @@ describe("scramble tracker", () => {
         expect(tracker.turn("F")).toEqual(false);
         expect(tracker.progress.finished).toBe(true);
     });
+
+    it("marks half of a double turn, turned either way", () => {
+        const hold = findHold("U", "F");
+        const tracker = new ScrambleTracker("R U2 F", hold);
+        play(tracker, "R U'", hold);
+        expect(tracker.progress).toMatchObject({ done: [true, false, false], half: [false, true, false], undo: [] });
+        play(tracker, "U'", hold);
+        expect(tracker.progress).toMatchObject({ done: [true, true, false], half: [false, false, false] });
+    });
+
+    it("notices a wrong first turn when it knows the usual hold", () => {
+        const hold = findHold("U", "F");
+        const tracker = new ScrambleTracker(SCRAMBLE, hold);
+        play(tracker, "F", hold);
+        expect(tracker.progress).toMatchObject({ hold, offTrack: true, undo: ["F'"] });
+        play(tracker, "F' R", hold);
+        expect(tracker.progress).toMatchObject({ hold, offTrack: false, undo: [] });
+    });
+
+    it("gives up the usual hold after three turns that fit another one", () => {
+        for (const hold of HOLDS) {
+            const tracker = new ScrambleTracker(SCRAMBLE, findHold("U", "F"));
+            play(tracker, "R2 L U'", hold);
+            expect(tracker.progress).toMatchObject({ hold, offTrack: false });
+            play(tracker, "F2 D B' R U2 L' F D2 B", hold);
+            expect(tracker.progress).toMatchObject({ hold, finished: true });
+            tracker.restart();
+            expect(tracker.progress.hold).toBe(findHold("U", "F"));
+        }
+    });
 });

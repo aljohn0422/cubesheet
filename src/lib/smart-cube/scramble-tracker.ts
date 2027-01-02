@@ -13,6 +13,7 @@ interface Candidate {
 export interface ScrambleProgress {
     hold: Hold | null;
     done: boolean[];
+    half: boolean[];
     started: boolean;
     finished: boolean;
     offTrack: boolean;
@@ -43,23 +44,27 @@ export class ScrambleTracker {
     #laterStarts: { tracker: ScrambleTracker; turns: number }[] = [];
     #tokens: string[];
     #candidates!: Candidate[];
+    #expected: Hold | null;
+    #trusting = false;
     #hold: Hold | null = null;
     #started = false;
     #best!: Candidate;
     #cost!: number;
 
-    constructor(scramble: string) {
+    constructor(scramble: string, expected: Hold | null = null) {
+        this.#expected = expected;
         this.#tokens = scramble.split(/\s+/).filter(Boolean);
         this.restart();
     }
 
     restart() {
         this.#laterStarts = [];
-        this.#hold = null;
+        this.#hold = this.#expected;
+        this.#trusting = this.#expected !== null;
         this.#started = false;
         const remaining = this.#tokens.map((token, i) => ({ ...parseMove(token), token: i }));
         this.#candidates = HOLDS.map((hold) => ({ hold, remaining }));
-        this.#best = this.#candidates[0];
+        this.#best = this.#candidates.find((c) => c.hold === this.#hold) ?? this.#candidates[0];
         this.#cost = cost(remaining);
     }
 
@@ -93,6 +98,7 @@ export class ScrambleTracker {
         this.#best = tracker.#best;
         this.#cost = tracker.#cost;
         this.#hold = tracker.#hold;
+        this.#trusting = false;
         this.#laterStarts = this.#laterStarts.slice(found + 1);
         return true;
     }
@@ -109,15 +115,31 @@ export class ScrambleTracker {
         this.#cost = Math.min(...this.#candidates.map((c) => cost(c.remaining)));
         const leaders = this.#candidates.filter((c) => cost(c.remaining) === this.#cost);
         const kept = leaders.find((c) => c.hold === this.#hold);
+        if (this.#trusting && !kept && !(leaders.length === 1 && this.#finishedBy(leaders[0]) >= this.#enough)) {
+            this.#best = this.#candidates.find((c) => c.hold === this.#hold)!;
+            return false;
+        }
+        if (!kept) this.#trusting = false;
         this.#best = kept ?? leaders[0];
         this.#hold = kept || leaders.length === 1 ? this.#best.hold : null;
         return this.#sureHold !== null && this.#cost < previousCost && !this.#isOff();
     }
 
     get #sureHold(): Hold | null {
-        const left = new Set(this.#best.remaining.map((step) => step.token));
-        const finished = this.#tokens.filter((_, i) => !left.has(i)).length;
-        return finished >= Math.min(SURE_AFTER, this.#tokens.length) ? this.#hold : null;
+        return this.#trusting || this.#finishedBy(this.#best) >= this.#enough ? this.#hold : null;
+    }
+
+    get #enough(): number {
+        return Math.min(SURE_AFTER, this.#tokens.length);
+    }
+
+    #finishedBy({ remaining }: Candidate): number {
+        const left = new Set(remaining.map((step) => step.token));
+        return this.#tokens.filter((_, i) => !left.has(i)).length;
+    }
+
+    #isHalf({ token, quarters }: Step): boolean {
+        return token !== null && this.#tokens[token].endsWith("2") && quarters !== 2;
     }
 
     #isFinished(): boolean {
@@ -145,9 +167,11 @@ export class ScrambleTracker {
 
     get progress(): ScrambleProgress {
         const left = new Set(this.#best.remaining.map((step) => step.token));
+        const halves = new Set(this.#best.remaining.filter((step) => this.#isHalf(step)).map((step) => step.token));
         return {
             hold: this.#sureHold,
             done: this.#tokens.map((_, i) => !left.has(i)),
+            half: this.#tokens.map((_, i) => halves.has(i)),
             started: this.#started,
             finished: this.#isFinished(),
             offTrack: this.#isOff(),
