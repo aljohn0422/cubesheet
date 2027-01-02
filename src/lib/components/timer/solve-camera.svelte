@@ -425,11 +425,18 @@
     .camera {
         position: absolute;
         right: clamp(20px, 4vw, 48px);
-        bottom: clamp(28px, 5vh, 56px);
+        bottom: calc(clamp(28px, 5vh, 56px) + var(--stats-height) + 16px);
         z-index: 2;
         width: clamp(160px, 20vw, 280px);
         font-size: 0.8125rem;
         color: var(--muted);
+    }
+    @media (max-width: 600px) {
+        .camera {
+            right: auto;
+            left: 20px;
+            bottom: calc(max(12px, env(safe-area-inset-bottom)) + 52px);
+        }
     }
     .view {
         position: relative;

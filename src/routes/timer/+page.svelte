@@ -215,6 +215,7 @@
     const awake = new ScreenAwake();
 
     let filming = $state(false);
+    let statsHeight = $state(0);
     let camera = $state<SolveCamera>();
     let reading = $state.raw<Reading>({ state: "idle" });
     onMount(() => {
@@ -651,6 +652,7 @@
     style:--digits-scale={theme.timeSize / 100}
     style:--characters={display.length}
     style:--scramble-end="{scrambleEnd}px"
+    style:--stats-height="{statsHeight}px"
     role="presentation"
     onselectstart={(e) => isTyping(e) || e.preventDefault()}
     oncontextmenu={(e) => isTyping(e) || e.preventDefault()}
@@ -748,7 +750,7 @@
         {#if !busy && shown && shown.id === store?.last?.id}<SolveMoves {reading} timeMs={shown.timeMs} scramble={shown.scramble} />{/if}
     {/if}
 
-    <div class="bottom">
+    <div class="bottom" bind:offsetHeight={statsHeight}>
         <StatGrid stats={store?.stats} />
     </div>
 
