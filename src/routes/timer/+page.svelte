@@ -603,7 +603,6 @@
         return () => wide.removeEventListener("change", changed);
     });
 
-    const strip = $derived({ ao5: formatResult(store?.stats.ao5 ?? null), ao12: formatResult(store?.stats.ao12 ?? null) });
 </script>
 
 <TimerApp />
@@ -753,10 +752,8 @@
         <StatGrid stats={store?.stats} />
     </div>
 
-    <button type="button" class="strip" onpointerdown={(e) => slideDown(e, "button")} aria-haspopup="dialog" aria-label="成績：ao5 {strip.ao5}，ao12 {strip.ao12}" onclick={openSheet} disabled={!store}>
-        <span><span class="strip-label">ao5</span> {strip.ao5}</span>
-        <span><span class="strip-label">ao12</span> {strip.ao12}</span>
-        <span class="muted"><ChevronUp class="size-4" aria-hidden="true" /></span>
+    <button type="button" class="strip" onpointerdown={(e) => slideDown(e, "button")} aria-haspopup="dialog" aria-label="打開成績" onclick={openSheet} disabled={!store}>
+        <ChevronUp class="size-5" aria-hidden="true" />
     </button>
 
     <dialog class="sheet" tabindex="-1" aria-label="成績" bind:this={sheet} style:translate={sheetDrop ? `0 ${sheetDrop}px` : null} use:closeOnOutsideClick oncancel={sheetCancelled} onclose={sheetClosed}>
@@ -843,7 +840,7 @@
 <style>
     .timer-page {
         --scramble-base: clamp(17px, 1.9vw, 24px);
-        --columns: 11;
+        --row: 11;
         --digits-base: clamp(72px, 12.5vw, 196px);
         --digits-limit: 28dvh;
         --digits: min(var(--digits-base) * var(--digits-scale), (100vw - 40px) / (var(--characters) * 0.66), var(--digits-limit));
@@ -989,7 +986,7 @@
         --widest: calc((100vw - 40px) / 29);
     }
 
-    [data-event="minx"][data-font="google"] {
+    [data-event="minx"][data-font="inter"] {
         --widest: calc((100vw - 40px) / 25.6);
     }
 
@@ -1028,13 +1025,9 @@
     }
 
     .cells {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, 2ch);
-        column-gap: 0.8ch;
-        width: calc(var(--columns) * 2.8ch - 0.75ch);
-        max-width: 100%;
-        text-align: left;
-        white-space: nowrap;
+        max-width: calc(var(--row) * 3ch - 1ch);
+        margin-inline: auto;
+        word-spacing: -0.06em;
     }
 
     .noted .turns {
@@ -1161,10 +1154,10 @@
     .digits {
         grid-area: 1 / 1;
         transition: opacity 0.15s;
-        font: 500 var(--digits) / 1 var(--mono);
+        font: 500 var(--digits) / 1 var(--times);
         font-variant-numeric: tabular-nums;
         margin-left: -0.06em;
-        letter-spacing: calc(-0.06em * var(--tight));
+        letter-spacing: calc(-0.06em * var(--times-tight));
         white-space: nowrap;
     }
 
@@ -1185,9 +1178,7 @@
     }
 
     .bottom {
-        width: 100%;
-        margin: auto auto 0;
-        padding-top: clamp(16px, 4vh, 40px);
+        margin: auto 0 0 auto;
     }
 
     .undo-note {
@@ -1218,12 +1209,12 @@
             --scramble-base: min(20px, (100vw - 41px) / 21.4);
         }
 
-        .timer-page[data-font="google"]:is([data-event="333"], [data-event="333oh"]) {
+        .timer-page[data-font="inter"]:is([data-event="333"], [data-event="333oh"]) {
             --scramble-base: min(20px, (100vw - 41px) / 18.2);
         }
 
         .enlarged {
-            --columns: 7;
+            --row: 7;
         }
 
         [data-event^="555"] {
@@ -1248,33 +1239,28 @@
         }
 
         .actions:not(.undo),
-        .bottom,
         .to-charts {
             display: none;
         }
 
-        .strip {
+        .bottom {
             position: absolute;
-            bottom: max(20px, env(safe-area-inset-bottom));
-            left: 50%;
-            z-index: 1;
-            display: inline-flex;
-            align-items: center;
-            gap: 20px;
-            min-height: 44px;
-            padding: 0 14px;
-            transform: translateX(-50%);
-            border-radius: 10px;
-            font: 500 1rem/1 var(--mono);
-            font-variant-numeric: tabular-nums;
-            letter-spacing: calc(-0.04em * var(--tight));
-            white-space: nowrap;
+            right: 20px;
+            bottom: calc(max(12px, env(safe-area-inset-bottom)) + 52px);
+            pointer-events: none;
         }
 
-        .strip-label {
-            margin-right: 4px;
-            font: 400 0.875rem/1 var(--ui);
-            letter-spacing: 0;
+        .strip {
+            position: absolute;
+            bottom: max(12px, env(safe-area-inset-bottom));
+            left: 50%;
+            z-index: 1;
+            display: grid;
+            place-content: center;
+            width: 64px;
+            height: 44px;
+            transform: translateX(-50%);
+            border-radius: 10px;
             color: var(--muted);
         }
 
@@ -1369,9 +1355,9 @@
 
         .picked-time,
         .figures {
-            font-family: var(--mono);
+            font-family: var(--times);
             font-variant-numeric: tabular-nums;
-            letter-spacing: calc(-0.05em * var(--tight));
+            letter-spacing: calc(-0.05em * var(--times-tight));
             white-space: nowrap;
         }
 
@@ -1379,7 +1365,7 @@
             font-size: 1.75rem;
             font-weight: 500;
             line-height: 2.5rem;
-            letter-spacing: calc(-0.06em * var(--tight));
+            letter-spacing: calc(-0.06em * var(--times-tight));
         }
 
         .picked-time.long {
@@ -1489,7 +1475,7 @@
 
     @media (min-width: 601px) and (max-height: 500px) {
         .timer-page {
-            --columns: 21;
+            --row: 21;
             --scramble-base: 15px;
             --least: 12px;
             --digits-base: 72px;

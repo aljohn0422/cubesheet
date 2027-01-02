@@ -536,9 +536,9 @@
 
     .hero-number {
         margin-left: -3px;
-        font: 500 3rem/3.25rem var(--mono);
+        font: 500 3rem/3.25rem var(--times);
         font-variant-numeric: tabular-nums;
-        letter-spacing: calc(-0.06em * var(--tight));
+        letter-spacing: calc(-0.06em * var(--times-tight));
     }
 
     .hero-number.long {
@@ -602,8 +602,8 @@
 
     text {
         fill: var(--muted);
-        font: 500 12px var(--mono);
-        letter-spacing: calc(-0.04em * var(--tight));
+        font: 500 12px var(--times);
+        letter-spacing: calc(-0.04em * var(--times-tight));
     }
 
     .word {
@@ -692,9 +692,9 @@
 
     dd {
         margin: 6px 0 0;
-        font: 500 1.25rem/1.625rem var(--mono);
+        font: 500 1.25rem/1.625rem var(--times);
         font-variant-numeric: tabular-nums;
-        letter-spacing: calc(-0.04em * var(--tight));
+        letter-spacing: calc(-0.04em * var(--times-tight));
         white-space: nowrap;
     }
 

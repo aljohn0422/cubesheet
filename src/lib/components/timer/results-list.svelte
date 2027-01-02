@@ -482,9 +482,9 @@
         position: relative;
         height: 44px;
         scroll-margin-top: 52px;
-        font: 500 1.0625rem/1.5rem var(--mono);
+        font: 500 1.0625rem/1.5rem var(--times);
         font-variant-numeric: tabular-nums;
-        letter-spacing: calc(-0.05em * var(--tight));
+        letter-spacing: calc(-0.05em * var(--times-tight));
         color: var(--muted);
     }
 
@@ -532,9 +532,9 @@
         display: flex;
         height: 36px;
         align-items: center;
-        font: 500 0.875rem/1 var(--mono);
+        font: 500 0.875rem/1 var(--times);
         font-variant-numeric: tabular-nums;
-        letter-spacing: calc(-0.05em * var(--tight));
+        letter-spacing: calc(-0.05em * var(--times-tight));
         white-space: nowrap;
         scroll-margin-block: 60px 24px;
     }
@@ -642,9 +642,9 @@
     }
 
     .detail-time {
-        font: 500 clamp(28px, 8.72vw, 34px) / 2.75rem var(--mono);
+        font: 500 clamp(28px, 8.72vw, 34px) / 2.75rem var(--times);
         font-variant-numeric: tabular-nums;
-        letter-spacing: calc(-0.06em * var(--tight));
+        letter-spacing: calc(-0.06em * var(--times-tight));
         white-space: nowrap;
     }
 
@@ -691,9 +691,9 @@
     }
 
     .averages b {
-        font: 500 0.8125rem/1.25rem var(--mono);
+        font: 500 0.8125rem/1.25rem var(--times);
         font-variant-numeric: tabular-nums;
-        letter-spacing: calc(-0.04em * var(--tight));
+        letter-spacing: calc(-0.04em * var(--times-tight));
         color: var(--ink);
     }
 
@@ -741,7 +741,7 @@
     .side .averages b {
         font-size: 1.0625rem;
         line-height: 1.5rem;
-        letter-spacing: calc(-0.05em * var(--tight));
+        letter-spacing: calc(-0.05em * var(--times-tight));
     }
 
     @media (hover: hover) and (pointer: fine) {

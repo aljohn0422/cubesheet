@@ -84,9 +84,9 @@
     }
 
     .time {
-        font: 500 clamp(28px, 8.72vw, 34px) / 2.75rem var(--mono);
+        font: 500 clamp(28px, 8.72vw, 34px) / 2.75rem var(--times);
         font-variant-numeric: tabular-nums;
-        letter-spacing: calc(-0.06em * var(--tight));
+        letter-spacing: calc(-0.06em * var(--times-tight));
         white-space: nowrap;
     }
 
@@ -95,9 +95,9 @@
         margin: 0 -10px;
         overflow-y: auto;
         overscroll-behavior: contain;
-        font: 500 0.9375rem/1.25rem var(--mono);
+        font: 500 0.9375rem/1.25rem var(--times);
         font-variant-numeric: tabular-nums;
-        letter-spacing: calc(-0.05em * var(--tight));
+        letter-spacing: calc(-0.05em * var(--times-tight));
     }
 
     li button {
@@ -128,6 +128,8 @@
     }
 
     .scramble {
+        font-family: var(--mono);
+        letter-spacing: calc(-0.05em * var(--tight));
         font-size: 0.75rem;
         text-wrap: balance;
         color: var(--muted);

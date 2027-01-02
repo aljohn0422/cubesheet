@@ -79,6 +79,12 @@ describe("sessionStats", () => {
         expect(stats.ao12).toBe(Math.round((14280 + 15430 + 15840 + 13990 + 14880 + 15230 + 15640 + 13850 + 15190 + 14960) / 10 / 10) * 10);
     });
 
+    it("reports the current and the best ao100 from the 100th solve on", () => {
+        const solves = [...Array.from({ length: 100 }, () => solve(10000)), ...Array.from({ length: 10 }, () => solve(20000))];
+        expect(sessionStats(solves.slice(0, 99))).toMatchObject({ ao100: null, bestAo100: null });
+        expect(sessionStats(solves)).toMatchObject({ ao100: 10560, bestAo100: { average: 10000, start: 0, end: 100 } });
+    });
+
     it("has no best when every solve is DNF", () => {
         expect(bestSingle(["DNF", "DNF"])).toBeNull();
         expect(sessionStats([]).ao5).toBeNull();
