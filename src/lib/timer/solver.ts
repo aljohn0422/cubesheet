@@ -1,6 +1,7 @@
 import type { FromEyes } from "./reader/eyes.worker";
 import type { ToKeep } from "./reader/keep.worker";
 
+export const VERSION = "0.9 · v1a";
 const SIDE = 720;
 const SHORTEST_GAP_MS = 20;
 
@@ -47,7 +48,7 @@ export function solutionText({ hold, solution = [], stages = [] }: Answer): stri
 
 export function verdict(answer: Answer): string {
     if (answer.same === false) return "和打亂對不上";
-    return answer.sure ? "" : "解法可能有錯";
+    return answer.sure || answer.same ? "" : "解法可能有錯";
 }
 
 export function readSize(width: number, height: number): [number, number] {

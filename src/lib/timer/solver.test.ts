@@ -42,6 +42,7 @@ describe("solve reader", () => {
         expect(verdict({ found: true, sure: true, same: true })).toBe("");
         expect(verdict({ found: true, sure: true, same: null })).toBe("");
         expect(verdict({ found: true, sure: true, same: false })).toContain("對不上");
-        expect(verdict({ found: true, sure: false, same: true })).toContain("可能有錯");
+        expect(verdict({ found: true, sure: false, same: true })).toBe("");
+        expect(verdict({ found: true, sure: false, same: null })).toContain("可能有錯");
     });
 });

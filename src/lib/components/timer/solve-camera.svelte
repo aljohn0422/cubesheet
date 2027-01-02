@@ -2,7 +2,7 @@
     import { onMount, untrack } from "svelte";
     import { clipFormat, clipName, clipRecord, IDLE_CLIP_MS, TAIL_MS, withoutIds } from "$lib/timer/recording";
     import type { Solve } from "$lib/timer/schema";
-    import { SolveReader, type ReaderState, type Reading } from "$lib/timer/solver";
+    import { SolveReader, VERSION, type ReaderState, type Reading } from "$lib/timer/solver";
 
     interface Props {
         busy: boolean;
@@ -285,6 +285,7 @@
             </select>
         {/if}
         {#if files.length}<button type="button" class="text" onclick={saveClip}>儲存影片</button>{/if}
+        <p class="version">{VERSION}</p>
     </div>
 </aside>
 
@@ -319,6 +320,9 @@
     p {
         margin: 0;
         font-variant-numeric: tabular-nums;
+    }
+    .version {
+        font-size: 0.75rem;
     }
     .trouble {
         color: var(--danger);
