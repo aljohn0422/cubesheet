@@ -1,4 +1,5 @@
 <script lang="ts">
+    import SolveTempo from "$lib/components/timer/solve-tempo.svelte";
     import { solutionText, stagesOf, verdict, type Reading } from "$lib/timer/solver";
 
     interface Props {
@@ -14,6 +15,7 @@
     const stages = $derived(answer && timeMs ? stagesOf(answer, timeMs) : []);
     const warning = $derived(answer ? verdict(answer) : "");
 
+    let active = $state<string | null>(null);
     let copied = $state(false);
 
     async function copy() {
@@ -32,11 +34,14 @@
     <section class="moves" aria-label="這次的解法" aria-live="polite">
         {#if answer}
             <p class="label">{count} 步{tps ? `，${tps} TPS` : ""}</p>
+            {#if stages.length && answer.times && timeMs}
+                <div class="chart"><SolveTempo {stages} times={answer.times} seconds={timeMs / 1000} bind:active /></div>
+            {/if}
             <button type="button" class="turns" title="點一下複製" aria-label="複製解法 {solutionText(answer)}" onclick={copy}>
                 {#if stages.length}
                     {#if answer.hold}<span class="stage"><span class="name">起手</span><span class="alg">{answer.hold}</span></span>{/if}
                     {#each stages as stage (stage.name)}
-                        <span class="stage">
+                        <span class="stage" class:dim={active !== null && active !== stage.name} role="presentation" onpointerenter={() => (active = stage.name)} onpointerleave={() => (active = null)}>
                             <span class="name">{stage.name}</span>
                             <span class="alg">{stage.turns.join(" ")}</span>
                             <span class="cost">{stage.turns.length} 步</span>
@@ -63,6 +68,7 @@
         bottom: clamp(28px, 5vh, 56px);
         z-index: 2;
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: 8px;
         width: clamp(190px, 28vw, 480px);
         color: var(--ink);
@@ -81,7 +87,13 @@
         align-items: baseline;
     }
     .stage + .stage {
-        margin-top: 4px;
+        padding-top: 4px;
+    }
+    .stage {
+        transition: opacity 0.15s;
+    }
+    .dim {
+        opacity: 0.35;
     }
     .name,
     .cost {
@@ -102,6 +114,11 @@
     }
     .warning {
         color: var(--danger);
+    }
+    @media (max-width: 600px) {
+        .chart {
+            display: none;
+        }
     }
     @media (max-width: 1100px) {
         .moves {
