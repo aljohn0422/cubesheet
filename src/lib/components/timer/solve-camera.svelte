@@ -46,10 +46,48 @@
     let folder = $state.raw<Folder | null>(null);
     const canPick = typeof window !== "undefined" && "showDirectoryPicker" in window;
 
+    const CAMERA_KEY = "cubesheet.timer.camera";
+
+    function usualCamera() {
+        try {
+            return localStorage.getItem(CAMERA_KEY);
+        } catch {
+            return null;
+        }
+    }
+
+    function keepCamera(id: string) {
+        const label = cameras.find((camera) => camera.deviceId === id)?.label;
+        try {
+            if (label) localStorage.setItem(CAMERA_KEY, label);
+        } catch {
+            return;
+        }
+    }
+
+    function renewReader() {
+        reader?.close();
+        if (reading.state === "watching" || reading.state === "working") reading = { state: "failed" };
+        readerState = "warming";
+        behind = false;
+        reader = new SolveReader(readerTurned, read);
+    }
+
+    async function listCameras() {
+        cameras = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput" && d.deviceId);
+    }
+
+    let opening = 0;
     async function open(deviceId?: string) {
+        const turn = ++opening;
         close();
+        renewReader();
         trouble = "";
         try {
+            if (!deviceId) {
+                await listCameras();
+                deviceId = cameras.find((camera) => camera.label && camera.label === usualCamera())?.deviceId;
+            }
             const asked = await navigator.mediaDevices.getUserMedia({
                 audio: false,
                 video: {
@@ -59,9 +97,10 @@
                     frameRate: { ideal: 60 },
                 },
             });
-            if (closed) return asked.getTracks().forEach((track) => track.stop());
+            if (closed || turn !== opening) return asked.getTracks().forEach((track) => track.stop());
             stream = asked;
         } catch (error) {
+            if (closed || turn !== opening) return;
             trouble = error instanceof DOMException && error.name === "NotAllowedError" ? "沒有鏡頭的使用權限" : "鏡頭打不開";
             return;
         }
@@ -71,7 +110,8 @@
         track.addEventListener("ended", () => {
             if (stream?.getVideoTracks()[0] === track) trouble = "鏡頭中斷了";
         });
-        cameras = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput");
+        await listCameras();
+        if (closed || turn !== opening) return;
         if (view) {
             view.srcObject = stream;
             watch(view);
@@ -222,12 +262,13 @@
     function changeCamera(e: Event) {
         const select = e.currentTarget as HTMLSelectElement;
         select.blur();
+        keepCamera(select.value);
         open(select.value);
     }
 
     onMount(() => {
         open();
-        reader = new SolveReader(readerTurned, read);
+        navigator.mediaDevices?.addEventListener("devicechange", listCameras);
         const idle = setInterval(() => {
             if (busy || !clip || clip.done || performance.now() - clip.startedAt < IDLE_CLIP_MS) return;
             discard(clip);
@@ -236,6 +277,7 @@
         return () => {
             closed = true;
             clearInterval(idle);
+            navigator.mediaDevices?.removeEventListener("devicechange", listCameras);
             watching++;
             reader?.close();
             close();
