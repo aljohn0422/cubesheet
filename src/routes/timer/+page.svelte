@@ -591,7 +591,6 @@
         return () => wide.removeEventListener("change", changed);
     });
 
-    const strip = $derived({ ao5: formatResult(store?.stats.ao5 ?? null), ao12: formatResult(store?.stats.ao12 ?? null) });
 </script>
 
 <TimerApp />
@@ -736,10 +735,8 @@
         <StatGrid stats={store?.stats} />
     </div>
 
-    <button type="button" class="strip" onpointerdown={(e) => slideDown(e, "button")} aria-haspopup="dialog" aria-label="成績：ao5 {strip.ao5}，ao12 {strip.ao12}" onclick={openSheet} disabled={!store}>
-        <span><span class="strip-label">ao5</span> {strip.ao5}</span>
-        <span><span class="strip-label">ao12</span> {strip.ao12}</span>
-        <span class="muted"><ChevronUp class="size-4" aria-hidden="true" /></span>
+    <button type="button" class="strip" onpointerdown={(e) => slideDown(e, "button")} aria-haspopup="dialog" aria-label="打開成績" onclick={openSheet} disabled={!store}>
+        <ChevronUp class="size-5" aria-hidden="true" />
     </button>
 
     <dialog class="sheet" tabindex="-1" aria-label="成績" bind:this={sheet} style:translate={sheetDrop ? `0 ${sheetDrop}px` : null} use:closeOnOutsideClick oncancel={sheetCancelled} onclose={sheetClosed}>
@@ -1168,9 +1165,7 @@
     }
 
     .bottom {
-        width: 100%;
-        margin: auto auto 0;
-        padding-top: clamp(16px, 4vh, 40px);
+        margin: auto 0 0 auto;
     }
 
     .undo-note {
@@ -1231,33 +1226,28 @@
         }
 
         .actions:not(.undo),
-        .bottom,
         .to-charts {
             display: none;
         }
 
-        .strip {
+        .bottom {
             position: absolute;
-            bottom: max(20px, env(safe-area-inset-bottom));
-            left: 50%;
-            z-index: 1;
-            display: inline-flex;
-            align-items: center;
-            gap: 20px;
-            min-height: 44px;
-            padding: 0 14px;
-            transform: translateX(-50%);
-            border-radius: 10px;
-            font: 500 1rem/1 var(--mono);
-            font-variant-numeric: tabular-nums;
-            letter-spacing: calc(-0.04em * var(--tight));
-            white-space: nowrap;
+            right: 20px;
+            bottom: calc(max(12px, env(safe-area-inset-bottom)) + 52px);
+            pointer-events: none;
         }
 
-        .strip-label {
-            margin-right: 4px;
-            font: 400 0.875rem/1 var(--ui);
-            letter-spacing: 0;
+        .strip {
+            position: absolute;
+            bottom: max(12px, env(safe-area-inset-bottom));
+            left: 50%;
+            z-index: 1;
+            display: grid;
+            place-content: center;
+            width: 64px;
+            height: 44px;
+            transform: translateX(-50%);
+            border-radius: 10px;
             color: var(--muted);
         }
 
