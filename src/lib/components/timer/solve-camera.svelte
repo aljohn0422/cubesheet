@@ -95,11 +95,11 @@
         const turn = ++watching;
         const seen: VideoFrameRequestCallback = (now, frame) => {
             if (turn !== watching) return;
+            video.requestVideoFrameCallback(seen);
             const at = frame.captureTime ?? now;
             clip?.frames.push(at);
             reader?.picture(at, video);
             behind = reader?.behind ?? false;
-            video.requestVideoFrameCallback(seen);
         };
         video.requestVideoFrameCallback?.(seen);
     }

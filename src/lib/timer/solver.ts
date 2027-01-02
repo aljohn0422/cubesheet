@@ -9,6 +9,8 @@ export interface Answer {
     sure: boolean;
     hold?: string;
     solution?: string[];
+    times?: number[];
+    stages?: [string, number][];
     same?: boolean | null;
 }
 
@@ -21,8 +23,26 @@ export function heard(said: Said, solve: number): Reading | null {
     return said.type === "answer" && said.found ? { state: "done", answer: said as Answer } : { state: "failed" };
 }
 
-export function solutionText(answer: Answer): string {
-    return [answer.hold, ...(answer.solution ?? [])].filter(Boolean).join(" ");
+export interface Stage {
+    name: string;
+    turns: string[];
+    seconds: number;
+}
+
+export function stagesOf({ solution = [], times = [], stages = [] }: Answer, timeMs: number): Stage[] {
+    const total = timeMs / 1000;
+    const until = stages.map(([, end], i) => (i === stages.length - 1 ? total : Math.min(times[end - 1] ?? total, total)));
+    return stages.map(([name, end], i) => ({
+        name,
+        turns: solution.slice(stages[i - 1]?.[1] ?? 0, end),
+        seconds: until[i] - (until[i - 1] ?? 0),
+    }));
+}
+
+export function solutionText({ hold, solution = [], stages = [] }: Answer): string {
+    if (!stages.length) return [hold, ...solution].filter(Boolean).join(" ");
+    const lines = stages.map(([name, end], i) => `${solution.slice(stages[i - 1]?.[1] ?? 0, end).join(" ")} // ${name}`);
+    return [hold && `${hold} // inspection`, ...lines].filter(Boolean).join("\n");
 }
 
 export function verdict(answer: Answer): string {

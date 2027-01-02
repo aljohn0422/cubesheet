@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { solutionText, verdict, type Reading } from "$lib/timer/solver";
+    import { solutionText, stagesOf, verdict, type Reading } from "$lib/timer/solver";
 
     interface Props {
         reading: Reading;
@@ -11,6 +11,7 @@
     const answer = $derived(reading.state === "done" ? reading.answer : null);
     const count = $derived(answer?.solution?.length ?? 0);
     const tps = $derived(timeMs ? (count / (timeMs / 1000)).toFixed(1) : null);
+    const stages = $derived(answer && timeMs ? stagesOf(answer, timeMs) : []);
     const warning = $derived(answer ? verdict(answer) : "");
 
     let copied = $state(false);
@@ -31,7 +32,21 @@
     <section class="moves" aria-label="這次的解法" aria-live="polite">
         {#if answer}
             <p class="label">{count} 步{tps ? `，${tps} TPS` : ""}</p>
-            <button type="button" class="turns" title="點一下複製" aria-label="複製解法 {solutionText(answer)}" onclick={copy}>{solutionText(answer)}</button>
+            <button type="button" class="turns" title="點一下複製" aria-label="複製解法 {solutionText(answer)}" onclick={copy}>
+                {#if stages.length}
+                    {#if answer.hold}<span class="stage"><span class="name">起手</span><span class="alg">{answer.hold}</span></span>{/if}
+                    {#each stages as stage (stage.name)}
+                        <span class="stage">
+                            <span class="name">{stage.name}</span>
+                            <span class="alg">{stage.turns.join(" ")}</span>
+                            <span class="cost">{stage.turns.length} 步</span>
+                            <span class="cost">{stage.seconds.toFixed(2)}</span>
+                        </span>
+                    {/each}
+                {:else}
+                    {solutionText(answer)}
+                {/if}
+            </button>
             {#if copied}<p class="label">已複製</p>{:else if warning}<p class="label warning">{warning}</p>{/if}
         {:else if reading.state === "working"}
             <p class="label">正在算解法</p>
@@ -49,7 +64,7 @@
         z-index: 2;
         display: grid;
         gap: 8px;
-        width: clamp(200px, 25vw, 400px);
+        width: clamp(190px, 28vw, 480px);
         color: var(--ink);
         transition: opacity 0.2s;
     }
@@ -59,6 +74,26 @@
         letter-spacing: calc(-0.03em * var(--tight));
         overflow-wrap: break-word;
     }
+    .stage {
+        display: grid;
+        grid-template-columns: 3.5rem minmax(0, 1fr) 2.25rem 2.25rem;
+        column-gap: 8px;
+        align-items: baseline;
+    }
+    .stage + .stage {
+        margin-top: 4px;
+    }
+    .name,
+    .cost {
+        font: 400 0.875rem/1.25rem var(--ui);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0;
+        color: var(--muted);
+    }
+    .cost {
+        text-align: right;
+        white-space: nowrap;
+    }
     .label {
         margin: 0;
         font: 400 0.9375rem/1.25rem var(--ui);
@@ -67,5 +102,16 @@
     }
     .warning {
         color: var(--danger);
+    }
+    @media (max-width: 1100px) {
+        .moves {
+            width: clamp(190px, 24vw, 264px);
+        }
+        .stage {
+            grid-template-columns: minmax(0, 1fr) auto 2.25rem;
+        }
+        .alg {
+            grid-area: 2 / 1 / 3 / -1;
+        }
     }
 </style>

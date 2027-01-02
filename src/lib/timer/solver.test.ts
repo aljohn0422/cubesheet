@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { heard, readSize, solutionText, verdict } from "./solver";
+import { heard, readSize, solutionText, stagesOf, verdict } from "./solver";
 
 describe("solve reader", () => {
     it("reads what comes back", () => {
@@ -21,6 +21,21 @@ describe("solve reader", () => {
     it("writes the turns after how the cube is held", () => {
         expect(solutionText({ found: true, sure: true, hold: "x' y", solution: ["F", "L'"] })).toBe("x' y F L'");
         expect(solutionText({ found: true, sure: true, hold: "", solution: ["F"] })).toBe("F");
+    });
+
+    const staged = { found: true, sure: true, hold: "x'", solution: ["F", "D", "U", "R", "U'"], times: [0.3, 0.9, 1.5, 2, 3.1] };
+
+    it("writes each stage on its own line", () => {
+        expect(solutionText({ ...staged, stages: [["Cross", 2], ["PLL", 5]] })).toBe("x' // inspection\nF D // Cross\nU R U' // PLL");
+    });
+
+    it("gives the stages the whole time between them", () => {
+        const [cross, oll, pll] = stagesOf({ ...staged, stages: [["Cross", 2], ["OLL", 4], ["PLL", 5]] }, 3000);
+        expect(cross).toEqual({ name: "Cross", turns: ["F", "D"], seconds: 0.9 });
+        expect(oll.turns).toEqual(["U", "R"]);
+        expect(oll.seconds).toBeCloseTo(1.1);
+        expect(pll.seconds).toBeCloseTo(1);
+        expect(stagesOf(staged, 3000)).toEqual([]);
     });
 
     it("warns when the scramble differs or the answer is not sure", () => {
