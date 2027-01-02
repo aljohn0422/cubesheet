@@ -12,15 +12,15 @@ export function crc32(bytes: Uint8Array): number {
 const UTF8_NAMES = 0x800;
 
 function fields(...parts: [size: 2 | 4, value: number][]): Uint8Array<ArrayBuffer> {
-    const buffer = new ArrayBuffer(parts.reduce((sum, [size]) => sum + size, 0));
-    const view = new DataView(buffer);
+    const bytes = new Uint8Array(parts.reduce((sum, [size]) => sum + size, 0));
+    const view = new DataView(bytes.buffer);
     let at = 0;
     for (const [size, value] of parts) {
         if (size === 2) view.setUint16(at, value, true);
         else view.setUint32(at, value, true);
         at += size;
     }
-    return new Uint8Array(buffer);
+    return bytes;
 }
 
 function dosTime(date: Date): [time: number, day: number] {
