@@ -2,7 +2,7 @@ import { parseMove, signedQuarters } from "$lib/cube/moves";
 import type { FromEyes } from "./reader/eyes.worker";
 import type { ToKeep } from "./reader/keep.worker";
 
-export const VERSION = "0.21 · v1a";
+export const VERSION = "0.22 · v1a";
 const SIDE = 720;
 const SHORTEST_GAP_MS = 20;
 const RESTING_GAP_MS = 150;
