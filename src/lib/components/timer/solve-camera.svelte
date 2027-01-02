@@ -33,6 +33,7 @@
     let stream: MediaStream | null = null;
     let clip: Clip | null = null;
     let tail: ReturnType<typeof setTimeout> | undefined;
+    let dark: ReturnType<typeof setTimeout> | undefined;
     let closed = false;
     let reader: SolveReader | null = null;
     let readerState = $state<ReaderState>("warming");
@@ -77,11 +78,15 @@
         cameras = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput" && d.deviceId);
     }
 
+    const SHAPES = [{ width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } }, { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, {}];
+    const NO_PICTURE_MS = 4000;
+
     let opening = 0;
-    async function open(deviceId?: string) {
+    async function open(deviceId?: string, shape = 0) {
         const turn = ++opening;
+        clearTimeout(dark);
         close();
-        renewReader();
+        if (!shape) renewReader();
         trouble = "";
         try {
             if (!deviceId) {
@@ -92,9 +97,7 @@
                 audio: false,
                 video: {
                     ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: "user" }),
-                    width: { ideal: 1920 },
-                    height: { ideal: 1080 },
-                    frameRate: { ideal: 60 },
+                    ...SHAPES[shape],
                 },
             });
             if (closed || turn !== opening) return asked.getTracks().forEach((track) => track.stop());
@@ -117,10 +120,16 @@
             watch(view);
         }
         begin();
+        dark = setTimeout(() => {
+            if (turn !== opening || !view || view.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) return;
+            if (shape + 1 < SHAPES.length) open(id, shape + 1);
+            else trouble = "鏡頭沒有傳來畫面";
+        }, NO_PICTURE_MS);
     }
 
     function close() {
         clearTimeout(tail);
+        clearTimeout(dark);
         if (clip?.done) cut(false);
         else if (clip) discard(clip);
         clip = null;
@@ -213,7 +222,7 @@
     const stopping = () => clip?.done !== undefined && performance.now() - clip.done.stopAt < 100;
 
     async function save(old: Clip, camera: Record<string, unknown>) {
-        if (!old.done) return;
+        if (!old.done || !old.parts.some((part) => part.size)) return;
         const type = old.recorder.mimeType.split(";")[0];
         const name = clipName(old.done.solve.createdAt);
         const video = `${name}.${type === "video/mp4" ? "mp4" : "webm"}`;
