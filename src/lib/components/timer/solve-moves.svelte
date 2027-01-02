@@ -1,28 +1,34 @@
 <script lang="ts">
     import MoveCount from "$lib/components/move-count.svelte";
+    import SolveReplay from "$lib/components/timer/solve-replay.svelte";
     import SolveTempo from "$lib/components/timer/solve-tempo.svelte";
-    import { solutionText, stagesOf, verdict, type Reading } from "$lib/timer/solver";
+    import { solutionText, stagesOf, startOf, verdict, type Reading } from "$lib/timer/solver";
 
     interface Props {
         reading: Reading;
         timeMs: number | null;
+        scramble: string;
     }
 
-    let { reading, timeMs }: Props = $props();
+    let { reading, timeMs, scramble }: Props = $props();
 
     const answer = $derived(reading.state === "done" ? reading.answer : null);
     const count = $derived(answer?.solution?.length ?? 0);
     const tps = $derived(timeMs ? (count / (timeMs / 1000)).toFixed(1) : null);
     const stages = $derived(answer && timeMs ? stagesOf(answer, timeMs) : []);
+    const start = $derived(answer ? startOf(answer, scramble) : "");
+    const text = $derived(answer ? solutionText(answer, start) : "");
+    const whole = $derived(stages.length ? stages : [{ name: "解法", turns: answer?.solution ?? [], seconds: 0 }]);
     const warning = $derived(answer ? verdict(answer) : "");
 
     let active = $state<string | null>(null);
+    let replaying = $state(false);
     let copied = $state(false);
 
     async function copy() {
         if (!answer) return;
         try {
-            await navigator.clipboard.writeText(solutionText(answer));
+            await navigator.clipboard.writeText(text);
             copied = true;
             setTimeout(() => (copied = false), 1500);
         } catch {
@@ -34,12 +40,13 @@
 {#if reading.state === "working" || reading.state === "failed" || answer}
     <section class="moves" aria-label="這次的解法" aria-live="polite">
         {#if answer}
-            <p class="label"><MoveCount moves={count} />{tps ? ` ${tps} TPS` : ""}</p>
+            <p class="label"><MoveCount moves={count} />{tps ? ` ${tps} TPS` : ""}<button type="button" class="replay" onclick={() => (replaying = true)}>播放</button></p>
             {#if stages.length && answer.times && timeMs}
                 <div class="chart"><SolveTempo {stages} times={answer.times} seconds={timeMs / 1000} bind:active /></div>
             {/if}
-            <button type="button" class="turns" aria-label="複製解法 {solutionText(answer)}" onclick={copy}>
+            <button type="button" class="turns" aria-label="複製解法 {text}" onclick={copy}>
                 {#if stages.length}
+                    <span class="stage"><span class="name">打亂</span><span class="alg wide" class:warning={answer.same === false}>{start}</span></span>
                     {#if answer.hold}<span class="stage"><span class="name">起手</span><span class="alg">{answer.hold}</span></span>{/if}
                     {#each stages as stage (stage.name)}
                         <span class="stage" class:dim={active !== null && active !== stage.name} role="presentation" onpointerenter={() => (active = stage.name)} onpointerleave={() => (active = null)}>
@@ -50,10 +57,11 @@
                         </span>
                     {/each}
                 {:else}
-                    {solutionText(answer)}
+                    {text}
                 {/if}
             </button>
             {#if copied}<p class="label">已複製</p>{:else if warning}<p class="label warning">{warning}</p>{/if}
+            {#if replaying}<SolveReplay scramble={start} hold={answer.hold ?? ""} stages={whole} onclose={() => (replaying = false)} />{/if}
         {:else if reading.state === "working"}
             <p class="label">正在算解法</p>
         {:else}
@@ -92,6 +100,16 @@
     }
     .stage {
         transition: opacity 0.15s;
+    }
+    .wide {
+        grid-column: 2 / -1;
+    }
+    .replay {
+        margin-left: 12px;
+        min-height: 32px;
+        color: var(--ink);
+        text-decoration: underline;
+        text-underline-offset: 4px;
     }
     .dim {
         opacity: 0.35;

@@ -740,7 +740,7 @@
 
     {#if filming}
         <SolveCamera bind:this={camera} {busy} bind:reading />
-        {#if !busy && shown && shown.id === store?.last?.id}<SolveMoves {reading} timeMs={shown.timeMs} />{/if}
+        {#if !busy && shown && shown.id === store?.last?.id}<SolveMoves {reading} timeMs={shown.timeMs} scramble={shown.scramble} />{/if}
     {/if}
 
     <div class="bottom">

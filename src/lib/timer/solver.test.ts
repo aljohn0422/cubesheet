@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { heard, readSize, solutionText, stagesOf, verdict } from "./solver";
+import { heard, readSize, solutionText, stagesOf, startOf, verdict } from "./solver";
 
 describe("solve reader", () => {
     it("reads what comes back", () => {
@@ -27,6 +27,16 @@ describe("solve reader", () => {
 
     it("writes each stage on its own line", () => {
         expect(solutionText({ ...staged, stages: [["Cross", 2], ["PLL", 5]] })).toBe("x' // inspection\nF D // Cross\nU R U' // PLL");
+    });
+
+    it("starts the text with the scramble", () => {
+        expect(solutionText({ found: true, sure: true, solution: ["F"] }, "R U")).toBe("R U\nF");
+        expect(solutionText({ ...staged, stages: [["Cross", 5]] }, "R U")).toBe("R U\nx' // inspection\nF D U R U' // Cross");
+    });
+
+    it("starts from what was seen when that is not the scramble given", () => {
+        expect(startOf({ found: true, sure: true, same: true, scramble: "R R" }, "R2")).toBe("R2");
+        expect(startOf({ found: true, sure: true, same: false, scramble: "U R R' U L L L" }, "R2")).toBe("U2 L'");
     });
 
     it("gives the stages the whole time between them", () => {

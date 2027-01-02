@@ -1,7 +1,8 @@
+import { parseMove, signedQuarters } from "$lib/cube/moves";
 import type { FromEyes } from "./reader/eyes.worker";
 import type { ToKeep } from "./reader/keep.worker";
 
-export const VERSION = "0.10 · v1a";
+export const VERSION = "0.11 · v1a";
 const SIDE = 720;
 const SHORTEST_GAP_MS = 20;
 
@@ -12,6 +13,7 @@ export interface Answer {
     solution?: string[];
     times?: number[];
     stages?: [string, number][];
+    scramble?: string;
     same?: boolean | null;
 }
 
@@ -40,10 +42,26 @@ export function stagesOf({ solution = [], times = [], stages = [] }: Answer, tim
     }));
 }
 
-export function solutionText({ hold, solution = [], stages = [] }: Answer): string {
-    if (!stages.length) return [hold, ...solution].filter(Boolean).join(" ");
+export function startOf({ scramble = "", same }: Answer, given: string): string {
+    return same === false ? shortened(scramble) : given;
+}
+
+function shortened(scramble: string): string {
+    const turns: { face: string; quarters: number }[] = [];
+    for (const word of scramble.split(" ").filter(Boolean)) {
+        const { face, quarters } = parseMove(word);
+        const last = turns.at(-1);
+        if (last?.face !== face) turns.push({ face, quarters });
+        else if (signedQuarters(last.quarters + quarters)) last.quarters = signedQuarters(last.quarters + quarters);
+        else turns.pop();
+    }
+    return turns.map(({ face, quarters }) => face + (quarters === 2 ? "2" : quarters < 0 ? "'" : "")).join(" ");
+}
+
+export function solutionText({ hold, solution = [], stages = [] }: Answer, scramble = ""): string {
+    if (!stages.length) return [scramble, [hold, ...solution].filter(Boolean).join(" ")].filter(Boolean).join("\n");
     const lines = stages.map(([name, end], i) => `${solution.slice(stages[i - 1]?.[1] ?? 0, end).join(" ")} // ${name}`);
-    return [hold && `${hold} // inspection`, ...lines].filter(Boolean).join("\n");
+    return [scramble, hold && `${hold} // inspection`, ...lines].filter(Boolean).join("\n");
 }
 
 export function verdict(answer: Answer): string {
