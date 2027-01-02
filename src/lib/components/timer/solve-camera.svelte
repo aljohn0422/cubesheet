@@ -23,10 +23,10 @@
     let { busy, reading = $bindable() }: Props = $props();
 
     const READER_TEXT: Record<ReaderState, string> = {
-        warming: "辨識準備中，第一次要下載一些檔案",
-        ready: "辨識好了，可以開始",
-        slow: "這個瀏覽器不能用顯示卡，辨識會很慢",
-        broken: "這個瀏覽器跑不動辨識",
+        warming: "準備中",
+        ready: "",
+        slow: "辨識會很慢",
+        broken: "這個瀏覽器不能辨識",
     };
 
     let view = $state<HTMLVideoElement>();
@@ -37,11 +37,10 @@
     let reader: SolveReader | null = null;
     let readerState = $state<ReaderState>("warming");
     let behind = $state(false);
+    const status = $derived(behind ? "電腦跑不動" : READER_TEXT[readerState]);
 
     let trouble = $state("");
     let saveTrouble = $state("");
-    let size = $state("");
-    let saved = $state(0);
     let cameras = $state.raw<MediaDeviceInfo[]>([]);
     let chosen = $state("");
     let folder = $state.raw<Folder | null>(null);
@@ -67,8 +66,7 @@
             return;
         }
         const track = stream.getVideoTracks()[0];
-        const { width, height, frameRate, deviceId: id } = track.getSettings();
-        size = `${width}×${height}，${Math.round(frameRate ?? 0)} fps`;
+        const { deviceId: id } = track.getSettings();
         chosen = id ?? "";
         track.addEventListener("ended", () => {
             if (stream?.getVideoTracks()[0] === track) trouble = "鏡頭中斷了";
@@ -190,7 +188,6 @@
             [`${name}.json`, new Blob([JSON.stringify(record)], { type: "application/json" })],
         ];
         for (const [file, blob] of files) await keep(file, blob);
-        saved++;
     }
 
     async function keep(name: string, blob: Blob) {
@@ -253,15 +250,14 @@
         <p class="trouble" role="alert">{trouble}<button type="button" class="text" onclick={() => open()}>再試一次</button></p>
     {/if}
     <div class="below" inert={busy}>
-        <p>{size ? `${size}，已錄 ${saved} 把` : "等待鏡頭"}</p>
-        <p>{behind ? "電腦忙不過來，少看了幾張畫面" : READER_TEXT[readerState]}</p>
+        {#if status}<p>{status}</p>{/if}
         {#if cameras.length > 1}
             <select aria-label="選鏡頭" value={chosen} onchange={changeCamera}>
                 {#each cameras as camera (camera.deviceId)}<option value={camera.deviceId}>{camera.label}</option>{/each}
             </select>
         {/if}
         {#if canPick}
-            <button type="button" class="text" onclick={pickFolder}>{folder ? `存到 ${folder.name}` : "選存檔資料夾"}</button>
+            <button type="button" class="text" onclick={pickFolder}>{folder ? folder.name : "存檔資料夾"}</button>
         {/if}
         {#if saveTrouble}<p class="trouble" role="alert">{saveTrouble}</p>{/if}
     </div>

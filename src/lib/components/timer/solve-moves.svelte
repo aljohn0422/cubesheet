@@ -37,7 +37,7 @@
             {#if stages.length && answer.times && timeMs}
                 <div class="chart"><SolveTempo {stages} times={answer.times} seconds={timeMs / 1000} bind:active /></div>
             {/if}
-            <button type="button" class="turns" title="點一下複製" aria-label="複製解法 {solutionText(answer)}" onclick={copy}>
+            <button type="button" class="turns" aria-label="複製解法 {solutionText(answer)}" onclick={copy}>
                 {#if stages.length}
                     {#if answer.hold}<span class="stage"><span class="name">起手</span><span class="alg">{answer.hold}</span></span>{/if}
                     {#each stages as stage (stage.name)}

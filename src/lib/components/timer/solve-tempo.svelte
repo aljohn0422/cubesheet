@@ -105,11 +105,11 @@
         {#if reading}
             <line class="cursor" x1={x(reading.at)} x2={x(reading.at)} y1={TOP - 4} y2={base + TICKS} />
         {:else}
-            <text class="peak" x={peakAnchor === "end" ? width : peakAnchor === "start" ? 0 : peakX} y="11" text-anchor={peakAnchor}>最快 {curve.peak.speed.toFixed(1)} TPS</text>
+            <text class="peak" x={peakAnchor === "end" ? width : peakAnchor === "start" ? 0 : peakX} y="11" text-anchor={peakAnchor}>{curve.peak.speed.toFixed(1)} TPS</text>
         {/if}
     </svg>
     {#if reading}
-        <p style:left="{x(reading.at)}px" style:translate="{-(x(reading.at) / width) * 100}% 0"><b>{reading.turn}</b> {reading.at.toFixed(2)} 秒，{reading.stage}</p>
+        <p style:left="{x(reading.at)}px" style:translate="{-(x(reading.at) / width) * 100}% 0"><b>{reading.turn}</b> {reading.at.toFixed(2)}</p>
     {/if}
 </div>
 

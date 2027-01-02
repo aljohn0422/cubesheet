@@ -46,8 +46,8 @@ export function solutionText({ hold, solution = [], stages = [] }: Answer): stri
 }
 
 export function verdict(answer: Answer): string {
-    if (answer.same === false) return "和這次的打亂對不上，解法可能有錯";
-    return answer.sure ? "" : "不太確定，解法可能有錯";
+    if (answer.same === false) return "和打亂對不上";
+    return answer.sure ? "" : "解法可能有錯";
 }
 
 export function readSize(width: number, height: number): [number, number] {
