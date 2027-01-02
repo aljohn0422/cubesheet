@@ -12,7 +12,7 @@ function following(scramble = SCRAMBLE) {
     return follower;
 }
 
-const states = (follower: ScrambleFollower) => follower.marks.map(({ state, undo }) => undo ?? state);
+const states = (follower: ScrambleFollower) => follower.marks?.turns.map(({ state, undo }) => undo ?? state);
 
 describe("scramble marks", () => {
     beforeEach(() => {
@@ -22,11 +22,13 @@ describe("scramble marks", () => {
             setItem: (k: string, v: string) => void values.set(k, v),
         });
         smartCube.status = "connected";
+        smartCube.facelets = SOLVED;
     });
 
     it("marks turns as they are made, and a wrong one with its way back", () => {
         const follower = following();
-        expect(states(follower)).toEqual([]);
+        expect(follower.marks).toMatchObject({ at: 0 });
+        expect(new Set(states(follower))).toEqual(new Set([""]));
         follower.turned(["R"], SOLVED, MIXED);
         follower.turned(["U"], MIXED, MIXED);
         expect(states(follower)).toEqual(["done", "half", "", "", "", ""]);
@@ -36,25 +38,28 @@ describe("scramble marks", () => {
         expect(states(follower)).toEqual(["done", "done", "F'", "", "", ""]);
         follower.turned(["F'", "F'", "D", "L", "B", "B"], MIXED, MIXED);
         expect(new Set(states(follower))).toEqual(new Set(["done"]));
+        expect(follower.marks).toMatchObject({ at: -1 });
     });
 
     it("clears the marks once the cube is solved, and without a cube", () => {
         const follower = following();
         follower.turned(["R"], SOLVED, MIXED);
         follower.turned(["R'"], MIXED, SOLVED);
-        expect(states(follower)).toEqual([]);
+        expect(new Set(states(follower))).toEqual(new Set([""]));
         follower.turned(["R"], SOLVED, MIXED);
         smartCube.status = "idle";
-        expect(states(follower)).toEqual([]);
+        expect(follower.marks).toBeNull();
     });
 
     it("shows nothing for a cube that is turned without the scramble", () => {
         const follower = following();
         follower.turned(["L", "D", "L", "D", "L", "D"], SOLVED, MIXED);
-        expect(states(follower)).toEqual([]);
+        expect(follower.marks).toBeNull();
         const unsolved = following();
+        smartCube.facelets = MIXED;
+        expect(unsolved.marks).toBeNull();
         unsolved.turned(["L"], MIXED, MIXED);
-        expect(states(unsolved)).toEqual([]);
+        expect(unsolved.marks).toBeNull();
     });
 
     it("remembers the hold of the last finished scramble", () => {

@@ -6,6 +6,7 @@
     import { ChartLine, ChevronDown, ChevronUp, House, LoaderCircle, Moon, RotateCw, Settings, Sun, Undo2 } from "lucide-svelte";
     import DrawnTick from "$lib/components/drawn-tick.svelte";
     import BigTime from "$lib/components/timer/big-time.svelte";
+    import ScrambleTurns from "$lib/components/timer/scramble-turns.svelte";
     import SessionMenu from "$lib/components/timer/session-menu.svelte";
     import SolveButtons from "$lib/components/timer/solve-buttons.svelte";
     import StatGrid from "$lib/components/timer/stat-grid.svelte";
@@ -34,7 +35,7 @@
     import type { TimerStore } from "$lib/timer/store.svelte";
     import "$lib/timer/theme.css";
     import { timerTheme } from "$lib/timer/theme.svelte";
-    import { ScrambleFollower, type TurnMark } from "$lib/timer/scramble-follower.svelte";
+    import { ScrambleFollower, type ScrambleMarks } from "$lib/timer/scramble-follower.svelte";
     import { ScreenAwake } from "$lib/timer/wake-lock";
 
     const KIND_LABEL = { now: "目前", best: "最佳" };
@@ -616,13 +617,10 @@
     </button>
 {/snippet}
 
-{#snippet turns(text: string, marks: TurnMark[] = [])}
+{#snippet turns(text: string, marks: ScrambleMarks | null = null)}
     <span class="turns" class:cells={hasTurnCells(event)}>
         {#if hasTurnCells(event)}
-            {#each text.split(" ") as turn, i}
-                {@const mark = marks[i]}
-                <span class={["turn", mark?.state]}>{mark?.undo ?? turn}</span>
-            {/each}
+            <ScrambleTurns {text} {marks} />
         {:else}{text}{/if}
     </span>
 {/snippet}
@@ -685,7 +683,7 @@
                         in:fly={arrive()}
                         out:fly={leave()}
                     >
-                        {@render turns(text, text === scramble ? follower.marks : [])}
+                        {@render turns(text, text === scramble ? follower.marks : null)}
                         {#if copyNote}
                             <span class="copy-note" aria-hidden="true">
                                 {#if copyNote === "已複製"}<DrawnTick size={22} />{/if}{copyNote}
@@ -1013,7 +1011,6 @@
     }
 
     .cells {
-        isolation: isolate;
         display: grid;
         grid-template-columns: repeat(auto-fill, 2ch);
         column-gap: 0.8ch;
@@ -1021,52 +1018,6 @@
         max-width: 100%;
         text-align: left;
         white-space: nowrap;
-    }
-
-    .turn {
-        position: relative;
-        transition: color 0.15s;
-    }
-
-    .turn::after {
-        content: "";
-        position: absolute;
-        right: 0.15ch;
-        bottom: 0.1em;
-        left: 0.15ch;
-        height: 2px;
-        border-radius: 1px;
-        background: var(--go);
-        transform: scaleX(0);
-        transform-origin: left;
-        transition: transform 0.15s ease-out;
-    }
-
-    .done {
-        color: var(--muted);
-    }
-
-    .done::after {
-        transform: none;
-    }
-
-    .half::after {
-        transform: scaleX(0.5);
-    }
-
-    .wrong {
-        color: var(--bg);
-        transition: none;
-    }
-
-    .wrong::after {
-        inset: 0.12em -0.25ch;
-        z-index: -1;
-        height: auto;
-        border-radius: 5px;
-        background: var(--wait);
-        transform: none;
-        transition: none;
     }
 
     .noted .turns {
