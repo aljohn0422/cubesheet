@@ -36,7 +36,10 @@ export async function startProgram(module: WebAssembly.Module): Promise<Program>
     const it = (await WebAssembly.instantiate(module, {})).exports as unknown as Exports;
     return {
         ...it,
-        read: (count) => new Float32Array(it.memory.buffer, it.floats(count), count).slice() as Float32Array<ArrayBuffer>,
+        read(count) {
+            const at = it.floats(count);
+            return new Float32Array(it.memory.buffer, at, count).slice() as Float32Array<ArrayBuffer>;
+        },
         write(values) {
             const at = it.floats(values.length);
             new Float32Array(it.memory.buffer, at, values.length).set(values);
