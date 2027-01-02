@@ -36,7 +36,7 @@ async function hasGpu() {
 export async function loadNetworks(): Promise<Networks> {
     const [onGpu] = await Promise.all([hasGpu(), loadRuntime()]);
     const open = async (url: string, { size, shape }: typeof OUTLINE): Promise<Network> => {
-        const compiled = await loadAndCompile(url, { accelerator: onGpu ? "webgpu" : "wasm" });
+        const compiled = await loadAndCompile(url, { accelerator: onGpu ? "webgpu" : "wasm", gpuOptions: { precision: "fp32" } });
         if (onGpu && !compiled.isFullyAccelerated) console.warn(`${url} runs partly without the graphics card`);
         const run: Network = async (input) => {
             const x = new Tensor(input, shape);
@@ -47,7 +47,8 @@ export async function loadNetworks(): Promise<Networks> {
             back.delete();
             return values;
         };
-        await run(new Float32Array(size));
+        const tried = await run(new Float32Array(size));
+        if (!tried.some((value) => value > 0)) throw new Error(`${url} gives nothing`);
         return run;
     };
     return { outline: await open(outlineUrl, OUTLINE), stickers: await open(stickersUrl, STICKERS), onGpu };
