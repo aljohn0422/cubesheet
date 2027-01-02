@@ -823,7 +823,7 @@
 <style>
     .timer-page {
         --scramble-base: clamp(17px, 1.9vw, 24px);
-        --columns: 11;
+        --row: 11;
         --digits-base: clamp(72px, 12.5vw, 196px);
         --digits-limit: 28dvh;
         --digits: min(var(--digits-base) * var(--digits-scale), (100vw - 40px) / (var(--characters) * 0.66), var(--digits-limit));
@@ -1008,13 +1008,9 @@
     }
 
     .cells {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, 2ch);
-        column-gap: 0.8ch;
-        width: calc(var(--columns) * 2.8ch - 0.75ch);
-        max-width: 100%;
-        text-align: left;
-        white-space: nowrap;
+        max-width: calc(var(--row) * 3ch - 1ch);
+        margin-inline: auto;
+        word-spacing: -0.06em;
     }
 
     .noted .turns {
@@ -1201,7 +1197,7 @@
         }
 
         .enlarged {
-            --columns: 7;
+            --row: 7;
         }
 
         [data-event^="555"] {
@@ -1462,7 +1458,7 @@
 
     @media (min-width: 601px) and (max-height: 500px) {
         .timer-page {
-            --columns: 21;
+            --row: 21;
             --scramble-base: 15px;
             --least: 12px;
             --digits-base: 72px;
