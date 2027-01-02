@@ -59,4 +59,10 @@ describe("the turns a smart cube made against those read from the video", () => 
         expect(lastTurnLost(scrambled, made(undo.slice(0, -3)))).toBe("R2");
         expect(lastTurnLost(scrambled, made("F R2 B2 D"))).toBeNull();
     });
+
+    it("counts a turn made and undone at once only if the video shows it too", () => {
+        const quick = made("R U U' F").map((turn, i) => ({ ...turn, at: i * 110 }));
+        expect(compare(quick, answer("R F")).off).toBe(0);
+        expect(compare(quick, answer("R U U' F")).off).toBe(0);
+    });
 });

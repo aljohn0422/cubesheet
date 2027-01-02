@@ -82,16 +82,7 @@ export function ownTurns({ hold = "", solution = [], times = [] }: Answer): OwnT
     });
 }
 
-function steadied(turns: MadeTurn[]): OwnTurn[] {
-    const kept: OwnTurn[] = [];
-    for (const { move, at } of turns) {
-        const turn = { ...parseMove(move), at };
-        const last = kept.at(-1);
-        if (last?.face === turn.face && last.quarters === -turn.quarters && at - last.at < WOBBLE_MS) kept.pop();
-        else kept.push(turn);
-    }
-    return kept;
-}
+const isWobble = (turn: OwnTurn, next?: OwnTurn) => next?.face === turn.face && next.quarters === -turn.quarters && next.at - turn.at < WOBBLE_MS;
 
 const written = (face: Face, quarters: number) => (quarters ? face + (quarters === 2 ? "2" : quarters < 0 ? "'" : "") : `${face} ${face}'`);
 
@@ -124,9 +115,26 @@ export function lastTurnLost(facelets: string, turns: MadeTurn[]): string | null
     return FACES.flatMap((face) => [face, `${face}'`, `${face}2`]).find((move) => stateAfter(end, [move]) === SOLVED) ?? null;
 }
 
-export function compare(turns: MadeTurn[], answer: Answer): { steps: number; off: number; differences: Difference[] } {
-    const made = steps(steadied(turns));
+interface Comparison {
+    steps: number;
+    off: number;
+    differences: Difference[];
+}
+
+export function compare(turns: MadeTurn[], answer: Answer): Comparison {
     const read = steps(ownTurns(answer));
+    let kept: OwnTurn[] = turns.map(({ move, at }) => ({ ...parseMove(move), at }));
+    let best = aligned(steps(kept), read);
+    for (let i = 0; i < kept.length; ) {
+        const without = isWobble(kept[i], kept[i + 1]) ? kept.toSpliced(i, 2) : kept;
+        const next = without === kept ? best : aligned(steps(without), read);
+        if (next.off < best.off) [kept, best] = [without, next];
+        else i++;
+    }
+    return best;
+}
+
+function aligned(made: Step[], read: Step[]): Comparison {
     const common = Array.from({ length: made.length + 1 }, () => new Array<number>(read.length + 1).fill(0));
     for (let i = made.length - 1; i >= 0; i--)
         for (let j = read.length - 1; j >= 0; j--)
