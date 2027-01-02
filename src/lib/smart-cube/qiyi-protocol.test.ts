@@ -65,6 +65,7 @@ describe("messages", () => {
         const message = parse(stateContent(300, AFTER_R, 4, [[200, 7], [150, 9], [100, 1]]), 100);
         expect(message.facelets).toBe(AFTER_R);
         expect(message.moves).toEqual(["F'", "U'", "R"]);
+        expect(message.agoMs).toEqual([93.75, 62.5, 0]);
     });
 
     it("does not repeat the turn when a packet is resent", () => {

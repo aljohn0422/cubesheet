@@ -21,6 +21,8 @@ const HISTORY_AT = 36;
 const HISTORY_END = 91;
 const HISTORY_ENTRY = 5;
 
+const TICKS_PER_MS = 1.6;
+
 const FACE_CODES = "LRDUFB";
 
 export interface CubeMessage {
@@ -28,6 +30,7 @@ export interface CubeMessage {
     facelets: string;
     battery: number;
     moves: string[];
+    agoMs: number[];
     ack: number[];
 }
 
@@ -84,14 +87,18 @@ function decodeFacelets(frame: Uint8Array): string {
 
 function decodeMoves(frame: Uint8Array, timestamp: number, since: number) {
     if (timestamp === since) return [];
-    const codes = [frame[MOVE_AT]];
+    const codes = [{ code: frame[MOVE_AT], at: timestamp }];
     if (frame.length >= HISTORY_END) {
         for (let at = HISTORY_END - HISTORY_ENTRY; at >= HISTORY_AT; at -= HISTORY_ENTRY) {
-            if (readUint32(frame, at) <= since) break;
-            codes.push(frame[at + 4]);
+            const made = readUint32(frame, at);
+            if (made <= since) break;
+            codes.push({ code: frame[at + 4], at: made });
         }
     }
-    return codes.reverse().map(decodeMove).filter((move) => move !== null);
+    return codes.reverse().flatMap(({ code, at }) => {
+        const move = decodeMove(code);
+        return move ? [{ move, agoMs: (timestamp - at) / TICKS_PER_MS }] : [];
+    });
 }
 
 export function parseGyro(frame: Uint8Array): [number, number, number, number] | null {
@@ -108,11 +115,13 @@ export function parseMessage(frame: Uint8Array, since: number): CubeMessage | nu
     const op = frame[2];
     if ((op !== OP_HELLO && op !== OP_STATE) || frame.length <= BATTERY_AT) return null;
     const timestamp = readUint32(frame, 3);
+    const made = op === OP_STATE ? decodeMoves(frame, timestamp, since) : [];
     return {
         timestamp,
         facelets: decodeFacelets(frame),
         battery: frame[BATTERY_AT],
-        moves: op === OP_STATE ? decodeMoves(frame, timestamp, since) : [],
+        moves: made.map(({ move }) => move),
+        agoMs: made.map(({ agoMs }) => agoMs),
         ack: [...frame.slice(2, 7)],
     };
 }
