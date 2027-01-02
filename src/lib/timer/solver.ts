@@ -2,7 +2,7 @@ import { parseMove, signedQuarters } from "$lib/cube/moves";
 import type { FromEyes } from "./reader/eyes.worker";
 import type { ToKeep } from "./reader/keep.worker";
 
-export const VERSION = "0.13 · v1a";
+export const VERSION = "0.14 · v1a";
 const SIDE = 720;
 const SHORTEST_GAP_MS = 20;
 
@@ -30,17 +30,26 @@ export function heard(said: Said, solve: number): Reading | null {
 export interface Stage {
     name: string;
     turns: string[];
+    count: number;
     seconds: number;
+}
+
+const ROTATION = /^[xyz]/;
+
+export const isTurn = (word: string) => !ROTATION.test(word);
+
+export function turnsOnly({ solution = [], times = [] }: Answer): { turns: string[]; times: number[] } {
+    const kept = solution.flatMap((word, i) => (isTurn(word) ? [i] : []));
+    return { turns: kept.map((i) => solution[i]), times: kept.map((i) => times[i]) };
 }
 
 export function stagesOf({ solution = [], times = [], stages = [] }: Answer, timeMs: number): Stage[] {
     const total = timeMs / 1000;
     const until = stages.map(([, end], i) => (i === stages.length - 1 ? total : Math.min(times[end - 1] ?? total, total)));
-    return stages.map(([name, end], i) => ({
-        name,
-        turns: solution.slice(stages[i - 1]?.[1] ?? 0, end),
-        seconds: until[i] - (until[i - 1] ?? 0),
-    }));
+    return stages.map(([name, end], i) => {
+        const turns = solution.slice(stages[i - 1]?.[1] ?? 0, end);
+        return { name, turns, count: turns.filter(isTurn).length, seconds: until[i] - (until[i - 1] ?? 0) };
+    });
 }
 
 export function startOf({ scramble = "", same }: Answer, given: string): string {

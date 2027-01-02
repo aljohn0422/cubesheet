@@ -41,7 +41,7 @@ describe("solve reader", () => {
 
     it("gives the stages the whole time between them", () => {
         const [cross, oll, pll] = stagesOf({ ...staged, stages: [["Cross", 2], ["OLL", 4], ["PLL", 5]] }, 3000);
-        expect(cross).toEqual({ name: "Cross", turns: ["F", "D"], seconds: 0.9 });
+        expect(cross).toEqual({ name: "Cross", turns: ["F", "D"], count: 2, seconds: 0.9 });
         expect(oll.turns).toEqual(["U", "R"]);
         expect(oll.seconds).toBeCloseTo(1.1);
         expect(pll.seconds).toBeCloseTo(1);

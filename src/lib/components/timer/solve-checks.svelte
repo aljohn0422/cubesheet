@@ -1,6 +1,8 @@
 <script lang="ts">
     import { X } from "lucide-svelte";
     import CubeConnector from "$lib/components/smart-cube/cube-connector.svelte";
+    import { keptChecks } from "$lib/timer/check-store";
+    import { download, zipped } from "$lib/timer/zip";
     import { grouped, type CheckRow } from "$lib/timer/check-log";
 
     interface Props {
@@ -18,12 +20,10 @@
         dialog.focus();
     }
 
-    function save() {
-        const link = document.createElement("a");
-        link.href = URL.createObjectURL(new Blob([JSON.stringify(rows)], { type: "application/json" }));
-        link.download = "cubesheet-checks.json";
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+    async function save() {
+        const kept = await keptChecks().catch(() => []);
+        const files: [string, string][] = [["checks.json", JSON.stringify(rows)], ...kept];
+        download("cubesheet-checks.zip", await zipped(files.map(([name, json]) => [name, new Blob([json])])));
     }
 </script>
 

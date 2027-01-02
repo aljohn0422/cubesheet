@@ -2,7 +2,7 @@
     import MoveCount from "$lib/components/move-count.svelte";
     import SolveReplay from "$lib/components/timer/solve-replay.svelte";
     import SolveTempo from "$lib/components/timer/solve-tempo.svelte";
-    import { solutionText, stagesOf, startOf, verdict, type Reading } from "$lib/timer/solver";
+    import { isTurn, solutionText, stagesOf, startOf, turnsOnly, verdict, type Reading } from "$lib/timer/solver";
 
     interface Props {
         reading: Reading;
@@ -13,12 +13,13 @@
     let { reading, timeMs, scramble }: Props = $props();
 
     const answer = $derived(reading.state === "done" ? reading.answer : null);
-    const count = $derived(answer?.solution?.length ?? 0);
+    const made = $derived(answer ? turnsOnly(answer) : { turns: [], times: [] });
+    const count = $derived(made.turns.length);
     const tps = $derived(timeMs ? (count / (timeMs / 1000)).toFixed(1) : null);
     const stages = $derived(answer && timeMs ? stagesOf(answer, timeMs) : []);
     const start = $derived(answer ? startOf(answer, scramble) : "");
     const text = $derived(answer ? solutionText(answer, start) : "");
-    const whole = $derived(stages.length ? stages : [{ name: "解法", turns: answer?.solution ?? [], seconds: 0 }]);
+    const whole = $derived(stages.length ? stages : [{ name: "解法", turns: answer?.solution ?? [], count, seconds: 0 }]);
     const warning = $derived(answer ? verdict(answer) : "");
 
     let active = $state<string | null>(null);
@@ -42,7 +43,7 @@
         {#if answer}
             <p class="label"><MoveCount moves={count} />{tps ? ` ${tps} TPS` : ""}<button type="button" class="replay" onclick={() => (replaying = true)}>播放</button></p>
             {#if stages.length && answer.times && timeMs}
-                <div class="chart"><SolveTempo {stages} times={answer.times} seconds={timeMs / 1000} bind:active /></div>
+                <div class="chart"><SolveTempo stages={stages.map((stage) => ({ ...stage, turns: stage.turns.filter(isTurn) }))} times={made.times} seconds={timeMs / 1000} bind:active /></div>
             {/if}
             <button type="button" class="turns" aria-label="複製解法 {text}" onclick={copy}>
                 {#if stages.length}
@@ -52,7 +53,7 @@
                         <span class="stage" class:dim={active !== null && active !== stage.name} role="presentation" onpointerenter={() => (active = stage.name)} onpointerleave={() => (active = null)}>
                             <span class="name">{stage.name}</span>
                             <span class="alg">{stage.turns.join(" ")}</span>
-                            <span class="cost"><MoveCount moves={stage.turns.length} /></span>
+                            <span class="cost"><MoveCount moves={stage.count} /></span>
                             <span class="cost">{stage.seconds.toFixed(2)}</span>
                         </span>
                     {/each}

@@ -3,6 +3,8 @@
     import SolveChecks from "$lib/components/timer/solve-checks.svelte";
     import { smartCube } from "$lib/smart-cube/session.svelte";
     import { addCheck, loadChecks } from "$lib/timer/check-log";
+    import { keepCheck } from "$lib/timer/check-store";
+    import { download, zipped } from "$lib/timer/zip";
     import { compare, type MadeTurn } from "$lib/timer/cube-check";
     import { clipFormat, clipName, clipRecord, IDLE_CLIP_MS, TAIL_MS, withoutIds } from "$lib/timer/recording";
     import type { Solve } from "$lib/timer/schema";
@@ -122,7 +124,7 @@
     }
 
     interface Check {
-        id?: string;
+        solve?: Solve;
         startAt: number;
         stopAt: number;
         facelets: string;
@@ -156,13 +158,14 @@
     }
 
     function checked(next: Reading): Reading {
-        if (!check?.id || (next.state !== "done" && next.state !== "failed")) return next;
+        if (!check?.solve || (next.state !== "done" && next.state !== "failed")) return next;
         const answer = next.state === "done" ? next.answer : { found: false, sure: false };
         const { steps, off, differences } = compare(check.turns, answer);
         if (!steps) return next;
         const about = { version: VERSION, camera: cameras.find((camera) => camera.deviceId === chosen)?.label ?? "", size: `${width} × ${height}`, angle };
         checks = addCheck({ at: Date.now(), ...about, found: answer.found, steps, off });
         check.result = { ...about, steps, off, differences, answer, facelets: check.facelets, turns: check.turns, gyro: check.gyro };
+        keepCheck(`${clipName(check.solve.createdAt)}.json`, { solve: check.solve, check: check.result }).catch(console.error);
         if (off) saveFiles();
         return next.state === "done" ? { state: "done", answer: { ...next.answer, off } } : next;
     }
@@ -300,7 +303,7 @@
     export function finished(solve: Solve, startAt: number, stopAt: number) {
         if (reading.state === "watching") {
             reading = { state: "working" };
-            if (check) Object.assign(check, { id: solve.id, stopAt });
+            if (check) Object.assign(check, { solve: $state.snapshot(solve), stopAt });
             reader?.stop(stopAt, solve.scramble);
         }
         if (!clip) return;
@@ -317,7 +320,7 @@
 
     function offer(old: Clip, camera: Record<string, unknown>) {
         if (!old.done || !old.parts.some((part) => part.size)) return;
-        const made = check?.id === old.done.solve.id ? check : null;
+        const made = check?.solve?.id === old.done.solve.id ? check : null;
         const type = old.recorder.mimeType.split(";")[0];
         const name = clipName(old.done.solve.createdAt);
         const video = `${name}.${type === "video/mp4" ? "mp4" : "webm"}`;
@@ -339,17 +342,10 @@
         saveFiles();
     }
 
-    function saveFiles() {
-        for (const [name, blob] of files) download(name, blob instanceof Blob ? blob : blob());
+    async function saveFiles() {
+        const all = files.map(([name, blob]): [string, Blob] => [name, blob instanceof Blob ? blob : blob()]);
         files = [];
-    }
-
-    function download(name: string, blob: Blob) {
-        const link = document.createElement("a");
-        link.href = URL.createObjectURL(blob);
-        link.download = name;
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+        if (all.length) download(all[0][0].replace(/\.\w+$/, ".zip"), await zipped(all));
     }
 
     function changeCamera(e: Event) {

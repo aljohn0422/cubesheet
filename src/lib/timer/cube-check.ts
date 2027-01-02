@@ -38,7 +38,22 @@ export function turnedCube(slots: Slots, rotation: string): Slots {
     return next;
 }
 
-function ownTurns({ hold = "", solution = [], times = [] }: Answer): OwnTurn[] {
+const WIDE: Record<string, [layer: Face, rotation: string, way: number]> = {
+    r: ["L", "x", 1],
+    l: ["R", "x", -1],
+    u: ["D", "y", 1],
+    d: ["U", "y", -1],
+    f: ["B", "z", 1],
+    b: ["F", "z", -1],
+};
+const SLICES: Record<string, [against: Face, along: Face, rotation: string, way: number]> = {
+    M: ["L", "R", "x", -1],
+    E: ["D", "U", "y", -1],
+    S: ["F", "B", "z", 1],
+};
+const about = (axis: string, quarters: number) => axis + (quarters === 2 ? "2" : quarters < 0 ? "'" : "");
+
+export function ownTurns({ hold = "", solution = [], times = [] }: Answer): OwnTurn[] {
     let slots = Object.fromEntries(FACES.map((face) => [face, face])) as Slots;
     for (const rotation of hold.split(" ").filter(Boolean)) slots = turnedCube(slots, rotation);
     return solution.flatMap((word, i) => {
@@ -46,8 +61,23 @@ function ownTurns({ hold = "", solution = [], times = [] }: Answer): OwnTurn[] {
             slots = turnedCube(slots, word);
             return [];
         }
+        const at = (times[i] ?? 0) * 1000;
         const { face, quarters } = parseMove(word);
-        return [{ face: slots[face], quarters, at: (times[i] ?? 0) * 1000 }];
+        const held = slots;
+        if (word[0] in WIDE) {
+            const [layer, axis, way] = WIDE[word[0]];
+            slots = turnedCube(slots, about(axis, signedQuarters(way * quarters)));
+            return [{ face: held[layer], quarters, at }];
+        }
+        if (word[0] in SLICES) {
+            const [against, along, axis, way] = SLICES[word[0]];
+            slots = turnedCube(slots, about(axis, signedQuarters(way * quarters)));
+            return [
+                { face: held[against], quarters: signedQuarters(-quarters), at },
+                { face: held[along], quarters, at },
+            ];
+        }
+        return [{ face: slots[face], quarters, at }];
     });
 }
 

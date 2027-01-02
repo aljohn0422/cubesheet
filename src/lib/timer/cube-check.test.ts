@@ -28,6 +28,14 @@ describe("the turns a smart cube made against those read from the video", () => 
         expect(compare(made("R U F R"), answer("R U y' R B")).off).toBe(0);
     });
 
+    it("knows the outer layers that wide turns and slices turn", () => {
+        expect(compare(made("L F R"), answer("r U R")).off).toBe(0);
+        expect(compare(made("D R U"), answer("u F U")).off).toBe(0);
+        expect(compare(made("U' L"), answer("d' B")).off).toBe(0);
+        expect(compare(made("L R' F"), answer("M' U")).off).toBe(0);
+        expect(compare(made("F' B L"), answer("S U")).off).toBe(0);
+    });
+
     it("keeps a turn that is undone, but not a layer that only shook", () => {
         expect(compare(made("F R R' U"), answer("F U"))).toMatchObject({ off: 1, differences: [{ at: 200, made: "R R'", read: "" }] });
         const shook = [{ move: "F", at: 0 }, { move: "R", at: 200 }, { move: "R'", at: 260 }, { move: "U", at: 500 }];
