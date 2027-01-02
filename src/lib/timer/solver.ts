@@ -1,7 +1,7 @@
 import type { FromEyes } from "./reader/eyes.worker";
 import type { ToKeep } from "./reader/keep.worker";
 
-export const VERSION = "0.9 · v1a";
+export const VERSION = "0.10 · v1a";
 const SIDE = 720;
 const SHORTEST_GAP_MS = 20;
 
