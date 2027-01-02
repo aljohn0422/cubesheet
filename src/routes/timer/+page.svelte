@@ -210,7 +210,7 @@
 
     let filming = $state(false);
     let camera = $state<SolveCamera>();
-    let reading = $state.raw<Reading>({ state: "away" });
+    let reading = $state.raw<Reading>({ state: "idle" });
     onMount(() => {
         filming = new URLSearchParams(location.search).has("camera");
     });

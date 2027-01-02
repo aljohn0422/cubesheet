@@ -32,6 +32,3 @@ vite.config.ts.timestamp-*
 
 # reco.nz 原始抓取資料（只留本機，不進版本控制）
 .reco-cache/
-
-# 測速頁的執行檔（建置時從 node_modules 複製）
-static/speed-test/lib/
