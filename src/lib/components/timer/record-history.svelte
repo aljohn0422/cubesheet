@@ -84,9 +84,9 @@
     }
 
     .value {
-        font: 500 1.0625rem/1.5rem var(--mono);
+        font: 500 1.0625rem/1.5rem var(--times);
         font-variant-numeric: tabular-nums;
-        letter-spacing: calc(-0.05em * var(--tight));
+        letter-spacing: calc(-0.05em * var(--times-tight));
         white-space: nowrap;
     }
 

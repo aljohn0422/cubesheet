@@ -97,8 +97,9 @@ export interface AverageWindow {
 export function bestAverage(results: readonly Result[], n: number): AverageWindow | null {
     let best: AverageWindow | null = null;
     let fastest: number | null = null;
+    const values = rollingAverage(results, n);
     for (let end = n; end <= results.length; end++) {
-        const value = averageAt(results, end - n, end);
+        const value = values[end - 1];
         if (typeof value !== "number" || (fastest !== null && value >= fastest)) continue;
         best = { average: value, previous: fastest, start: end - n, end };
         fastest = value;
@@ -160,9 +161,11 @@ export function recordText({ single, averages }: Records): string {
 export interface SessionStats {
     ao5: Result | null;
     ao12: Result | null;
+    ao100: Result | null;
     best: number | null;
     bestAo5: AverageWindow | null;
     bestAo12: AverageWindow | null;
+    bestAo100: AverageWindow | null;
     records: Records;
     last: Result | null;
     count: number;
@@ -175,9 +178,11 @@ export function sessionStats(solves: readonly Solve[]): SessionStats {
     return {
         ao5: currentAverage(results, 5),
         ao12: currentAverage(results, 12),
+        ao100: currentAverage(results, 100),
         best: bestSingle(results),
         bestAo5,
         bestAo12,
+        bestAo100: bestAverage(results, 100),
         records: newRecords(results, bestAo5, bestAo12),
         last: results.at(-1) ?? null,
         count: solves.length,

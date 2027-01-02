@@ -68,6 +68,8 @@ html:has(.timer-theme) body {
     --ui: "Inter Tight", "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
     --mono: "Timer Zero", "Martian Mono", ui-monospace, monospace;
     --tight: 1;
+    --times: var(--mono);
+    --times-tight: var(--tight);
     color-scheme: light dark;
     background: var(--bg);
     color: var(--ink);
@@ -129,7 +131,9 @@ html:has(.timer-theme) body {
     opacity: 0.4;
 }
 
-.timer-theme[data-font="google"] {
+.timer-theme[data-font="inter"] {
     --mono: "Google Sans Code", ui-monospace, monospace;
     --tight: 0.35;
+    --times: "Inter Tight", system-ui, sans-serif;
+    --times-tight: 0.1;
 }
