@@ -9,6 +9,11 @@ export interface TurnMark {
     undo?: string;
 }
 
+export interface ScrambleMarks {
+    turns: TurnMark[];
+    at: number;
+}
+
 const MAX_UNDO = 4;
 
 const savedHold = tabText("cubesheet.timer.hold", () => localStorage);
@@ -18,13 +23,15 @@ function usualHold(): Hold {
     return HOLDS.find(({ up, front }) => up + front === saved) ?? findHold("U", "F");
 }
 
-export function marksOf({ hold, started, done, half, undo }: ScrambleProgress): TurnMark[] {
-    if (!hold || !started || undo.length > MAX_UNDO) return [];
+export function marksOf({ hold, done, half, undo, finished }: ScrambleProgress): ScrambleMarks | null {
+    if (!hold || undo.length > MAX_UNDO) return null;
     const next = done.indexOf(false);
-    const wrongAt = undo.length === 0 ? -1 : next < 0 ? done.length - 1 : next;
-    return done.map((isDone, i) =>
-        i === wrongAt ? { state: "wrong", undo: undo[0] } : { state: isDone ? "done" : half[i] ? "half" : "" },
-    );
+    const at = finished ? -1 : next < 0 ? done.length - 1 : next;
+    const turns = done.map((isDone, i): TurnMark => {
+        if (i === at && undo.length > 0) return { state: "wrong", undo: undo[0] };
+        return { state: isDone ? "done" : half[i] ? "half" : "" };
+    });
+    return { turns, at };
 }
 
 export class ScrambleFollower {
@@ -32,8 +39,10 @@ export class ScrambleFollower {
     #tracker: ScrambleTracker | null = null;
     #progress = $state.raw<ScrambleProgress | null>(null);
 
-    get marks(): TurnMark[] {
-        return smartCube.status === "connected" && this.#progress ? marksOf(this.#progress) : [];
+    get marks(): ScrambleMarks | null {
+        if (smartCube.status !== "connected" || !this.#progress) return null;
+        if (!this.#progress.started && smartCube.facelets !== SOLVED) return null;
+        return marksOf(this.#progress);
     }
 
     follow(scramble: string | null) {
@@ -60,6 +69,6 @@ export class ScrambleFollower {
 
     #restart(fromSolved: boolean) {
         this.#tracker = this.#scramble ? new ScrambleTracker(this.#scramble, fromSolved ? usualHold() : null) : null;
-        this.#progress = null;
+        this.#progress = this.#tracker?.progress ?? null;
     }
 }
