@@ -40,6 +40,9 @@
     let files = $state.raw<[string, Blob][]>([]);
     let cameras = $state.raw<MediaDeviceInfo[]>([]);
     let chosen = $state("");
+    let lines = $state(1080);
+    let width = $state(0);
+    let height = $state(0);
 
     const CAMERA_KEY = "cubesheet.timer.camera";
 
@@ -49,6 +52,26 @@
         } catch {
             return null;
         }
+    }
+
+    function usualLines() {
+        try {
+            return LINES.find((n) => String(n) === localStorage.getItem(LINES_KEY)) ?? LINES[0];
+        } catch {
+            return LINES[0];
+        }
+    }
+
+    function changeLines(e: Event) {
+        const select = e.currentTarget as HTMLSelectElement;
+        select.blur();
+        lines = Number(select.value);
+        try {
+            localStorage.setItem(LINES_KEY, select.value);
+        } catch {
+            return open(chosen || undefined);
+        }
+        open(chosen || undefined);
     }
 
     function keepCamera(id: string) {
@@ -71,7 +94,9 @@
         cameras = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput" && d.deviceId);
     }
 
-    const SHAPES = [{ width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } }, { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, {}];
+    const LINES = [1080, 720];
+    const LINES_KEY = "cubesheet.timer.camera.lines";
+    const shapes = () => [...LINES.filter((n) => n <= lines).map((n) => ({ width: { ideal: (n * 16) / 9 }, height: { ideal: n }, frameRate: { ideal: 30 } })), {}];
     const NO_PICTURE_MS = 4000;
 
     let opening = 0;
@@ -90,7 +115,7 @@
                 audio: false,
                 video: {
                     ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: "user" }),
-                    ...SHAPES[shape],
+                    ...shapes()[shape],
                 },
             });
             if (closed || turn !== opening) return asked.getTracks().forEach((track) => track.stop());
@@ -115,7 +140,7 @@
         begin();
         dark = setTimeout(() => {
             if (turn !== opening || !view || view.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) return;
-            if (shape + 1 < SHAPES.length) open(id, shape + 1);
+            if (shape + 1 < shapes().length) open(id, shape + 1);
             else trouble = "鏡頭沒有傳來畫面";
         }, NO_PICTURE_MS);
     }
@@ -253,6 +278,7 @@
     }
 
     onMount(() => {
+        lines = usualLines();
         open();
         navigator.mediaDevices?.addEventListener("devicechange", listCameras);
         const idle = setInterval(() => {
@@ -273,7 +299,7 @@
 
 <aside class="camera" aria-label="鏡頭">
     <!-- svelte-ignore a11y_media_has_caption -->
-    <video bind:this={view} autoplay muted playsinline></video>
+    <video bind:this={view} bind:videoWidth={width} bind:videoHeight={height} autoplay muted playsinline></video>
     {#if trouble}
         <p class="trouble" role="alert">{trouble}<button type="button" class="text" onclick={() => open()}>再試一次</button></p>
     {/if}
@@ -284,6 +310,12 @@
                 {#each cameras as camera (camera.deviceId)}<option value={camera.deviceId}>{camera.label}</option>{/each}
             </select>
         {/if}
+        <div class="size">
+            <select aria-label="選解析度" value={String(lines)} onchange={changeLines}>
+                {#each LINES as n (n)}<option value={String(n)}>{n}p</option>{/each}
+            </select>
+            {#if width}<span>{width} × {height}</span>{/if}
+        </div>
         {#if files.length}<button type="button" class="text" onclick={saveClip}>儲存影片</button>{/if}
         <p class="version">{VERSION}</p>
     </div>
@@ -319,6 +351,12 @@
     }
     p {
         margin: 0;
+        font-variant-numeric: tabular-nums;
+    }
+    .size {
+        display: flex;
+        align-items: center;
+        gap: 8px;
         font-variant-numeric: tabular-nums;
     }
     .version {
