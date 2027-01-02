@@ -1,4 +1,5 @@
 <script lang="ts">
+    import MoveCount from "$lib/components/move-count.svelte";
     import SolveTempo from "$lib/components/timer/solve-tempo.svelte";
     import { solutionText, stagesOf, verdict, type Reading } from "$lib/timer/solver";
 
@@ -33,7 +34,7 @@
 {#if reading.state === "working" || reading.state === "failed" || answer}
     <section class="moves" aria-label="這次的解法" aria-live="polite">
         {#if answer}
-            <p class="label">{count} 步{tps ? `，${tps} TPS` : ""}</p>
+            <p class="label"><MoveCount moves={count} />{tps ? ` ${tps} TPS` : ""}</p>
             {#if stages.length && answer.times && timeMs}
                 <div class="chart"><SolveTempo {stages} times={answer.times} seconds={timeMs / 1000} bind:active /></div>
             {/if}
@@ -44,7 +45,7 @@
                         <span class="stage" class:dim={active !== null && active !== stage.name} role="presentation" onpointerenter={() => (active = stage.name)} onpointerleave={() => (active = null)}>
                             <span class="name">{stage.name}</span>
                             <span class="alg">{stage.turns.join(" ")}</span>
-                            <span class="cost">{stage.turns.length} 步</span>
+                            <span class="cost"><MoveCount moves={stage.turns.length} /></span>
                             <span class="cost">{stage.seconds.toFixed(2)}</span>
                         </span>
                     {/each}
