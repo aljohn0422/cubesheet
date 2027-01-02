@@ -87,8 +87,8 @@
     }
 
     b {
-        font: 500 0.875rem/1.25rem var(--mono);
-        letter-spacing: calc(-0.05em * var(--tight));
+        font: 500 0.875rem/1.25rem var(--times);
+        letter-spacing: calc(-0.05em * var(--times-tight));
     }
 
     .now {

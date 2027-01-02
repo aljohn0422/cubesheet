@@ -54,10 +54,10 @@
     }
 
     .time {
-        font-family: var(--mono);
+        font-family: var(--times);
         font-weight: 500;
         font-variant-numeric: tabular-nums;
-        letter-spacing: calc(-0.06em * var(--tight));
+        letter-spacing: calc(-0.06em * var(--times-tight));
     }
 
     .best {

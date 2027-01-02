@@ -3,7 +3,7 @@ import { DEFAULT_SWIPES, parseSwipes, type SwipeMap } from "./swipe";
 export const THEMES = ["system", "light", "dark"] as const;
 export type Theme = (typeof THEMES)[number];
 
-export const FONTS = ["google", "martian"] as const;
+export const FONTS = ["inter", "martian"] as const;
 export type Font = (typeof FONTS)[number];
 
 export const SIZES = [70, 80, 90, 100, 110, 120, 130, 140, 150, 160] as const;
@@ -25,7 +25,7 @@ export interface PrefStorage {
     write(prefs: Prefs): void;
 }
 
-export const DEFAULT_PREFS: Prefs = { sessionId: null, theme: "system", swipes: DEFAULT_SWIPES, inspection: false, hideTime: false, font: "google", scrambleSize: 100, timeSize: 100 };
+export const DEFAULT_PREFS: Prefs = { sessionId: null, theme: "system", swipes: DEFAULT_SWIPES, inspection: false, hideTime: false, font: "inter", scrambleSize: 100, timeSize: 100 };
 
 export function parsePrefs(raw: string | null): Prefs {
     try {

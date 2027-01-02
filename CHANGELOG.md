@@ -10,7 +10,7 @@ The menu shows the version in `package.json` and the deployed commit. Raise the 
 
 | Version | Date | What changed |
 | --- | --- | --- |
-| 3.30.0 | 2027-01-02 | Timer: single, ao5, ao12 and ao100, each with the current and the best one, stand in a small table at the bottom right of the main screen. On phones a press on it starts the timer like the rest of the screen, and the arrow at the bottom opens the results |
+| 3.30.0 | 2027-01-02 | Timer: single, ao5, ao12 and ao100, each with the current and the best one, stand in a small table at the bottom right of the main screen. On phones a press on it starts the timer like the rest of the screen, and the arrow at the bottom opens the results. Times are set in Inter Tight, whose zero has no slash; scrambles keep their font. In the results table a full date no longer touches the best time |
 | 3.29.1 | 2027-01-02 | Timer: 3x3x3 and one-handed scrambles are evenly spaced and centred again instead of standing in columns, and still take two lines on a phone, or three when set larger than 100% |
 | 3.29.0 | 2027-01-02 | Timer: with a smart cube connected, the 3x3x3 and one-handed scramble is followed like the text in a typing test. Turns still to make are pale, right ones turn dark, a caret slides to the next one, and after a wrong one its place shows in red the turn that takes it back |
 | 3.28.2 | 2027-01-01 | Timer: in 3x3x3 and one-handed scrambles every turn takes the same width, so the turns stand in columns, 11 to a row, and a long scramble no longer takes a third line on a phone. Set larger than 100% there, they stand 7 to a row in three lines |

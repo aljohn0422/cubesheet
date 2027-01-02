@@ -26,7 +26,7 @@
         DNF: "DNF",
     };
 
-    const FONT_NAMES: Record<Font, string> = { martian: "Martian Mono", google: "Google Sans Code" };
+    const FONT_NAMES: Record<Font, string> = { inter: "Inter Tight", martian: "Martian Mono" };
 
     let store = $state<TimerStore>();
     const theme = timerTheme(() => store);
@@ -216,8 +216,8 @@
 
     .sample-time {
         margin-top: 8px;
-        font: 500 calc(clamp(44px, 14vw, 56px) * var(--digits-scale)) / 1.2 var(--mono);
-        letter-spacing: calc(-0.06em * var(--tight));
+        font: 500 calc(clamp(44px, 14vw, 56px) * var(--digits-scale)) / 1.2 var(--times);
+        letter-spacing: calc(-0.06em * var(--times-tight));
     }
 
     input {

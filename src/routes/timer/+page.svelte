@@ -969,7 +969,7 @@
         --widest: calc((100vw - 40px) / 29);
     }
 
-    [data-event="minx"][data-font="google"] {
+    [data-event="minx"][data-font="inter"] {
         --widest: calc((100vw - 40px) / 25.6);
     }
 
@@ -1137,10 +1137,10 @@
     .digits {
         grid-area: 1 / 1;
         transition: opacity 0.15s;
-        font: 500 var(--digits) / 1 var(--mono);
+        font: 500 var(--digits) / 1 var(--times);
         font-variant-numeric: tabular-nums;
         margin-left: -0.06em;
-        letter-spacing: calc(-0.06em * var(--tight));
+        letter-spacing: calc(-0.06em * var(--times-tight));
         white-space: nowrap;
     }
 
@@ -1192,7 +1192,7 @@
             --scramble-base: min(20px, (100vw - 41px) / 21.4);
         }
 
-        .timer-page[data-font="google"]:is([data-event="333"], [data-event="333oh"]) {
+        .timer-page[data-font="inter"]:is([data-event="333"], [data-event="333oh"]) {
             --scramble-base: min(20px, (100vw - 41px) / 18.2);
         }
 
@@ -1338,9 +1338,9 @@
 
         .picked-time,
         .figures {
-            font-family: var(--mono);
+            font-family: var(--times);
             font-variant-numeric: tabular-nums;
-            letter-spacing: calc(-0.05em * var(--tight));
+            letter-spacing: calc(-0.05em * var(--times-tight));
             white-space: nowrap;
         }
 
@@ -1348,7 +1348,7 @@
             font-size: 1.75rem;
             font-weight: 500;
             line-height: 2.5rem;
-            letter-spacing: calc(-0.06em * var(--tight));
+            letter-spacing: calc(-0.06em * var(--times-tight));
         }
 
         .picked-time.long {

@@ -85,9 +85,9 @@
 
     dd {
         margin: 0;
-        font: 500 1.625rem/2.125rem var(--mono);
+        font: 500 1.625rem/2.125rem var(--times);
         font-variant-numeric: tabular-nums;
-        letter-spacing: calc(-0.05em * var(--tight));
+        letter-spacing: calc(-0.05em * var(--times-tight));
         white-space: nowrap;
     }
 
@@ -101,7 +101,7 @@
 
     .line {
         display: grid;
-        grid-template-columns: 3rem 1fr 1fr 4.25rem;
+        grid-template-columns: 3rem 1fr 1fr 5.25rem;
         align-items: center;
         justify-items: end;
     }
@@ -116,9 +116,9 @@
         margin-right: -8px;
         padding: 0 8px;
         border-radius: 10px;
-        font: 500 var(--size) / 1 var(--mono);
+        font: 500 var(--size) / 1 var(--times);
         font-variant-numeric: tabular-nums;
-        letter-spacing: calc(-0.05em * var(--tight));
+        letter-spacing: calc(-0.05em * var(--times-tight));
         white-space: nowrap;
     }
 
